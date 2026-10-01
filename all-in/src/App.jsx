@@ -1,31 +1,13 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Routes, Route } from 'react-router-dom'
+import CoinFlip from './pages/CoinFlip.jsx'
+import LobbyPlaceholder from './pages/LobbyPlaceholder.jsx'
 
-// function App() {
-//   const [count, setCount] = useState(0)
-
-//   return (
-//     <div><h1>Hello World!</h1></div>
-//   )
-// }
-import React from "react";
-import {Route, Routes } from "react-router-dom";
-
-import Index from "./assets/pages/Index.jsx"
-
-
-function App() {
+export default function App() {
   return (
-    <div>
-      <Index />
-    </div>
-
+    <Routes>
+      <Route path="/games/coin-flip" element={<CoinFlip />} />
+      {/* Stand-in for the homepage, which lives on its own branch */}
+      <Route path="*" element={<LobbyPlaceholder />} />
+    </Routes>
   )
-    
 }
-
-
-export default App

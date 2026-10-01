@@ -1,0 +1,175 @@
+/* Coin Flip page styles. Everything is scoped to .cf-screen / cf- classes
+   so this file can't clash with the homepage's styles.css after merging. */
+
+body { margin: 0; background: #0f1116; }
+
+.cf-screen {
+  --cf-bg: #0f1116;
+  --cf-surface: #181c24;
+  --cf-gold: #eabf5c;
+  --cf-gold-hover: #f3cd73;
+  --cf-text: #f5f5f2;
+  --cf-muted: #9aa0ab;
+  --cf-border: #2c3140;
+  --cf-win: #5fd08a;
+  --cf-loss: #e06a5a;
+
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  box-sizing: border-box;
+  background: var(--cf-bg);
+  color: var(--cf-text);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+:where(.cf-screen) *, :where(.cf-screen) *::before, :where(.cf-screen) *::after { box-sizing: border-box; }
+:where(.cf-screen) :where(h1, h2, p) { margin: 0; }
+:where(.cf-screen) :where(a) { color: inherit; text-decoration: none; }
+.cf-screen :focus-visible { outline: 3px solid var(--cf-gold); outline-offset: 2px; }
+
+.cf-visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Buttons ---------- */
+.cf-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 12px 22px; border-radius: 12px; border: none;
+  font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer;
+}
+.cf-btn-gold { background: var(--cf-gold); color: #16130c; }
+.cf-btn-gold:hover { background: var(--cf-gold-hover); }
+.cf-btn-ghost { background: #20252f; color: var(--cf-text); border: 1px solid #2f3542; }
+.cf-btn-ghost:hover { background: #2a303c; }
+
+/* ---------- Header ---------- */
+.cf-header {
+  display: flex; align-items: center; gap: 16px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 16px;
+  background: #07090c;
+  border-bottom: 1px solid #262b36;
+}
+.cf-back {
+  width: 46px; height: 46px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 12px; border: 1px solid var(--cf-border);
+  background: #11151c; color: var(--cf-gold); cursor: pointer;
+}
+.cf-title { font-size: 1.5rem; font-weight: 800; flex: 1; }
+.cf-balance { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--cf-gold); }
+.cf-chip-icon {
+  width: 38px; height: 38px; border-radius: 50%;
+  background:
+    radial-gradient(circle, #2b2f6b 0 38%, transparent 39%),
+    repeating-conic-gradient(#2f8a4f 0 30deg, #f2f2f2 30deg 45deg, #c0392b 45deg 75deg, #f2f2f2 75deg 90deg);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+/* ---------- Main ---------- */
+.cf-main { display: flex; flex-direction: column; align-items: center; padding: 28px 20px 0; gap: 8px; }
+.cf-eyebrow {
+  font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--cf-gold); text-align: center;
+}
+.cf-eyebrow--muted { color: var(--cf-muted); }
+
+/* ---------- Coin ---------- */
+.cf-coin {
+  margin-top: 18px;
+  width: min(72vw, 300px); aspect-ratio: 1;
+  border-radius: 50%;
+  border: 7px solid var(--cf-gold);
+  background: #0e1117;
+  padding: 0; cursor: pointer;
+  perspective: 800px;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.cf-coin:hover:not(:disabled) { transform: scale(1.02); box-shadow: 0 0 32px rgba(234, 191, 92, 0.18); }
+.cf-coin:disabled { cursor: default; }
+.cf-coin-inner {
+  display: grid; place-items: center;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 22px #0e1117, inset 0 0 0 25px #7a6634;
+}
+.cf-coin-face { font-size: clamp(5rem, 26vw, 8rem); font-weight: 800; color: var(--cf-gold); line-height: 1; }
+.cf-coin.is-flipping .cf-coin-inner { animation: cf-spin 0.9s cubic-bezier(.3, .6, .4, 1) infinite; }
+.cf-coin.is-win { border-color: var(--cf-win); }
+.cf-coin.is-loss { border-color: var(--cf-loss); }
+@keyframes cf-spin { from { transform: rotateY(0); } to { transform: rotateY(1080deg); } }
+
+.cf-coin-label { margin-top: 18px; font-size: 1.7rem; font-weight: 800; letter-spacing: 0.1em; color: #a5abb8; }
+.cf-coin-label.is-win { color: var(--cf-win); }
+.cf-coin-label.is-loss { color: var(--cf-loss); }
+.cf-coin-message { min-height: 1.5em; color: var(--cf-muted); text-align: center; margin: 20px 0 16px; }
+
+/* ---------- Call + bet controls ---------- */
+.cf-control { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 18px; width: 100%; }
+.cf-segmented {
+  display: grid; grid-template-columns: 1fr 1fr;
+  padding: 5px; border-radius: 999px;
+  background: #1a1e26; border: 1px solid var(--cf-border);
+  width: 260px;
+}
+.cf-segment {
+  border: none; background: transparent; color: #c4c9d3;
+  font: inherit; font-weight: 700; font-size: 1.05rem;
+  padding: 11px 0; border-radius: 999px; cursor: pointer;
+}
+.cf-segment.is-selected { background: var(--cf-gold); color: #16130c; }
+
+.cf-bet-row { display: flex; gap: 12px; justify-content: center; }
+.cf-bet-chip {
+  width: clamp(46px, 15vw, 64px); height: clamp(46px, 15vw, 64px);
+  flex-shrink: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: #1c2028; border: 2px solid var(--cf-border);
+  color: var(--cf-text); font: inherit; font-weight: 700; font-size: 0.95rem;
+  cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease;
+}
+.cf-bet-chip:hover:not(:disabled) { border-color: #4a5160; }
+.cf-bet-chip.is-selected,
+.cf-bet-chip.is-selected:hover:not(:disabled) { background: #3d3216; border: 3px solid var(--cf-gold); }
+.cf-bet-hint { color: var(--cf-muted); font-size: 0.9rem; }
+.cf-custom-bet { display: flex; gap: 10px; }
+.cf-custom-bet input {
+  width: 160px; padding: 12px 14px; border-radius: 12px;
+  border: 1px solid var(--cf-border); background: #11151c; color: var(--cf-text);
+  font: inherit; font-size: 1rem;
+}
+
+@media (max-width: 380px) {
+  .cf-bet-chip { font-size: 0.8rem; }
+  .cf-bet-row { gap: 8px; }
+}
+
+/* ---------- Insufficient funds modal ---------- */
+.cf-modal-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(0, 0, 0, 0.65);
+}
+.cf-modal {
+  width: 100%; max-width: 360px;
+  background: var(--cf-surface); border: 1px solid var(--cf-border);
+  border-radius: 20px; padding: 26px 24px;
+  text-align: center;
+}
+.cf-modal-title { font-size: 1.4rem; font-weight: 800; color: var(--cf-loss); }
+.cf-modal-text { color: var(--cf-muted); margin: 12px 0 20px; line-height: 1.5; }
+.cf-modal-text strong { color: var(--cf-text); }
+.cf-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+.cf-modal-actions .cf-btn { width: 100%; }
+
+/* ---------- Temporary lobby / loading ---------- */
+.cf-lobby { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px 20px; }
+.cf-lobby-title { font-size: 1.6rem; font-weight: 700; }
+.cf-lobby-text { color: var(--cf-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-coin.is-flipping .cf-coin-inner { animation-duration: 2.5s; }
+  .cf-screen * { transition: none !important; }
+}
