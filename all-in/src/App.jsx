@@ -7,7 +7,8 @@ function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<LoginPage />} />
+        <Route path="/" element={<div>Landing page (not built yet)</div>} />
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/home" element={<div>Home page (not built yet)</div>} />
       </Routes>
     </AuthProvider>
