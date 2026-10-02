@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { spinSlots } from '../api/slots.js'
 import './LuckySevens.css'
@@ -15,7 +16,8 @@ function formatBet(n) {
 
 export default function LuckySevens() {
   const navigate = useNavigate()
-  const { balance, loggedIn, refreshBalance } = useBalance()
+  const { loggedIn } = useAuth()
+  const { balance, refreshBalance } = useBalance()
 
   const [bet, setBet] = useState(PRESET_BETS[0])
   const [reels, setReels] = useState(IDLE_REELS)
