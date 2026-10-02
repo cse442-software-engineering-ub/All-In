@@ -58,11 +58,12 @@
 .landing-login {
   background: var(--landing-gold);
   color: #1a1405;
+  font-family: inherit;
   font-weight: 700;
   font-size: 15px;
+  border: 0;
   border-radius: 12px;
   padding: 10px 20px;
-  text-decoration: none;
 }
 
 /* Branding */

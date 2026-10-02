@@ -34,7 +34,8 @@ function LandingPage() {
       <div className="landing-glow" />
       {/* Outside the centered column so Login sits at the screen's right edge */}
       <header className="landing-topbar">
-        <Link to="/login" className="landing-login">Login</Link>
+        {/* Placeholder only: task #100 makes this open the login screen */}
+        <button type="button" className="landing-login">Login</button>
       </header>
 
       <div className="landing-page">
