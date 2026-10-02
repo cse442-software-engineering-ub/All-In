@@ -1,31 +1,20 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-
-// function App() {
-//   const [count, setCount] = useState(0)
-
-//   return (
-//     <div><h1>Hello World!</h1></div>
-//   )
-// }
-import React from "react";
-import {Route, Routes } from "react-router-dom";
-
-import Index from "./assets/pages/Index.jsx"
-
+import { Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import LoginPage from './pages/LoginPage';
+import CreateAccountPage from './pages/CreateAccountPage';
+import './App.css';
 
 function App() {
   return (
-    <div>
-      <Index />
-    </div>
-
-  )
-    
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<div>Landing page (not built yet)</div>} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/create-account" element={<CreateAccountPage />} />
+        <Route path="/home" element={<div>Home page (not built yet)</div>} />
+      </Routes>
+    </AuthProvider>
+  );
 }
 
-
-export default App
+export default App;
