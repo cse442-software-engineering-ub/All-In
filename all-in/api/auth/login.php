@@ -27,7 +27,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
             "authToken"=>"",
             "errorMsg" => "no input received"
         ]);
+        exit;
     }
+
+    if (!array_key_exists('password', $data) || !array_key_exists('email', $data)){
+        echo json_encode([
+            "success" => false,
+            "authToken"=>"",
+            "errorMsg" => "missing required fields"
+        ]);
+        exit;
+    }
+
 
     $raw_pass = $data['password'];
     $raw_email = $data['email'];

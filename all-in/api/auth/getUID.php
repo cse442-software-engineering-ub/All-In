@@ -23,6 +23,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET'){
             "uid"=>"",
             "errorMsg" => "no input received"
         ]);
+        exit;
+    }
+
+    if (!array_key_exists('authToken', $data)){
+        echo json_encode([
+            "success" => false,
+            "authToken"=>"",
+            "errorMsg" => "missing required fields"
+        ]);
+        exit;
     }
 
     $authToken = $data['authToken'];
