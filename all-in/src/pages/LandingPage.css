@@ -47,6 +47,8 @@
 
 /* Top bar */
 .landing-topbar {
+  position: relative;
+  padding: 0 24px;
   display: flex;
   justify-content: flex-end;
   align-items: center;

@@ -32,11 +32,12 @@ function LandingPage() {
   return (
     <div className="landing">
       <div className="landing-glow" />
-      <div className="landing-page">
-        <header className="landing-topbar">
-          <Link to="/login" className="landing-login">Login</Link>
-        </header>
+      {/* Outside the centered column so Login sits at the screen's right edge */}
+      <header className="landing-topbar">
+        <Link to="/login" className="landing-login">Login</Link>
+      </header>
 
+      <div className="landing-page">
         <section className="landing-brand">
           <div className="landing-logo"><span>A</span></div>
           <h1 className="landing-wordmark">ALL IN</h1>
