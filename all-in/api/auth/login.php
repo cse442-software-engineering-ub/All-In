@@ -24,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
     if ($data == null){
         echo json_encode([
             "success" => false,
+            "authToken"=>"",
             "errorMsg" => "no input received"
         ]);
     }
@@ -31,37 +32,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
     $raw_pass = $data['password'];
     $raw_email = $data['email'];
 
-    $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
+    try {
+        $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 
-    $email_check = $dbConn->prepare("SELECT * FROM userAuth WHERE email = ?");
+        $email_check = $dbConn->prepare("SELECT * FROM userAuth WHERE email = ?");
 
-    $email_check->bind_param("s", $raw_email);
+        $email_check->bind_param("s", $raw_email);
 
-    $email_check->execute();
+        $email_check->execute();
 
-    $query_result = $email_check->get_result();
-    $rows = $query_result->num_rows;
+        $query_result = $email_check->get_result();
+        $rows = $query_result->num_rows;
 
-    if ($rows == 0){
-        echo json_encode([
-            "success" => false,
-            "authToken"=> "",
-            "errorMsg" => "invalid email/password"
-        ]);
-        $email_check->close();
-        $dbConn->close();
-        exit;
-    }
-     
-
-
-    foreach ($query_result as $row){
-
-        $passHash = $row['passwordHash'];
-
-        $passCheck = password_verify($raw_pass, $passHash);
-
-        if (!$passCheck){
+        if ($rows == 0){
             echo json_encode([
                 "success" => false,
                 "authToken"=> "",
@@ -71,23 +54,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
             $dbConn->close();
             exit;
         }
+        
 
-        $rawAuthToken = Uuid::uuid4();
-        $authHash = hash('sha256', $rawAuthToken);
 
-        $expTime = new DateTime('now', new DateTimeZone('America/New_York'));
-        $expTime->format('Y-m-d H:i:s');
-        $expTime->modify('+6 hours');
+        foreach ($query_result as $row){
 
+            $passHash = $row['passwordHash'];
+            $uid = $row['uid'];
+
+            $passCheck = password_verify($raw_pass, $passHash);
+
+            if (!$passCheck){
+                echo json_encode([
+                    "success" => false,
+                    "authToken"=> "",
+                    "errorMsg" => "invalid email/password"
+                ]);
+                $email_check->close();
+                $dbConn->close();
+                exit;
+            }
+
+            $rawAuthToken = Uuid::uuid4();
+            $authHash = hash('sha256', $rawAuthToken);
+
+            $expTime = new DateTime('now', new DateTimeZone('America/New_York'));
+        
+            $expTime->modify('+6 hours');
+            $expStr = $expTime->format('Y-m-d H:i:s');
+            
+
+            $authUpdate = $dbConn->prepare(
+                "UPDATE userAuth SET authToken = ?, authExpire = ? WHERE uid = ?"
+            );
+
+            $authUpdate->bind_param("sss", $authHash, $expStr, $uid);
+            $authUpdate->execute();
+
+            echo json_encode([
+                "success"=>true,
+                "authToken"=>$rawAuthToken,
+                "errorMsg"=>""
+            ]);
+            $authUpdate->close();
+            $dbConn->close();
+            exit;
+        }
+
+    } catch(mysqli_sql_exception $e){
         echo json_encode([
-            "authToken"=>$authHash,
-            "len"=>strlen($authHash),
-            "expTime"=>$expTime
+            "success" => false,
+            "authToken"=>"",
+            "errorMsg" => "database error: " . $e
         ]);
-
-
+        exit;
     }
 
+    
 
 
 } else {
