@@ -32,6 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
             "success" => false,
             "errorMsg" => "no input received"
         ]);
+        exit;
     }
 
     $raw_pass = $data['password'];
@@ -45,53 +46,77 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
         exit;
     }
 
-    $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
+    try{
+        $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 
-    $email_check = $dbConn->prepare("SELECT * FROM userAuth WHERE email = ?");
+        $email_check = $dbConn->prepare("SELECT * FROM userAuth WHERE email = ?");
 
-    $email_check->bind_param("s", $raw_email);
+        $email_check->bind_param("s", $raw_email);
 
-    $email_check->execute();
+        $email_check->execute();
 
-    $query_result = $email_check->get_result();
-    $rows = $query_result->num_rows;
+        $query_result = $email_check->get_result();
+        $rows = $query_result->num_rows;
 
-    $email_check->close();
+        $email_check->close();
 
-    if ($rows == 0){
+        if ($rows == 0){
 
-        $passHash = password_hash($raw_pass, PASSWORD_BCRYPT);
+            $passHash = password_hash($raw_pass, PASSWORD_BCRYPT);
 
-        $uid = Uuid::uuid4();
+            $uid = Uuid::uuid4();
 
-        $newUser = $dbConn->prepare(
-            "INSERT INTO userAuth (email, passwordHash, uid) VALUES (?, ?, ?)"
-        );
+            $newUser = $dbConn->prepare(
+                "INSERT INTO userAuth (email, passwordHash, uid) VALUES (?, ?, ?)"
+            );
 
-        $newUser->bind_param("sss", $raw_email, $passHash, $uid);
-        $newUser->execute();
+            $newUser->bind_param("sss", $raw_email, $passHash, $uid);
+            $newUser->execute();
+            $newUser->close();
 
-        //TODO: fill in initial/default information for users userData table entry
+            //TODO: fill in initial/default information for users userData table entry
+            $initialBalance = 2500;
+            $lifetimeGains = 0;
+            $usernameDefault = explode("@", $raw_email)[0] . substr($uid, 0, 5);
+            $collectables = json_encode([]);
+            $title = "";
+            $avatar = "";
+
+            $newUserData = $dbConn->prepare(
+                "INSERT INTO userData (uid, balance, lifetimeGains, username, collectables, title, avatar) VALUES (?, ?, ?, ?, ?, ?, ?)"
+            );
+
+            $newUserData->bind_param("siissss", 
+            $uid, $initialBalance, $lifetimeGains, $usernameDefault, $collectables, $title, $avatar
+            );
+            $newUserData->execute();
+
+            $newUserData->close();
+            $dbConn->close();
+
+            echo json_encode([
+                "success"=>true,
+                "errorMsg"=>""
+            ]);
 
 
-        $newUser->close();
-        $dbConn->close();
 
+        } else {
+            $dbConn->close();
+            echo json_encode([
+                "success" => false,
+                "errorMsg" => "invalid email"
+            ]);
+        }
+
+    } catch(mysqli_sql_exception $e){
         echo json_encode([
-            "success"=>true,
-            "errorMsg"=>""
+            "success"=>false,
+            "errorMsg"=>"db connection failure: " . $e
         ]);
-
-
-
-    } else {
-        $dbConn->close();
-        echo json_encode([
-            "success" => false,
-            "errorMsg" => "invalid email"
-        ]);
+        exit;
     }
-
+    
 } else {
     if ($data == null){
         echo json_encode([
