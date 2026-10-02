@@ -1,10 +1,12 @@
+import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 
 // Top-right balance chip, shared across every page via AppLayout. Hidden
 // when logged out; shows "—" while loading or if the request failed, so a
 // balance hiccup never breaks the rest of the page.
 export default function BalanceDisplay() {
-  const { balance, error, loggedIn } = useBalance()
+  const { loggedIn } = useAuth()
+  const { balance, error } = useBalance()
 
   if (!loggedIn) return null
 

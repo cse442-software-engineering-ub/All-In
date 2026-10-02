@@ -1,19 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { getAuthToken } from '../api/auth.js'
+import { useAuth } from './AuthContext.jsx'
 import { getBalance } from '../api/balance.js'
 
 const BalanceContext = createContext(null)
 
-// Loads the player's balance once on mount and exposes refreshBalance() so
-// game pages can re-fetch it after a bet resolves, without each page
-// re-implementing the fetch/loading/error handling.
+// Loads the player's balance whenever login state changes (via AuthContext,
+// not a one-time localStorage read) and exposes refreshBalance() so game
+// pages can re-fetch it after a bet resolves.
 export function BalanceProvider({ children }) {
+  const { loggedIn } = useAuth()
   const [balance, setBalance] = useState(null)
   const [error, setError] = useState(false)
-  const loggedIn = Boolean(getAuthToken())
 
   const refreshBalance = useCallback(() => {
-    if (!getAuthToken()) {
+    if (!loggedIn) {
       setBalance(null)
       setError(false)
       return
@@ -22,14 +22,14 @@ export function BalanceProvider({ children }) {
     getBalance()
       .then((res) => setBalance(res.balance))
       .catch(() => setError(true))
-  }, [])
+  }, [loggedIn])
 
   useEffect(() => {
     refreshBalance()
   }, [refreshBalance])
 
   return (
-    <BalanceContext.Provider value={{ balance, error, loggedIn, refreshBalance }}>
+    <BalanceContext.Provider value={{ balance, error, refreshBalance }}>
       {children}
     </BalanceContext.Provider>
   )
