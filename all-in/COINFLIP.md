@@ -19,33 +19,32 @@ Mock balance starts at 250 (change `MOCK_START_BALANCE` in `coinflipMock.js`).
 
 ## Backend contract
 
-Both endpoints return JSON. Errors use a non-200 status and
-`{ "error": "CODE", "message": "..." }`. The user is found from the
-`authToken` cookie:
-```sql
-SELECT uid FROM userAuth WHERE authToken = ? AND authExpire > NOW()
-```
+Matches `api/gameLogic/coinFlipGame.php` on branch `95-implement-coin-flip-backend`.
+Every response is JSON with `success` and `errorMsg`; the frontend reads those,
+not the HTTP status. The `authToken` comes from `localStorage.authToken`,
+which the login page saves.
 
-### GET `api/balance.php`
-Response `200`: `{ "balance": 250 }` (from `userData.balance`)
+### POST `api/gameLogic/coinFlipGame.php`
+Request: `{ "guess": "heads", "betAmount": 50, "authToken": "<64 hex chars>" }`
 
-### POST `api/coinflip.php`
-Request: `{ "call": "heads", "bet": 100 }`
-Response `200`: `{ "result": "tails", "won": false, "bet": 100, "balance": 150 }`
+Response: `{ "success": true, "balanceChange": 50, "errorMsg": "" }`
 
-| Status | error | When |
-|---|---|---|
-| 400 | `INVALID_CALL` | `call` isn't `heads` or `tails` |
-| 400 | `INVALID_BET` | `bet` isn't a whole number above 0 |
-| 400 | `INSUFFICIENT_FUNDS` | `bet` > balance; include `"balance"` |
-| 401 | `NOT_LOGGED_IN` | no valid authToken |
+`balanceChange` is `+betAmount` on a win and `-betAmount` on a loss. The page
+adds it to the balance it shows, and works out the landed side from the sign
+(win = the guess, loss = the other side).
 
-Server steps: look up uid, validate input, start a transaction,
-`SELECT balance FROM userData WHERE uid = ? FOR UPDATE`, reject if bet > balance,
-`random_int(0, 1)` for the result, update balance, commit, return JSON.
+On failure: `{ "success": false, "balanceChange": 0, "errorMsg": "..." }`, e.g.
 
-Both endpoints only need `userData.uid` and `userData.balance`, which are
-already in the schema.
+| errorMsg | When |
+|---|---|
+| `insufficient funds` | `betAmount` > balance (opens the Insufficient Funds pop-up) |
+| `invalid guess: must be 'heads' or 'tails'` | bad `guess` |
+| `invalid bet: must be a whole number greater than 0` | bad `betAmount` |
+| `invalid or expired auth token` | not logged in / token expired |
+
+### GET `api/balance.php` (not built yet)
+Response: `{ "balance": 250 }` (from `userData.balance`). Until it exists the
+page only loads with `USE_MOCK = true`.
 
 ## Merging with the homepage branch
 These files exist on both branches, so expect conflicts in:

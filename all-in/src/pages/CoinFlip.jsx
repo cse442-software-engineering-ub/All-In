@@ -14,8 +14,9 @@ function formatBet(n) {
 export default function CoinFlip() {
   const navigate = useNavigate()
 
-  // Balance is loaded from the server when the page opens and replaced with
-  // whatever the server returns after each flip. The page never calculates it.
+  // Balance is loaded from the server when the page opens. After each flip the
+  // server returns balanceChange (+bet on a win, -bet on a loss), which is
+  // added to it. The page never decides the outcome itself.
   const [balance, setBalance] = useState(null)
   const [loadError, setLoadError] = useState(null)
 
@@ -87,19 +88,21 @@ export default function CoinFlip() {
     setOutcome(null)
     setMessage('Flipping...')
     try {
-      const res = await api.flipCoin({ call, bet })
-      setBalance(res.balance)
-      setOutcome(res)
+      const res = await api.flipCoin({ guess: call, betAmount: bet })
+      // a win means the coin landed on the guess, a loss on the other side
+      const won = res.balanceChange > 0
+      const result = won ? call : (call === 'heads' ? 'tails' : 'heads')
+      setBalance((b) => b + res.balanceChange)
+      setOutcome({ result, won, bet })
       setPhase('done')
       setMessage(
-        res.won
-          ? `You won ${res.bet.toLocaleString()} coins!`
-          : `You lost ${res.bet.toLocaleString()} coins`
+        won
+          ? `You won ${bet.toLocaleString()} coins!`
+          : `You lost ${bet.toLocaleString()} coins`
       )
     } catch (err) {
       setPhase('idle')
-      if (err.code === 'INSUFFICIENT_FUNDS') {
-        if (typeof err.data?.balance === 'number') setBalance(err.data.balance)
+      if (api.isInsufficientFunds(err)) {
         setShowNsf(true)
         setMessage('Select a bet, then tap the coin to flip')
       } else {

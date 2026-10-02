@@ -1,24 +1,20 @@
 import { API_BASE } from './config.js'
 
-// Error thrown for any non-2xx response. `code` comes from the PHP JSON
-// body, e.g. { "error": "INSUFFICIENT_FUNDS", "message": "...", "balance": 250 }
+// Error thrown when a PHP endpoint reports a failure. The PHP files answer
+// { "success": false, "errorMsg": "..." }, so `message` is that errorMsg.
 export class ApiError extends Error {
-  constructor(code, message, status, data) {
+  constructor(message, status, data) {
     super(message)
-    this.code = code
     this.status = status
     this.data = data
   }
 }
 
-// Sends a JSON request to a PHP endpoint.
-// credentials: 'same-origin' sends the authToken cookie set by login.php,
-// so PHP can look up the user with: SELECT uid FROM userAuth
-//   WHERE authToken = ? AND authExpire > NOW()
+// Sends a JSON request to a PHP endpoint and returns the parsed JSON.
+// Throws ApiError if the response isn't JSON or has success === false.
 export async function request(path, { method = 'GET', body } = {}) {
   const res = await fetch(`${API_BASE}/${path}`, {
     method,
-    credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined,
   })
@@ -28,11 +24,11 @@ export async function request(path, { method = 'GET', body } = {}) {
     data = await res.json()
   } catch {
     // PHP printed something that isn't JSON (usually a PHP warning/error)
-    throw new ApiError('BAD_RESPONSE', 'The server sent an invalid response.', res.status)
+    throw new ApiError('The server sent an invalid response.', res.status)
   }
 
-  if (!res.ok) {
-    throw new ApiError(data.error || 'UNKNOWN', data.message || 'Something went wrong.', res.status, data)
+  if (!res.ok || data.success === false) {
+    throw new ApiError(data.errorMsg || 'Something went wrong.', res.status, data)
   }
   return data
 }
