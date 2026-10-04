@@ -1,4 +1,65 @@
 :root {
+  /* Theme colors. Dark is the default; [data-theme] on <html> is set from
+     the Theme setting by SettingsProvider. Pages should use these tokens so
+     they follow the theme. */
+  --app-bg: #0b0e13;
+  --app-card: #161b22;
+  --app-card-border: #252b35;
+  --app-gold: #f5b731;
+  --app-gold-text: #f5b731;
+  --app-on-gold: #1a1405;
+  --app-text: #ffffff;
+  --app-muted: #8b93a1;
+  --app-green-bg: #1f4d3a;
+  --app-green-text: #7ee2a8;
+  --app-logo-bg: #12161c;
+  --app-glow: rgba(245, 183, 49, 0.16);
+
+  --text: #9ca3af;
+  --text-h: #f3f4f6;
+  --bg: #16171d;
+  --border: #2e303a;
+  --code-bg: #1f2028;
+  --accent: #c084fc;
+  --accent-bg: rgba(192, 132, 252, 0.15);
+  --accent-border: rgba(192, 132, 252, 0.5);
+  --social-bg: rgba(47, 48, 58, 0.5);
+  --shadow:
+    rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+
+  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, Consolas, monospace;
+
+  font: 18px/145% var(--sans);
+  letter-spacing: 0.18px;
+  color-scheme: dark;
+  color: var(--text);
+  background: var(--app-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  @media (max-width: 1024px) {
+    font-size: 16px;
+  }
+}
+
+:root[data-theme='light'] {
+  --app-bg: #f4f5f7;
+  --app-card: #ffffff;
+  --app-card-border: #dde1e7;
+  --app-gold: #f5b731;
+  --app-gold-text: #9a6400;
+  --app-on-gold: #1a1405;
+  --app-text: #12161c;
+  --app-muted: #5b6472;
+  --app-green-bg: #d7f2e3;
+  --app-green-text: #1d6b42;
+  --app-logo-bg: #ffffff;
+  --app-glow: rgba(245, 183, 49, 0.22);
+
   --text: #6b6375;
   --text-h: #08060d;
   --bg: #fff;
@@ -11,47 +72,16 @@
   --shadow:
     rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
-
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: light dark;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-
-  @media (max-width: 1024px) {
-    font-size: 16px;
-  }
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --text: #9ca3af;
-    --text-h: #f3f4f6;
-    --bg: #16171d;
-    --border: #2e303a;
-    --code-bg: #1f2028;
-    --accent: #c084fc;
-    --accent-bg: rgba(192, 132, 252, 0.15);
-    --accent-border: rgba(192, 132, 252, 0.5);
-    --social-bg: rgba(47, 48, 58, 0.5);
-    --shadow:
-      rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
-  }
-
-  #social .button-icon {
-    filter: invert(1) brightness(2);
-  }
+:root:not([data-theme='light']) #social .button-icon {
+  filter: invert(1) brightness(2);
 }
 
 body {
   margin: 0;
+  background: var(--app-bg);
 }
 
 #root {
