@@ -1,0 +1,139 @@
+/* Site-wide design tokens and shared primitives (header, balance chip, bet
+   chips). Values follow the palette established on the coin flip page
+   (branch 83-implement-coin-flip-frontend) so new screens look consistent
+   with it once branches are merged. */
+
+:root {
+  --app-bg: #0f1116;
+  --app-surface: #181c24;
+  --app-gold: #eabf5c;
+  --app-gold-hover: #f3cd73;
+  --app-text: #f5f5f2;
+  --app-muted: #9aa0ab;
+  --app-border: #2c3140;
+  --app-win: #5fd08a;
+  --app-loss: #e06a5a;
+}
+
+body {
+  margin: 0;
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Site header ---------- */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 16px;
+  background: #07090c;
+  border-bottom: 1px solid var(--app-border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.app-title {
+  font-size: 1.3rem;
+  font-weight: 800;
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-balance {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--app-gold);
+  flex-shrink: 0;
+}
+.app-chip-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background:
+    radial-gradient(circle, #2b2f6b 0 38%, transparent 39%),
+    repeating-conic-gradient(#2f8a4f 0 30deg, #f2f2f2 30deg 45deg, #c0392b 45deg 75deg, #f2f2f2 75deg 90deg);
+  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+}
+
+.app-main {
+  flex: 1;
+}
+
+@media (max-width: 380px) {
+  .app-header { padding-left: 14px; padding-right: 14px; }
+  .app-title { font-size: 1.1rem; }
+  .app-balance { font-size: 0.95rem; }
+  .app-chip-icon { width: 26px; height: 26px; }
+}
+
+/* ---------- Shared buttons ---------- */
+.app-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 22px;
+  border-radius: 12px;
+  border: none;
+  font: inherit;
+  font-weight: 700;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.app-btn-gold { background: var(--app-gold); color: #16130c; }
+.app-btn-gold:hover:not(:disabled) { background: var(--app-gold-hover); }
+.app-btn:disabled { opacity: 0.6; cursor: default; }
+
+/* ---------- Shared bet chips (used by every game page) ---------- */
+.eyebrow {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--app-gold);
+  text-align: center;
+  margin: 0 0 4px;
+}
+
+.bet-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.bet-chip {
+  width: clamp(46px, 15vw, 64px);
+  height: clamp(46px, 15vw, 64px);
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #1c2028;
+  border: 2px solid var(--app-border);
+  color: var(--app-text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.bet-chip:hover:not(:disabled) { border-color: #4a5160; }
+.bet-chip.is-selected,
+.bet-chip.is-selected:hover:not(:disabled) { background: #3d3216; border: 3px solid var(--app-gold); }
+.bet-chip:disabled { cursor: default; opacity: 0.6; }
