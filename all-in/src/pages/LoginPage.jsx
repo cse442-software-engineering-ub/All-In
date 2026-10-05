@@ -1,7 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useEffect } from 'react'
 
 function LoginPage() {
   const [email, setEmail] = useState('');
@@ -16,10 +15,10 @@ function LoginPage() {
   const accountCreated = location.state?.accountCreated;
 
   useEffect(() => {
-  if (accountCreated) {
-    navigate(location.pathname, { replace: true, state: {} });
-  }
-}, []);
+    if (accountCreated) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [accountCreated, navigate, location.pathname]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -70,8 +69,8 @@ function LoginPage() {
         <input
           id="email"
           type="email"
-          maxLength={255}
           value={email}
+          maxLength={255}
           onChange={(e) => setEmail(e.target.value)}
         />
 
@@ -79,8 +78,8 @@ function LoginPage() {
         <input
           id="password"
           type="password"
-          maxLength={255}
           value={password}
+          maxLength={255}
           onChange={(e) => setPassword(e.target.value)}
         />
 
