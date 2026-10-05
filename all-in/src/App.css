@@ -41,8 +41,9 @@
 
 .auth-logo { 
   width: 400px; 
-  height: 400px; 
-  margin-bottom: 1rem; 
+  height: auto; 
+  margin-bottom: 1rem;
+  filter: drop-shadow(0 0 12px rgba(240, 180, 41, 0.4));
 }
 
 .auth-wordmark {

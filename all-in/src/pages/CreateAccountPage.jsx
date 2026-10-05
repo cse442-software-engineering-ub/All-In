@@ -51,7 +51,10 @@ function CreateAccountPage() {
   return (
     <div className="auth-split">
       <div className="auth-split-left">
-        <img src="public/casinologo-removebg-preview.png" alt="All In logo" className="auth-logo" />
+        <img src={`${import.meta.env.BASE_URL}casinologo-removebg-preview.png`}
+        alt="All In logo"
+        className="auth-logo"
+        />
         <h1 className="auth-wordmark">
           <span className="word-all">ALL</span>
           <span className="word-in">In</span>
