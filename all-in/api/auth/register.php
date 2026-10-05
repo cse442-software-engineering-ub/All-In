@@ -6,10 +6,10 @@
 //prevents a successful account registration, errorMsg will describe the issue
 
 
-require_once __DIR__ . './../vendor/autoload.php';
+
 
 $config = require './../config.php';
-use Ramsey\Uuid\Uuid;
+require_once './uuid.php';
 
 header('Content-Type: application/json');
 
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
 
             $passHash = password_hash($raw_pass, PASSWORD_BCRYPT);
 
-            $uid = Uuid::uuid4();
+            $uid = uuid4();
 
             $newUser = $dbConn->prepare(
                 "INSERT INTO userAuth (email, passwordHash, uid) VALUES (?, ?, ?)"
