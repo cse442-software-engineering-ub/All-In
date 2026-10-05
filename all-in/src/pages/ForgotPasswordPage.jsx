@@ -71,7 +71,7 @@ function ForgotPasswordPage() {
           </>
         )}
 
-        <Link to="/">Back to Sign In</Link>
+        <Link to="/login">Back to Sign In</Link>
       </form>
     </div>
   );
