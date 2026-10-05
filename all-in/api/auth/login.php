@@ -1,9 +1,8 @@
 <?php
 
-require_once __DIR__ . './../vendor/autoload.php';
 
 $config = require './../config.php';
-use Ramsey\Uuid\Uuid;
+require_once './uuid.php';
 
 header('Content-Type: application/json');
 
@@ -86,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST'){
                 exit;
             }
 
-            $rawAuthToken = Uuid::uuid4();
+            $rawAuthToken = uuid4();
             $authHash = hash('sha256', $rawAuthToken);
 
             $expTime = new DateTime('now', new DateTimeZone('America/New_York'));
