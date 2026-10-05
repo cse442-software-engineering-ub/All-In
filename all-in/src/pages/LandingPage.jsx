@@ -7,6 +7,7 @@ import baccaratArt from '../assets/games/baccarat.png';
 import crapsArt from '../assets/games/craps.png';
 import coinFlipArt from '../assets/games/coinflip.svg';
 import coinIcon from '../assets/games/coin-icon.svg';
+import LoginButton from '../components/LoginButton';
 import './LandingPage.css';
 
 // Same order as the Game Selection screen. Tiles are a preview only, so
@@ -34,8 +35,7 @@ function LandingPage() {
       <div className="landing-glow" />
       {/* Outside the centered column so Login sits at the screen's right edge */}
       <header className="landing-topbar">
-        {/* Placeholder only: task #100 makes this open the login screen */}
-        <button type="button" className="landing-login">Login</button>
+        <LoginButton />
       </header>
 
       <div className="landing-page">
