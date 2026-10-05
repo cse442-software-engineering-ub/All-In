@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
@@ -14,6 +14,12 @@ function LoginPage() {
   const { login } = useAuth();
 
   const accountCreated = location.state?.accountCreated;
+
+  useEffect(() => {
+    if (accountCreated) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [accountCreated, navigate, location.pathname]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
