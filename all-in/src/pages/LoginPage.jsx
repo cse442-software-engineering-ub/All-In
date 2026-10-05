@@ -77,13 +77,16 @@ function LoginPage() {
           <p className="auth-subtitle">Sign in to keep playing</p>
 
           {accountCreated && (
-            <p className="login-success">Account created! Please sign in.</p>
+            <p className="login-success" role="status">
+              Account created! Please sign in.
+            </p>
           )}
 
           <label htmlFor="email">Email</label>
           <input
             id="email"
             type="email"
+            autoComplete="email"
             maxLength={255}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -94,6 +97,7 @@ function LoginPage() {
             <input
               id="password"
               type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
               maxLength={255}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -102,13 +106,19 @@ function LoginPage() {
               type="button"
               className="password-toggle"
               onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-label="Show password"
+              aria-pressed={showPassword}
+              aria-controls="password"
             >
               {showPassword ? '🙈' : '👁️'}
             </button>
           </div>
 
-          {errorMsg && <p className="login-error">{errorMsg}</p>}
+          {errorMsg && (
+            <p className="login-error" role="alert">
+              {errorMsg}
+            </p>
+          )}
 
           <button type="submit" className="btn-primary" disabled={isSubmitting}>
             {isSubmitting ? 'Signing in...' : 'Log In'}
