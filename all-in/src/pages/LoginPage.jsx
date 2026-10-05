@@ -63,6 +63,7 @@ function LoginPage() {
         <input
           id="email"
           type="email"
+          maxLength={255}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -71,6 +72,7 @@ function LoginPage() {
         <input
           id="password"
           type="password"
+          maxLength={255}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
