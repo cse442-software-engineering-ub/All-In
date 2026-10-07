@@ -1,0 +1,26 @@
+/* Same gold button as the landing page design */
+.login-button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 12px;
+  background: #f5b731;
+  color: #1a1405;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter 0.15s;
+}
+
+.login-button:hover {
+  filter: brightness(1.08);
+}
+
+.login-button:active {
+  filter: brightness(0.92);
+}
+
+.login-button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
