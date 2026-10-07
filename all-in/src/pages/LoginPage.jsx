@@ -13,13 +13,22 @@ function LoginPage() {
   const location = useLocation();
   const { login } = useAuth();
 
-  const accountCreated = location.state?.accountCreated;
+  // Banner from the page that sent us here. Captured once in state: the
+  // effect below clears location.state (so a refresh doesn't re-show it),
+  // and reading location.state directly would hide the banner right away.
+  const [notice] = useState(() => {
+    if (location.state?.accountCreated) return 'Account created! Please sign in.';
+    if (location.state?.passwordReset) {
+      return 'Password updated! Sign in with your new password.';
+    }
+    return '';
+  });
 
   useEffect(() => {
-    if (accountCreated) {
+    if (location.state?.accountCreated || location.state?.passwordReset) {
       navigate(location.pathname, { replace: true, state: {} });
     }
-  }, [accountCreated, navigate, location.pathname]);
+  }, [location.state, navigate, location.pathname]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -76,9 +85,9 @@ function LoginPage() {
           <h2>Welcome back</h2>
           <p className="auth-subtitle">Sign in to keep playing</p>
 
-          {accountCreated && (
+          {notice && (
             <p className="login-success" role="status">
-              Account created! Please sign in.
+              {notice}
             </p>
           )}
 
