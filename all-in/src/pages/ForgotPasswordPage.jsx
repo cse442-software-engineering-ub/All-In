@@ -1,6 +1,17 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+// initPasswordReset.php answers { success, errorMsg }. Turn its raw
+// errorMsg into something a player can act on; anything unexpected
+// (email sending or database failures) gets a generic retry message so
+// server details never show on screen.
+function friendlyError(errorMsg) {
+  if (errorMsg === 'unregistered email') {
+    return "We couldn't find an account with that email.";
+  }
+  return "We couldn't send the reset email. Please try again in a minute.";
+}
+
 function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -11,7 +22,8 @@ function ForgotPasswordPage() {
     e.preventDefault();
     setErrorMsg('');
 
-    if (!email) {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
       setErrorMsg('Please enter your email.');
       return;
     }
@@ -19,11 +31,11 @@ function ForgotPasswordPage() {
     setIsSubmitting(true);
     try {
       const response = await fetch(
-        `${import.meta.env.BASE_URL}api/auth/reset_request.php`,
+        `${import.meta.env.BASE_URL}api/auth/initPasswordReset.php`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email }),
+          body: JSON.stringify({ email: trimmedEmail }),
         }
       );
       const data = await response.json();
@@ -31,9 +43,9 @@ function ForgotPasswordPage() {
       if (data.success) {
         setConfirmationShown(true);
       } else {
-        setErrorMsg(data.errorMsg || 'Email not found.');
+        setErrorMsg(friendlyError(data.errorMsg));
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Something went wrong. Please try again.');
     } finally {
       setIsSubmitting(false);
@@ -60,7 +72,7 @@ function ForgotPasswordPage() {
           <p className="auth-subtitle">Enter the email on your account</p>
 
           {confirmationShown ? (
-            <p className="reset-confirmation">
+            <p className="reset-confirmation" role="status">
               A reset link has been sent to your email.
             </p>
           ) : (
@@ -74,7 +86,11 @@ function ForgotPasswordPage() {
                 onChange={(e) => setEmail(e.target.value)}
               />
 
-              {errorMsg && <p className="reset-error">{errorMsg}</p>}
+              {errorMsg && (
+                <p className="reset-error" role="alert">
+                  {errorMsg}
+                </p>
+              )}
 
               <button
                 type="submit"
