@@ -17,8 +17,10 @@ function App() {
   return (
     <AuthProvider>
       <Routes>
+        {/* Outside AppLayout: the landing page covers the whole screen and
+            has its own top bar, so the site header would cover its Login button */}
+        <Route path="/" element={<LandingPage />} />
         <Route element={<AppLayout />}>
-          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/create-account" element={<CreateAccountPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
