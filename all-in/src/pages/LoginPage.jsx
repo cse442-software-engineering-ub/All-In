@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -13,6 +14,12 @@ function LoginPage() {
   const { login } = useAuth();
 
   const accountCreated = location.state?.accountCreated;
+
+  useEffect(() => {
+    if (accountCreated) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [accountCreated, navigate, location.pathname]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -49,43 +56,80 @@ function LoginPage() {
   };
 
   return (
-    <div className="login-page">
-      <form className="login-card" onSubmit={handleSubmit}>
-        <h1>All In</h1>
-
-        {accountCreated && (
-          <p className="login-success">
-            Account created! Please sign in.
-          </p>
-        )}
-
-        <label htmlFor="email">Email</label>
-        <input
-          id="email"
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+    <div className="auth-split">
+      <div className="auth-split-left">
+         <img src={`${import.meta.env.BASE_URL}casinologo-removebg-preview.png`}
+        alt="All In logo"
+        className="auth-logo"
         />
+        <h1 className="auth-wordmark">
+        <span className="word-all">ALL</span>
+        <span className="word-in">In</span>
+       </h1>
+        <p className="auth-tagline">
+          Social casino play | no real money | just the thrill.
+        </p>
+      </div>
 
-        <label htmlFor="password">Password</label>
-        <input
-          id="password"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
+      <div className="auth-split-right">
+        <form className="login-card" onSubmit={handleSubmit}>
+          <h2>Welcome back</h2>
+          <p className="auth-subtitle">Sign in to keep playing</p>
 
-        {errorMsg && <p className="login-error">{errorMsg}</p>}
+          {accountCreated && (
+            <p className="login-success" role="status">
+              Account created! Please sign in.
+            </p>
+          )}
 
-        <button type="submit" className="btn-primary" disabled={isSubmitting}>
-          {isSubmitting ? 'Signing in...' : 'Log In'}
-        </button>
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            type="email"
+            autoComplete="email"
+            maxLength={255}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
 
-        <div className="login-links">
-          <Link to="/forgot-password">Forgot Password?</Link>
-          <Link to="/create-account">Create free account</Link>
-        </div>
-      </form>
+          <label htmlFor="password">Password</label>
+          <div className="password-field">
+            <input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              maxLength={255}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            <button
+              type="button"
+              className="password-toggle"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label="Show password"
+              aria-pressed={showPassword}
+              aria-controls="password"
+            >
+              {showPassword ? '🙈' : '👁️'}
+            </button>
+          </div>
+
+          {errorMsg && (
+            <p className="login-error" role="alert">
+              {errorMsg}
+            </p>
+          )}
+
+          <button type="submit" className="btn-primary" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in...' : 'Log In'}
+          </button>
+
+          <div className="login-links">
+            <Link to="/forgot-password">Forgot Password?</Link>
+            <Link to="/create-account">Create free account</Link>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

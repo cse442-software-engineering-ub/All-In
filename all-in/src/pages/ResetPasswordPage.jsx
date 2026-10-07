@@ -1,6 +1,25 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 
+function Shell({ children }) {
+  return (
+    <div className="auth-split">
+      <div className="auth-split-left">
+        <img src={`${import.meta.env.BASE_URL}casinologo-removebg-preview.png`}
+        alt="All In logo"
+        className="auth-logo"
+        />
+        <h1 className="auth-wordmark">
+          <span className="word-all">ALL</span>
+          <span className="word-in">In</span>
+        </h1>
+        <p className="auth-tagline">Almost there — set your new password.</p>
+      </div>
+      <div className="auth-split-right">{children}</div>
+    </div>
+  );
+}
+
 function ResetPasswordPage() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
@@ -20,12 +39,10 @@ function ResetPasswordPage() {
       setErrorMsg('Please fill in both fields.');
       return;
     }
-
     if (newPassword.length < 5) {
       setErrorMsg('Password must be at least 5 characters.');
       return;
     }
-
     if (newPassword !== confirmPassword) {
       setErrorMsg('Passwords do not match.');
       return;
@@ -57,24 +74,30 @@ function ResetPasswordPage() {
 
   if (!token) {
     return (
-      <div className="reset-password-page">
-        <p className="reset-error">
-          This reset link is missing or invalid. Please request a new one.
-        </p>
-        <Link to="/forgot-password">Request a new link</Link>
-      </div>
+      <Shell>
+        <div className="reset-password-card">
+          <p className="reset-error">
+            This reset link is missing or invalid. Please request a new one.
+          </p>
+          <div className="login-links">
+            <Link to="/forgot-password">Request a new link</Link>
+          </div>
+        </div>
+      </Shell>
     );
   }
 
   return (
-    <div className="reset-password-page">
+    <Shell>
       <form className="reset-password-card" onSubmit={handleSubmit}>
-        <h1>Set a New Password</h1>
+        <h2>Fresh deck, fresh password</h2>
+        <p className="auth-subtitle">Choose something you'll remember</p>
 
         <label htmlFor="newPassword">New Password</label>
         <input
           id="newPassword"
           type="password"
+          maxLength={255}
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />
@@ -83,6 +106,7 @@ function ResetPasswordPage() {
         <input
           id="confirmPassword"
           type="password"
+          maxLength={255}
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
         />
@@ -93,9 +117,11 @@ function ResetPasswordPage() {
           {isSubmitting ? 'Resetting...' : 'Reset Password'}
         </button>
 
-        <Link to="/login">Back to Sign In</Link>
+        <div className="login-links">
+          <Link to="/login">Back to Sign In</Link>
+        </div>
       </form>
-    </div>
+    </Shell>
   );
 }
 

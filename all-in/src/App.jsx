@@ -1,17 +1,29 @@
 import { Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
+import CreateAccountPage from './pages/CreateAccountPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import LandingPage from './pages/LandingPage';
+import ProfilePage from './pages/ProfilePage';
+import AppLayout from './layout/AppLayout.jsx';
+import LuckySevens from './pages/LuckySevens.jsx';
 import './App.css';
 
 function App() {
   return (
     <AuthProvider>
       <Routes>
-        <Route path="/" element={<div>Landing page (not built yet)</div>} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/home" element={<div>Home page (not built yet)</div>} />
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/create-account" element={<CreateAccountPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/home" element={<div>Home page (not built yet)</div>} />
+          <Route path="/games/lucky-sevens" element={<LuckySevens />} />
+        </Route>
       </Routes>
     </AuthProvider>
   );
