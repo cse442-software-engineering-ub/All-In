@@ -3,41 +3,25 @@
 
 $config = require './../config.php';
 
-header('Content-Type: application/json');
-
 // for error detection during development
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 
-
-if ($_SERVER['REQUEST_METHOD'] === 'GET'){
-    $input = file_get_contents('php://input');
-
-    $data = (array) json_decode($input);
-
-    if ($data == null){
-        echo json_encode([
-            "success" => false,
+function getUID($authToken){
+    global $config;
+    if(!is_string($authToken)){
+        return [
+            "success"=>true,
             "uid"=>"",
-            "errorMsg" => "no input received"
-        ]);
-        exit;
+            "errorMsg"=>"invalid input"
+        ];
     }
 
-    if (!array_key_exists('authToken', $data)){
-        echo json_encode([
-            "success" => false,
-            "authToken"=>"",
-            "errorMsg" => "missing required fields"
-        ]);
-        exit;
-    }
+    try{
+        $authHash = hash('sha256', $authToken);
 
-    $authToken = $data['authToken'];
-    $authHash = hash('sha256', $authToken);
-    try {
         $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 
         $authCheck = $dbConn->prepare(
@@ -51,13 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET'){
         $rows = $query_result->num_rows;
 
         if ($rows == 0){
-            echo json_encode([
+            $authCheck->close();
+            $dbConn->close();
+            return [
                 "success" => false,
                 "uid"=> "",
                 "errorMsg" => "invalid authToken"
-            ]);
-            $authCheck->close();
-            $dbConn->close();
+            ];
+            
             exit;
         }
 
@@ -66,41 +51,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET'){
             $expTime = $row['authExpire'];
 
             $currTime = new DateTime('now', new DateTimeZone('America/New_York'));
-            $formatExpTime = new DateTime($expTime);
-
-            if ($currTime < $formatExpTime){
-                echo json_encode([
-                    "success" => true,
-                    "uid"=> $uid,
-                    "errorMsg" => ""
-                ]);
-            } else{
-                echo json_encode([
-                    "success" => false,
-                    "uid"=> "",
-                    "errorMsg" => "authToken expired"
-                ]);
-            }
+            $formatExpTime = new DateTime($expTime, new DateTimeZone('America/New_York'));
 
             $authCheck->close();
             $dbConn->close();
+
+            if ($currTime < $formatExpTime){
+                return [
+                    "success" => true,
+                    "uid"=> $uid,
+                    "errorMsg" => ""
+                ];
+            } else{
+                return [
+                    "success" => false,
+                    "uid"=> "",
+                    "errorMsg" => "authToken expired"
+                ];
+            }
+
+            
             exit;
         }
 
 
     } catch (mysqli_sql_exception $e){
-        echo json_encode([
+        return [
             "success" => false,
             "uid"=>"",
             "errorMsg" => "database error: " . $e
-        ]);
-        exit;
+        ];
     }
 
-}else {
-    echo json_encode([
-        "success" => false,
-        "uid"=> "",
-        "errorMsg" => "invalid request method"
-    ]);
 }
