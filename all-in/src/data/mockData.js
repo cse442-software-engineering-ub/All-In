@@ -1,24 +1,26 @@
-// TEMPORARY mock data. Once the database schema is settled, this gets
-// replaced by fetch() calls to PHP endpoints (e.g. api/me.php).
-// Keep field names in sync with whatever the PHP API ends up returning.
+// TEMPORARY mock data for the home page. There's no backend for these yet;
+// once there is, they get replaced by fetch() calls to PHP endpoints.
+// The username, avatar and level come from src/data/mockProfiles.js and the
+// balance from BalanceContext, the same as the rest of the site.
 
-export const mockUser = {
-  username: 'teststu',
-  avatarUrl: null, // URL of an uploaded picture, or null to show initials
-  level: 3,
-  chips: 0,
+export const mockHome = {
   recentlyPlayed: { gameId: 'coin-flip', name: 'Coin Flip', lastPlayed: 'today' },
   dailyBonusClaimed: false,
 }
 
 export const DAILY_BONUS_AMOUNT = 250
 
-// Games shown in the home grid. `featured: false` games are playable
+// Games shown in the home grid. `path` overrides /games/<id> for games that
+// already have their own page. `featured: false` games are playable
 // (e.g. via Recently Played) but not shown as a tile.
 export const games = [
-  { id: 'slots', name: 'Slots', icon: '🎰', theme: 'slots', featured: true },
+  { id: 'slots', name: 'Slots', icon: '🎰', theme: 'slots', featured: true, path: '/games/lucky-sevens' },
   { id: 'poker', name: 'Poker', icon: '♠️', theme: 'poker', featured: true },
   { id: 'blackjack', name: 'Blackjack', icon: '🃏', theme: 'blackjack', featured: true },
   { id: 'roulette', name: 'Roulette', icon: '🎡', theme: 'roulette', featured: true },
   { id: 'coin-flip', name: 'Coin Flip', icon: '🪙', theme: 'coin', featured: false },
 ]
+
+export function gamePath(game) {
+  return game.path ?? `/games/${game.id}`
+}

@@ -1,16 +1,15 @@
 import { Link } from 'react-router-dom'
-import { useUser } from '../context/UserContext.jsx'
+import { games, gamePath } from '../data/mockData.js'
 
-export default function RecentlyPlayed() {
-  const { user } = useUser()
-  const recent = user.recentlyPlayed
+export default function RecentlyPlayed({ recent }) {
+  const game = recent && games.find((g) => g.id === recent.gameId)
 
   return (
     <section className="card recent">
       <h2 className="card-title">Recently Played</h2>
       {recent ? (
-        <Link to={`/games/${recent.gameId}`} className="recent-game">
-          <span className="recent-icon" aria-hidden="true">🪙</span>
+        <Link to={game ? gamePath(game) : `/games/${recent.gameId}`} className="recent-game">
+          <span className="recent-icon" aria-hidden="true">{game?.icon ?? '🎮'}</span>
           <span className="recent-text">
             <span className="recent-name">{recent.name}</span>
             <span className="recent-time">Last played {recent.lastPlayed}</span>

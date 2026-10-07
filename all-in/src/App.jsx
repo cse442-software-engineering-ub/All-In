@@ -1,21 +1,41 @@
-import { Routes, Route } from 'react-router-dom'
-import Layout from './components/Layout.jsx'
-import Home from './pages/Home.jsx'
-import Placeholder from './pages/Placeholder.jsx'
-import GamePage from './pages/GamePage.jsx'
+import { Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import LoginPage from './pages/LoginPage';
+import CreateAccountPage from './pages/CreateAccountPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import LandingPage from './pages/LandingPage';
+import ProfilePage from './pages/ProfilePage';
+import HomePage from './pages/HomePage';
+import GamePage from './pages/GamePage';
+import Placeholder from './pages/Placeholder';
+import AppLayout from './layout/AppLayout.jsx';
+import LuckySevens from './pages/LuckySevens.jsx';
+import './App.css';
 
-export default function App() {
+function App() {
   return (
-    <Routes>
-      <Route element={<Layout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
-        <Route path="/profile" element={<Placeholder title="Profile" />} />
-        <Route path="/history" element={<Placeholder title="History" />} />
-        <Route path="/settings" element={<Placeholder title="Settings" />} />
-        <Route path="/games/:gameId" element={<GamePage />} />
-        <Route path="*" element={<Placeholder title="Page not found" />} />
-      </Route>
-    </Routes>
-  )
+    <AuthProvider>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/create-account" element={<CreateAccountPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/games/lucky-sevens" element={<LuckySevens />} />
+          {/* Games that aren't built yet show a "coming soon" stub */}
+          <Route path="/games/:gameId" element={<GamePage />} />
+          {/* Home's bottom nav links; pages not built yet */}
+          <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
+          <Route path="/history" element={<Placeholder title="History" />} />
+          <Route path="/settings" element={<Placeholder title="Settings" />} />
+        </Route>
+      </Routes>
+    </AuthProvider>
+  );
 }
+
+export default App;

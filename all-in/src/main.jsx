@@ -1,18 +1,19 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { HashRouter } from 'react-router-dom'
-import App from './App.jsx'
-import { UserProvider } from './context/UserContext.jsx'
-import './styles.css'
+import React, { StrictMode } from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './index.css';
+import { BrowserRouter } from 'react-router-dom';
+import SettingsProvider from './settings/SettingsProvider';
+import Notifications from './components/Notifications';
 
-// HashRouter (URLs like /#/profile) works on any web server with no
-// rewrite rules. Switch to BrowserRouter later if the server allows .htaccess.
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <HashRouter>
-      <UserProvider>
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(
+  <StrictMode>
+    <SettingsProvider>
+      <BrowserRouter basename={import.meta.env.BASE_URL}>
         <App />
-      </UserProvider>
-    </HashRouter>
-  </React.StrictMode>
-)
+      </BrowserRouter>
+      <Notifications />
+    </SettingsProvider>
+  </StrictMode>
+);
