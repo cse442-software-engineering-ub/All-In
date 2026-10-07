@@ -1,0 +1,16 @@
+# SPA fallback so client-side routes (e.g. /games/lucky-sevens, /profile)
+# don't 404 on a hard refresh. No RewriteBase is set on purpose: without
+# one, mod_rewrite derives it from this file's own directory, so the same
+# .htaccess works unchanged whether it's deployed at the team's folder or
+# a personal subfolder like mohityad/slots/.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Let real files and directories (assets, api/*.php, etc.) through as-is
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Everything else goes to index.html; the router takes it from there
+  RewriteRule ^ index.html [L]
+</IfModule>

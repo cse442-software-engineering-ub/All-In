@@ -1,0 +1,96 @@
+/* Lucky Sevens page styles. Colors and bet chips come from
+   src/styles/theme.css (shared with every page); this file only adds the
+   things specific to this screen (reels, spin button, page sub-header). */
+
+.ls-screen {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 20px calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.ls-page-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 0 8px;
+}
+.ls-back {
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--app-border);
+  background: #11151c;
+  color: var(--app-gold);
+  cursor: pointer;
+}
+.ls-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.ls-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding-top: 12px;
+}
+
+/* ---------- Reels ---------- */
+.ls-reels {
+  display: flex;
+  gap: 12px;
+}
+.ls-reel {
+  width: 88px;
+  height: 108px;
+  border-radius: 16px;
+  background: var(--app-surface);
+  border: 3px solid var(--app-gold);
+  display: grid;
+  place-items: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--app-gold);
+  overflow: hidden;
+}
+.ls-reel.is-spinning {
+  animation: ls-roll 0.35s linear infinite;
+  color: var(--app-muted);
+  border-color: var(--app-border);
+}
+@keyframes ls-roll {
+  0% { transform: translateY(-6%); filter: blur(1.5px); }
+  50% { transform: translateY(6%); filter: blur(1.5px); }
+  100% { transform: translateY(-6%); filter: blur(1.5px); }
+}
+
+.ls-message {
+  min-height: 1.5em;
+  color: var(--app-muted);
+  text-align: center;
+  font-weight: 600;
+}
+.ls-message.is-win { color: var(--app-win); }
+.ls-message.is-loss { color: var(--app-loss); }
+
+.ls-control {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.ls-spin-btn {
+  width: 100%;
+  max-width: 260px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-reel.is-spinning { animation-duration: 1.2s; }
+}

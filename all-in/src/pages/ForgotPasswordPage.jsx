@@ -31,7 +31,7 @@ function ForgotPasswordPage() {
       if (data.success) {
         setConfirmationShown(true);
       } else {
-        setErrorMsg(data.errorMsg || 'Something went wrong.');
+        setErrorMsg(data.errorMsg || 'Email not found.');
       }
     } catch (err) {
       setErrorMsg('Something went wrong. Please try again.');
@@ -41,38 +41,56 @@ function ForgotPasswordPage() {
   };
 
   return (
-    <div className="forgot-password-page">
-      <form className="forgot-password-card" onSubmit={handleSubmit}>
-        <h1>Reset Password</h1>
+    <div className="auth-split">
+      <div className="auth-split-left">
+       <img src={`${import.meta.env.BASE_URL}casinologo-removebg-preview.png`}
+        alt="All In logo"
+        className="auth-logo"
+        />
+        <h1 className="auth-wordmark">
+          <span className="word-all">ALL</span>
+          <span className="word-in">In</span>
+        </h1>
+        <p className="auth-tagline">We'll get you back to the table.</p>
+      </div>
 
-        {confirmationShown ? (
-          <p className="reset-confirmation">
-            If that email is registered, a reset link has been sent.
-          </p>
-        ) : (
-          <>
-            <label htmlFor="email">Email</label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
+      <div className="auth-split-right">
+        <form className="forgot-password-card" onSubmit={handleSubmit}>
+          <h2>Reset your password</h2>
+          <p className="auth-subtitle">Enter the email on your account</p>
 
-            {errorMsg && <p className="reset-error">{errorMsg}</p>}
+          {confirmationShown ? (
+            <p className="reset-confirmation">
+              A reset link has been sent to your email.
+            </p>
+          ) : (
+            <>
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                maxLength={255}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
 
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? 'Sending...' : 'Send Reset Link'}
-            </button>
-          </>
-        )}
+              {errorMsg && <p className="reset-error">{errorMsg}</p>}
 
-        <Link to="/login">Back to Sign In</Link>
-      </form>
+              <button
+                type="submit"
+                className="btn-primary"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? 'Sending...' : 'Send Reset Link'}
+              </button>
+            </>
+          )}
+
+          <div className="login-links">
+            <Link to="/login">Back to Sign In</Link>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }
