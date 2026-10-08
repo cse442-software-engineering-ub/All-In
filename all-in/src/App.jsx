@@ -8,6 +8,7 @@ import LandingPage from './pages/LandingPage';
 import ProfilePage from './pages/ProfilePage';
 import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
+import GameSelectionPage from './pages/GameSelectionPage';
 import Placeholder from './pages/Placeholder';
 import AppLayout from './layout/AppLayout.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
@@ -27,6 +28,7 @@ function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/home" element={<HomePage />} />
+          <Route path="/games" element={<GameSelectionPage />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
           <Route path="/games/:gameId" element={<GamePage />} />
