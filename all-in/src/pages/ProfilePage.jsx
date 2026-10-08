@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import mockProfiles from '../data/mockProfiles';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { getProfile } from '../api/profile';
+import { useAuth } from '../context/AuthContext';
 import { getLevelInfo } from '../utils/level';
 import './ProfilePage.css';
 
 const DEFAULT_AVATAR = 'avatars/default.png';
+// Shown when the player has no title yet (register.php saves "").
+const DEFAULT_TITLE = 'Rookie';
+const LOAD_ERROR = "Couldn't load your profile. Try again later.";
 
 // Collectible IDs 1-6. Emoji match the Figma, which draws them as text.
 const COLLECTIBLES = [
@@ -26,14 +30,45 @@ const SETTINGS_LINKS = [
 ];
 
 function ProfilePage() {
-  const [searchParams] = useSearchParams();
-  const profile = mockProfiles[searchParams.get('mock')] ?? mockProfiles.full;
-  const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  // 'loading' until profile.php answers, then 'loaded' or 'error'
+  const [status, setStatus] = useState('loading');
+  const [profile, setProfile] = useState(null);
 
   // Visual only for now; nothing is saved.
   const [twoFactorOn, setTwoFactorOn] = useState(false);
 
-  const avatarSrc = import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR);
+  useEffect(() => {
+    let ignore = false;
+
+    getProfile()
+      .then((data) => {
+        if (ignore) return;
+        if (!data.profile || typeof data.profile !== 'object') {
+          setStatus('error');
+          return;
+        }
+        setProfile(data.profile);
+        setStatus('loaded');
+      })
+      .catch((err) => {
+        if (ignore) return;
+        // Expired or missing login: drop the old token and sign in again.
+        if (err.message === 'not logged in') {
+          logout();
+          navigate('/login', { replace: true });
+          return;
+        }
+        setStatus('error');
+      });
+
+    return () => {
+      ignore = true;
+    };
+    // run once when the page opens
+  }, []);
 
   return (
     <div className="profile">
@@ -46,72 +81,96 @@ function ProfilePage() {
           </div>
         </div>
 
-        <section className="profile-card profile-identity">
-          <div className="profile-avatar">
-            <img src={avatarSrc} alt={`${profile.username}'s avatar`} />
-            <div className="profile-avatar-edit" aria-hidden="true">✎</div>
-          </div>
-          <div className="profile-who">
-            <div className="profile-title">{profile.title}</div>
-            <div className="profile-name">{profile.username}</div>
-            <span className="profile-pill">LEVEL {level}</span>
-          </div>
-          <button type="button" className="profile-editbtn">Edit Profile</button>
-        </section>
+        {status === 'error' && (
+          <p id="profile_error" className="profile-error" role="alert">{LOAD_ERROR}</p>
+        )}
 
-        <div className="profile-cols">
-          <section className="profile-card">
-            <div className="profile-label">LEVEL &amp; COLLECTIBLES</div>
-            <div className="profile-balance">Current balance: {profile.balance} chips</div>
-            <div className="profile-levelrow">
-              <span className="profile-level">Level {level}</span>
-              <span className="profile-xp">{xp} / {xpNeeded} XP</span>
-            </div>
-            <div className="profile-track">
-              <div className="profile-fill" style={{ width: `${(xp / xpNeeded) * 100}%` }} />
-            </div>
-            <div className="profile-sub">Collector Items</div>
-            <div className="profile-collect">
-              {COLLECTIBLES.map((c) =>
-                profile.collectables.includes(c.id) ? (
-                  <div key={c.id} className="profile-item" title={c.name}>{c.icon}</div>
-                ) : (
-                  <div key={c.id} className="profile-item locked" title="Locked">🔒</div>
-                )
-              )}
-            </div>
-            <div className="profile-caption">
-              Collector items are yours to keep for good, even after your balance drops.
-            </div>
-          </section>
-
-          <section className="profile-card profile-settings">
-            <div className="profile-label">ACCOUNT SETTINGS</div>
-            {SETTINGS_LINKS.map((row) => (
-              <Link key={row.to} to={row.to} className="profile-row">
-                <span className="profile-row-icon">{row.icon}</span>
-                <span className="profile-row-text">{row.label}</span>
-                <span className="profile-row-chevron">›</span>
-              </Link>
-            ))}
-            <div className="profile-row">
-              <span className="profile-row-icon">🛡️</span>
-              <span className="profile-row-text">Two-Factor Authentication</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={twoFactorOn}
-                aria-label="Two-Factor Authentication"
-                className="profile-switch"
-                onClick={() => setTwoFactorOn((on) => !on)}
-              />
-            </div>
-            <div className="profile-settings-spacer" />
-            <button type="button" className="profile-logout">⎋ Log Out</button>
-          </section>
-        </div>
+        {status === 'loaded' && (
+          <ProfileDetails
+            profile={profile}
+            twoFactorOn={twoFactorOn}
+            onToggleTwoFactor={() => setTwoFactorOn((on) => !on)}
+          />
+        )}
       </div>
     </div>
+  );
+}
+
+// Everything below the page heading, drawn from profile.php's data.
+function ProfileDetails({ profile, twoFactorOn, onToggleTwoFactor }) {
+  const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
+  const title = profile.title || DEFAULT_TITLE;
+  const avatarSrc = import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR);
+  const owned = Array.isArray(profile.collectables) ? profile.collectables : [];
+
+  return (
+    <>
+      <section className="profile-card profile-identity">
+        <div className="profile-avatar">
+          <img id="profile_avatar" src={avatarSrc} alt={`${profile.username}'s avatar`} />
+          <div className="profile-avatar-edit" aria-hidden="true">✎</div>
+        </div>
+        <div className="profile-who">
+          <div id="profile_title" className="profile-title">{title}</div>
+          <div id="profile_username" className="profile-name">{profile.username}</div>
+          <span id="profile_level_badge" className="profile-pill">LEVEL {level}</span>
+        </div>
+        <button type="button" className="profile-editbtn">Edit Profile</button>
+      </section>
+
+      <div className="profile-cols">
+        <section className="profile-card">
+          <div className="profile-label">LEVEL &amp; COLLECTIBLES</div>
+          <div id="profile_balance" className="profile-balance">Current balance: {profile.balance} chips</div>
+          <div className="profile-levelrow">
+            <span id="profile_level" className="profile-level">Level {level}</span>
+            <span id="profile_xp" className="profile-xp">{xp} / {xpNeeded} XP</span>
+          </div>
+          <div className="profile-track">
+            <div className="profile-fill" style={{ width: `${(xp / xpNeeded) * 100}%` }} />
+          </div>
+          <div className="profile-sub">Collector Items</div>
+          <div id="profile_collectibles" className="profile-collect">
+            {COLLECTIBLES.map((c) =>
+              owned.includes(c.id) ? (
+                <div key={c.id} className="profile-item" title={c.name}>{c.icon}</div>
+              ) : (
+                <div key={c.id} className="profile-item locked" title="Locked">🔒</div>
+              )
+            )}
+          </div>
+          <div className="profile-caption">
+            Collector items are yours to keep for good, even after your balance drops.
+          </div>
+        </section>
+
+        <section className="profile-card profile-settings">
+          <div className="profile-label">ACCOUNT SETTINGS</div>
+          {SETTINGS_LINKS.map((row) => (
+            <Link key={row.to} to={row.to} className="profile-row">
+              <span className="profile-row-icon">{row.icon}</span>
+              <span className="profile-row-text">{row.label}</span>
+              <span className="profile-row-chevron">›</span>
+            </Link>
+          ))}
+          <div className="profile-row">
+            <span className="profile-row-icon">🛡️</span>
+            <span className="profile-row-text">Two-Factor Authentication</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={twoFactorOn}
+              aria-label="Two-Factor Authentication"
+              className="profile-switch"
+              onClick={onToggleTwoFactor}
+            />
+          </div>
+          <div className="profile-settings-spacer" />
+          <button type="button" className="profile-logout">⎋ Log Out</button>
+        </section>
+      </div>
+    </>
   );
 }
 

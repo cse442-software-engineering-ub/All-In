@@ -320,6 +320,17 @@
   min-height: 22px;
 }
 
+/* shown instead of the profile when profile.php can't be loaded */
+.profile-error {
+  margin: 0;
+  padding: 16px 20px;
+  border: 1.5px solid var(--profile-danger);
+  border-radius: 12px;
+  background: rgba(255, 107, 107, 0.08);
+  color: var(--profile-danger);
+  font-weight: 600;
+}
+
 .profile-logout {
   width: 100%;
   padding: 14px;
