@@ -57,8 +57,8 @@ export default function HomePage() {
         <RecentlyPlayed recent={mockHome.recentlyPlayed} />
         <DailyBonus />
         <GameGrid />
-        <Link to="/games" className="see-all-games">See all games →</Link>
-        <Link to="/games/lucky-sevens" className="btn btn-gold btn-large">
+        {/* Play Now opens the Game Selection page so players pick a game */}
+        <Link to="/games" className="btn btn-gold btn-large">
           <span aria-hidden="true">🎰</span> Play Now
         </Link>
       </div>

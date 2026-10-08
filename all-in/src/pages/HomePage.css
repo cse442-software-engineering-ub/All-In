@@ -175,14 +175,6 @@
 .game-tile--roulette  { background: radial-gradient(circle at 50% 50%, #c7412f, #4a120c 75%); }
 .game-tile--coin      { background: radial-gradient(circle at 50% 50%, #d9e05a, #5d6120 75%); }
 
-/* Link from the home grid to the full Game Selection page (/games) */
-.see-all-games {
-  align-self: center;
-  color: var(--gold);
-  font-weight: 700;
-}
-.see-all-games:hover { text-decoration: underline; }
-
 /* ---------- Bottom nav ---------- */
 .bottom-nav {
   position: fixed;
@@ -280,11 +272,6 @@
   }
   .game-icon { font-size: 3.6rem; }
   .game-name { font-size: 1.15rem; }
-
-  .see-all-games {
-    grid-column: 1 / -1;
-    justify-self: center;
-  }
 
   .btn-large {
     grid-column: 1 / -1;
