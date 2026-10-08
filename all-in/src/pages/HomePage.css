@@ -19,6 +19,8 @@
   max-width: var(--max-width);
   margin: 0 auto;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* index.css sets a fixed line height that's too short for the big emoji */
+  line-height: 1.3;
   color: var(--text);
   text-align: left;
   -webkit-font-smoothing: antialiased;
@@ -26,7 +28,8 @@
 }
 
 .home *, .home *::before, .home *::after { box-sizing: border-box; }
-.home a { color: inherit; text-decoration: none; }
+/* :where() keeps this weaker than classes like .btn-gold */
+.home :where(a) { color: inherit; text-decoration: none; }
 .home h1, .home h2, .home p { margin: 0; color: inherit; letter-spacing: normal; font-family: inherit; }
 
 .home :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
@@ -215,4 +218,67 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home * { transition: none !important; }
+}
+
+/* ---------- Desktop: wider and bigger ---------- */
+@media (min-width: 900px) {
+  .home {
+    --max-width: 1120px;
+    --nav-height: 80px;
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+  .home.page { padding: 48px 32px; }
+  .game-hero { aspect-ratio: auto; height: 320px; }
+
+  .welcome {
+    gap: 24px;
+    margin-top: 28px;
+    padding: 32px 36px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  /* Avatar size is set inline for phones; go bigger here */
+  .welcome .avatar { width: 88px !important; height: 88px !important; font-size: 2rem !important; }
+  .welcome-text { font-size: 2.5rem; }
+  .level-badge { padding: 8px 20px; font-size: 1rem; }
+  .icon-button { width: 52px; height: 52px; font-size: 1.3rem; }
+
+  .hero-banner {
+    height: 300px;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  .hero-arches span { height: 190px; }
+  .hero-glow--pink { width: 360px; height: 220px; }
+  .hero-glow--blue { width: 400px; height: 260px; }
+
+  /* Recently Played and Daily Bonus side by side, games across the full width */
+  .home-stack {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    padding-top: 28px;
+  }
+  .card { padding: 28px 32px; }
+  .card-title { font-size: 1.4rem; }
+  .recent-icon { width: 60px; height: 60px; font-size: 1.8rem; }
+  .recent-name { font-size: 1.25rem; }
+  .bonus-sub { font-size: 1rem; }
+
+  .game-grid {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    padding: 8px 0 0;
+  }
+  .game-icon { font-size: 3.6rem; }
+  .game-name { font-size: 1.15rem; }
+
+  .btn-large {
+    grid-column: 1 / -1;
+    width: 420px;
+    margin: 16px auto 0;
+  }
+
+  .nav-icon { font-size: 1.6rem; }
+  .nav-label { font-size: 0.95rem; }
 }
