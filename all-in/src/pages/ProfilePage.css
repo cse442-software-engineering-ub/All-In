@@ -130,12 +130,11 @@
 }
 
 .profile-name {
-  overflow: hidden;
   margin: 4px 0 8px;
   font-size: 30px;
   font-weight: 800;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  /* long usernames (up to 100 characters) wrap instead of being cut off */
+  overflow-wrap: anywhere;
 }
 
 .profile-pill {
