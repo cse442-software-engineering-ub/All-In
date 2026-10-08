@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { games, gamePath } from '../data/mockData.js'
 import './GameSelectionPage.css'
 
@@ -7,6 +8,11 @@ import './GameSelectionPage.css'
 // new game only has to be added in one place. Games without their own page
 // yet open the "coming soon" stub at /games/:gameId.
 export default function GameSelectionPage() {
+  const { loggedIn } = useAuth()
+
+  // Games are for signed-in players; send everyone else to log in first.
+  if (!loggedIn) return <Navigate to="/login" replace />
+
   return (
     <div className="game-select">
       <div className="game-select-inner">
