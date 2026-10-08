@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240">
+  <defs>
+    <radialGradient id="fur" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9e3f5"/></radialGradient>
+    <radialGradient id="gold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff1a8"/><stop offset=".55" stop-color="#f0b429"/><stop offset="1" stop-color="#b8770c"/></radialGradient>
+  </defs>
+  <g stroke="#1a0b3a" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- raised paw (behind head) -->
+    <path d="M150 112 C156 82 160 58 170 44 C180 36 192 44 188 56 C184 72 176 92 170 118 Z" fill="url(#fur)"/>
+    <path d="M172 50 q6 -4 10 2" fill="none" stroke-width="3"/>
+    <!-- body -->
+    <path d="M42 150 C38 196 60 228 100 228 C140 228 162 196 158 150 C150 120 50 120 42 150 Z" fill="url(#fur)"/>
+    <!-- head -->
+    <path d="M30 60 L44 18 L72 44 C88 40 112 40 128 44 L156 18 L170 60 C180 80 176 116 150 130 C120 146 80 146 50 130 C24 116 20 80 30 60 Z" fill="url(#fur)"/>
+    <path d="M46 30 L56 50 L66 44 Z M154 30 L144 50 L134 44 Z" fill="#ff8cc6" stroke-width="2.5"/>
+    <!-- happy closed eyes -->
+    <path d="M62 86 q12 -12 24 0 M114 86 q12 -12 24 0" fill="none" stroke-width="4.5"/>
+    <!-- cheeks -->
+    <ellipse cx="58" cy="104" rx="10" ry="6" fill="#ff8cc6" stroke="none" opacity=".7"/>
+    <ellipse cx="142" cy="104" rx="10" ry="6" fill="#ff8cc6" stroke="none" opacity=".7"/>
+    <!-- nose + mouth -->
+    <path d="M95 98 h10 l-5 6 z" fill="#ff5aa5" stroke-width="2.5"/>
+    <path d="M100 104 q-6 10 -14 6 M100 104 q6 10 14 6" fill="none" stroke-width="3"/>
+    <!-- whiskers -->
+    <path d="M40 98 h-18 M42 108 l-18 6 M160 98 h18 M158 108 l18 6" stroke-width="2.5"/>
+    <!-- collar + bell -->
+    <path d="M52 134 C80 148 120 148 148 134 L150 146 C120 160 80 160 50 146 Z" fill="#ff2d95"/>
+    <circle cx="100" cy="158" r="11" fill="url(#gold)"/>
+    <path d="M92 158 h16" stroke-width="2.5"/>
+    <!-- coin held in front -->
+    <circle cx="100" cy="196" r="28" fill="url(#gold)"/>
+    <circle cx="100" cy="196" r="20" fill="none" stroke="#b8770c" stroke-width="3"/>
+    <path d="M100 182 l4 9 10 1 -8 6 3 10 -9 -6 -9 6 3 -10 -8 -6 10 -1 z" fill="#fff6cf" stroke="#b8770c" stroke-width="2"/>
+    <!-- front paws on coin -->
+    <ellipse cx="72" cy="196" rx="13" ry="10" fill="url(#fur)"/>
+    <ellipse cx="128" cy="196" rx="13" ry="10" fill="url(#fur)"/>
+  </g>
+</svg>
