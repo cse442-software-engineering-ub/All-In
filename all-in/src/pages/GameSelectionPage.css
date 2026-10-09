@@ -216,28 +216,17 @@
     radial-gradient(circle at 50% 40%, var(--art-a), var(--art-b) 80%);
 }
 
-/* Game photo fills the poster */
+/* Game art fills the poster (drawn at the card's 3:4 shape, so no cropping) */
 .game-select .game-card-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: var(--photo-pos, center);
   transition: transform 0.25s ease;
 }
 .game-select .game-card:hover .game-card-photo {
   transform: scale(1.06);
-}
-
-/* Coin Flip: the coin sits at the very top of its photo, so drop the
-   photo a little and fill above it with the photo's own brown */
-.game-select .game-card--coin .game-card-art {
-  background: #422a25;
-}
-.game-select .game-card--coin .game-card-photo {
-  top: 14%;
-  height: 86%;
 }
 
 /* Dark fade so the title stays readable over the art */
@@ -250,28 +239,23 @@
 
 /* Each game's colors and pattern */
 .game-select .game-card--slots {
-  --photo-pos: 50% 50%;
   --art-a: #b23ad0; --art-b: #2a0b45;
   --art-pattern: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 10px, transparent 10px 20px);
 }
 .game-select .game-card--poker {
-  --photo-pos: 58% 55%;
   --art-a: #2f9a5a; --art-b: #0c2e1d;
   --art-pattern: radial-gradient(circle at 50% 40%, transparent 52%, rgba(240, 180, 41, 0.35) 53%, transparent 55%);
 }
 .game-select .game-card--blackjack {
-  --photo-pos: 45% 50%;
   --art-a: #2e6d8f; --art-b: #0b1d33;
   --art-pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 14px),
                  repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 14px);
 }
 .game-select .game-card--roulette {
-  --photo-pos: 50% 50%;
   --art-a: #d04232; --art-b: #3a0b07;
   --art-pattern: repeating-conic-gradient(from 0deg at 50% 40%, rgba(0, 0, 0, 0.18) 0 15deg, transparent 15deg 30deg);
 }
 .game-select .game-card--coin {
-  --photo-pos: 80% 50%;
   --art-a: #d9a821; --art-b: #3d2a06;
   --art-pattern: radial-gradient(circle at 50% 40%, transparent 40%, rgba(255, 255, 255, 0.12) 41%, transparent 43%),
                  radial-gradient(circle at 50% 40%, transparent 50%, rgba(255, 255, 255, 0.08) 51%, transparent 53%);

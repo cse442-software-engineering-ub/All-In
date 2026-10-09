@@ -1,11 +1,11 @@
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { games, gamePath } from '../data/mockData.js'
-import slotsPhoto from '../assets/games/photos/slots.webp'
-import pokerPhoto from '../assets/games/photos/poker.webp'
-import blackjackPhoto from '../assets/games/photos/blackjack.webp'
-import roulettePhoto from '../assets/games/photos/roulette.webp'
-import coinFlipPhoto from '../assets/games/photos/coin-flip.webp'
+import slotsArt from '../assets/games/art/slots.svg'
+import pokerArt from '../assets/games/art/poker.svg'
+import blackjackArt from '../assets/games/art/blackjack.svg'
+import rouletteArt from '../assets/games/art/roulette.svg'
+import coinFlipArt from '../assets/games/art/coin-flip.svg'
 import catMascot from '../assets/lobby/mascot-cat.svg'
 import cardMascot from '../assets/lobby/mascot-card.svg'
 import diceMascot from '../assets/lobby/mascot-dice.svg'
@@ -13,14 +13,14 @@ import casinoScene from '../assets/lobby/casino-scene.svg'
 import nightLake from '../assets/lobby/night-lake.svg'
 import './GameSelectionPage.css'
 
-// Cover photo for each game card, by game id. A game without one falls
-// back to its emoji icon on a colored background.
-const GAME_PHOTOS = {
-  slots: slotsPhoto,
-  poker: pokerPhoto,
-  blackjack: blackjackPhoto,
-  roulette: roulettePhoto,
-  'coin-flip': coinFlipPhoto,
+// Cover art for each game card, by game id (original illustrations drawn
+// for this project). A game without one falls back to its emoji icon.
+const GAME_ART = {
+  slots: slotsArt,
+  poker: pokerArt,
+  blackjack: blackjackArt,
+  roulette: rouletteArt,
+  'coin-flip': coinFlipArt,
 }
 
 // Game Selection menu: every game in one grid, each card opens that game.
@@ -82,10 +82,10 @@ export default function GameSelectionPage() {
                     >
                       {playable ? 'Play now' : 'Coming soon'}
                     </span>
-                    {GAME_PHOTOS[game.id] ? (
+                    {GAME_ART[game.id] ? (
                       <img
                         className="game-card-photo"
-                        src={GAME_PHOTOS[game.id]}
+                        src={GAME_ART[game.id]}
                         alt=""
                         loading="lazy"
                       />
