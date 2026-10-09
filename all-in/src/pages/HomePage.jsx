@@ -1,5 +1,7 @@
-import { Link, Navigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { getProfile } from '../api/profile.js'
 import { useSettings } from '../settings/SettingsContext.js'
 import mockProfiles from '../data/mockProfiles.js'
 import { getLevelInfo } from '../utils/level.js'
@@ -15,17 +17,53 @@ import './HomePage.css'
 const DEFAULT_AVATAR = 'avatars/default.png'
 
 // Where players land after logging in. The balance is shown by AppLayout's
-// header (BalanceContext). The profile comes from the same mock data as the
-// profile page until the profile endpoint is wired up (separate task).
+// header (BalanceContext). The level comes from profile.php's lifetimeGains;
+// the name and avatar still come from mock data (separate task).
 export default function HomePage() {
-  const { loggedIn } = useAuth()
+  const { loggedIn, logout } = useAuth()
+  const navigate = useNavigate()
   const { settings, updateSetting } = useSettings()
+
+  // null while loading or if profile.php failed; the badge then shows "Level —"
+  const [level, setLevel] = useState(null)
+
+  // One profile.php request each time Home opens
+  useEffect(() => {
+    if (!loggedIn) return undefined
+    let ignore = false
+
+    getProfile()
+      .then((data) => {
+        if (ignore) return
+        // Go by "success", not the HTTP status
+        if (data.success !== true || !data.profile || typeof data.profile !== 'object') {
+          setLevel(null)
+          return
+        }
+        // null or missing lifetimeGains counts as 0, i.e. Level 1
+        setLevel(getLevelInfo(data.profile.lifetimeGains).level)
+      })
+      .catch((err) => {
+        if (ignore) return
+        // Expired or missing login: drop the old token and sign in again.
+        if (err.message === 'not logged in') {
+          logout()
+          navigate('/login', { replace: true })
+          return
+        }
+        setLevel(null)
+      })
+
+    return () => {
+      ignore = true
+    }
+    // run once when the page opens
+  }, [])
 
   // Logged-out visitors go to the landing page, which links to login.
   if (!loggedIn) return <Navigate to="/" replace />
 
   const profile = mockProfiles.full
-  const { level } = getLevelInfo(profile.lifetimeGains)
   const user = {
     username: profile.username,
     avatarUrl: import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR),
@@ -40,7 +78,7 @@ export default function HomePage() {
         </Link>
         <div className="welcome-info">
           <h1 className="welcome-text">Welcome back, {user.username} 👋</h1>
-          <span className="level-badge">Level {level}</span>
+          <span id="home_level_badge" className="level-badge">Level {level ?? '—'}</span>
         </div>
         <button
           type="button"
