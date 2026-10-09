@@ -6,6 +6,7 @@ export default function SaveToast({ toast, visible }) {
     <div className="save-toast-wrap" aria-live="polite" role="status">
       {toast && (
         <div
+          id="settings_save_toast"
           key={toast.id}
           className={`save-toast ${toast.ok ? 'is-ok' : 'is-error'}${visible ? ' is-visible' : ''}`}
         >
