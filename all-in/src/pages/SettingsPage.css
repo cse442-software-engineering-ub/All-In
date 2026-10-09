@@ -8,6 +8,7 @@
   --settings-card-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
   --settings-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   --settings-gold-text: var(--auth-accent-gold);
+  --settings-toggle-off: #4a5068;
 
   min-height: 100vh;
   box-sizing: border-box;
@@ -161,7 +162,8 @@
   padding: 0;
   border: 1px solid var(--auth-border);
   border-radius: 999px;
-  background: var(--settings-field-bg);
+  /* Off: grey with the knob on the left, like Mute All in the Figma */
+  background: var(--settings-toggle-off);
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -268,14 +270,15 @@
   background: rgba(255, 92, 122, 0.16);
 }
 
-/* Focus rings, matching the login inputs */
+/* Focus outline for keyboard users: a gold ring around the control */
 .settings-back:focus-visible,
 .settings-link:focus-visible,
 .settings-toggle:focus-visible,
 .settings-slider:focus-visible,
 .settings-select:focus-visible,
 .settings-logout:focus-visible {
-  outline: none;
+  outline: 2px solid var(--settings-gold-text);
+  outline-offset: 3px;
   box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
 }
 
@@ -291,6 +294,7 @@
   --auth-border: #d3d8ec;
   --auth-error: #c62845;
   --settings-gold-text: #9a6400;
+  --settings-toggle-off: #c3c8da;
   --settings-field-bg: #e3e7f4;
   --settings-card-shadow: 0 8px 28px rgba(20, 24, 58, 0.1);
   --settings-box-shadow: 0 6px 18px rgba(20, 24, 58, 0.08);
