@@ -33,3 +33,4 @@ To access the data in this table, a users userID must first be taken from the us
 | collectables | JSON | user collectables stored as JSON |
 | title | VARCHAR(250) | user title |
 | avatar | VARCHAR(250) | file path to user selected avatar | 
+| settings | JSON | user settings saved in a JSON format |
