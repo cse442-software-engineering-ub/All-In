@@ -4,15 +4,10 @@ import { useSettings } from '../settings/SettingsContext';
 import { THEMES } from '../settings/settingsSchema';
 import './SettingsPage.css';
 
-// Settings page from the Figma design. Looks only: the controls show the
-// shared settings (SettingsProvider), which start from
-// src/data/mockSettings.js because nothing is loaded or saved yet, but they
-// don't change anything. Making them respond (and Log Out) is card 81.
+// Settings page from the Figma design. The switches, slider and Theme
+// dropdown change the shared settings (SettingsProvider), which start from
+// src/data/mockSettings.js. Nothing is saved yet, so a reload resets them.
 // Element IDs (settings_*) are the ones the acceptance tests look for.
-
-// Display only until card 81: controlled inputs need an onChange, so this
-// keeps them showing the current setting.
-const displayOnly = () => {};
 
 // Target pages aren't built yet, so these open "coming soon" pages.
 const LEGAL_LINKS = [
@@ -23,7 +18,8 @@ const SOCIAL_LINKS = [
   { id: 'settings_responsible_play', icon: '🛡️', label: 'Responsible Play', to: '/responsible-play' },
 ];
 
-function Toggle({ id, label, checked }) {
+// A real <button>, so Space and Enter flip it too.
+function Toggle({ id, label, checked, onChange }) {
   return (
     <button
       type="button"
@@ -32,7 +28,7 @@ function Toggle({ id, label, checked }) {
       aria-label={label}
       aria-checked={checked}
       className={`settings-toggle${checked ? ' is-on' : ''}`}
-      onClick={displayOnly}
+      onClick={() => onChange(!checked)}
     >
       <span className="settings-toggle-knob" />
     </button>
@@ -40,12 +36,17 @@ function Toggle({ id, label, checked }) {
 }
 
 function ToggleRow({ id, icon, label, settingKey }) {
-  const { settings } = useSettings();
+  const { settings, updateSetting } = useSettings();
   return (
     <div className="settings-row">
       <span className="settings-icon" aria-hidden="true">{icon}</span>
       <span className="settings-label">{label}</span>
-      <Toggle id={id} label={label} checked={settings[settingKey]} />
+      <Toggle
+        id={id}
+        label={label}
+        checked={settings[settingKey]}
+        onChange={(value) => updateSetting(settingKey, value)}
+      />
     </div>
   );
 }
@@ -71,7 +72,7 @@ function Section({ title, children }) {
 
 function SettingsPage() {
   const { loggedIn } = useAuth();
-  const { settings } = useSettings();
+  const { settings, updateSetting } = useSettings();
 
   // Logged-out visitors (including right after Log Out) go to the landing page.
   if (!loggedIn) return <Navigate to="/" replace />;
@@ -102,8 +103,9 @@ function SettingsPage() {
                   type="range"
                   min="0"
                   max="100"
+                  step="1"
                   value={settings.masterVolume}
-                  onChange={displayOnly}
+                  onChange={(e) => updateSetting('masterVolume', Number(e.target.value))}
                   className="settings-slider"
                   style={{ '--fill': `${settings.masterVolume}%` }}
                 />
@@ -128,7 +130,7 @@ function SettingsPage() {
                 id="settings_theme"
                 className="settings-select"
                 value={settings.theme}
-                onChange={displayOnly}
+                onChange={(e) => updateSetting('theme', e.target.value)}
               >
                 {THEMES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
@@ -143,7 +145,8 @@ function SettingsPage() {
             {SOCIAL_LINKS.map((l) => <LinkRow key={l.id} {...l} />)}
           </Section>
 
-          <button id="settings_logout" type="button" className="settings-logout" onClick={displayOnly}>
+          {/* Log Out isn't part of card 81; it doesn't do anything yet */}
+          <button id="settings_logout" type="button" className="settings-logout">
             <span aria-hidden="true">⎋</span> Log Out
           </button>
         </div>
