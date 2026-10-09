@@ -7,6 +7,10 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import LandingPage from './pages/LandingPage';
 import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
+import HomePage from './pages/HomePage';
+import GamePage from './pages/GamePage';
+import GameSelectionPage from './pages/GameSelectionPage';
+import Placeholder from './pages/Placeholder';
 import AppLayout from './layout/AppLayout.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
 import './App.css';
@@ -18,15 +22,23 @@ function App() {
         {/* Outside AppLayout so the site header (title, level, balance)
             doesn't show on the settings page */}
         <Route path="/settings" element={<SettingsPage />} />
+        {/* Outside AppLayout: the landing page covers the whole screen and
+            has its own top bar, so the site header would cover its Login button */}
+        <Route path="/" element={<LandingPage />} />
         <Route element={<AppLayout />}>
-          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/create-account" element={<CreateAccountPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/home" element={<div>Home page (not built yet)</div>} />
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/games" element={<GameSelectionPage />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
+          {/* Games that aren't built yet show a "coming soon" stub */}
+          <Route path="/games/:gameId" element={<GamePage />} />
+          {/* Home's bottom nav links; pages not built yet */}
+          <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
+          <Route path="/history" element={<Placeholder title="History" />} />
         </Route>
       </Routes>
     </AuthProvider>

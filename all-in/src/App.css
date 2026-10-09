@@ -1,16 +1,31 @@
 @import url('https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;700&display=swap');
 
+/* Casino theme tokens, shared by the auth pages and the Game Selection page
+   so they always match. Change a color here, not in a page's own CSS. */
 :root {
-  --auth-bg: #0a0e2a;
-  --auth-bg-light: #1b2660;
-  --auth-card-bg: rgba(20, 27, 77, 0.65);
-  --auth-text: #ffffff;
-  --auth-text-muted: #b8c0e8;
-  --auth-accent-gold: #f0b429;
-  --auth-accent-pink: #ff2d95;
-  --auth-border: #2e3a7a;
-  --auth-error: #ff5c7a;
-  --auth-success: #4ade80;
+  --color-background: #0a0e2a;
+  --color-background-light: #1b2660;
+  --color-card: rgba(20, 27, 77, 0.65);
+  --color-text: #ffffff;
+  --color-text-muted: #b8c0e8;
+  --color-accent: #f0b429;
+  --color-accent-pink: #ff2d95;
+  --color-border: #2e3a7a;
+  --color-error: #ff5c7a;
+  --color-success: #4ade80;
+  --font-body: 'Baloo 2', sans-serif;
+
+  /* Older names used by the auth pages; kept as aliases */
+  --auth-bg: var(--color-background);
+  --auth-bg-light: var(--color-background-light);
+  --auth-card-bg: var(--color-card);
+  --auth-text: var(--color-text);
+  --auth-text-muted: var(--color-text-muted);
+  --auth-accent-gold: var(--color-accent);
+  --auth-accent-pink: var(--color-accent-pink);
+  --auth-border: var(--color-border);
+  --auth-error: var(--color-error);
+  --auth-success: var(--color-success);
 }
 
 /* Layout */
