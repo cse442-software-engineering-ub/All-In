@@ -1,0 +1,394 @@
+/* Game Selection page.
+   Every rule is scoped under .game-select because HomePage.css defines a
+   global .game-grid that would otherwise leak in after visiting /home.
+   Colors and fonts come from the shared casino tokens in App.css
+   (--color-*), the same ones the login and account pages use. */
+
+.game-select,
+.game-select *,
+.game-select *::before,
+.game-select *::after {
+  box-sizing: border-box;
+}
+
+.game-select {
+  /* Fill the screen below the site header with a still night city over a
+     lake (src/assets/lobby/night-lake.svg, set as --lake-bg in the JSX) */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: calc(100svh - 64px);
+  background:
+    linear-gradient(180deg, rgba(5, 3, 26, 0.55) 0%, rgba(5, 3, 26, 0.15) 45%, rgba(5, 3, 26, 0.1) 100%),
+    var(--lake-bg) center bottom / cover no-repeat,
+    var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.game-select-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+
+/* ---------- Hero banner: casino table scene ---------- */
+/* Illustrated table (src/assets/lobby/casino-scene.svg, set as --scene-bg in the JSX): warm bokeh lights,
+   chip stacks, a 7-7-7 slot machine and flying chips, coins and dice. The
+   scene stays anchored right so the slot machine is always visible. */
+
+.game-select-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 320px;
+  display: flex;
+  align-items: flex-end;
+  padding: 32px 24px;
+  border-radius: 22px;
+  border: 2px solid var(--color-accent);
+  /* Phones: the scene is a strip across the top, fading into a dark area
+     that holds the text (wider screens put the text beside it) */
+  background:
+    linear-gradient(180deg, rgba(20, 7, 4, 0) 150px, #140704 230px),
+    var(--scene-bg) right top / auto 230px no-repeat,
+    #140704;
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.25), 0 14px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* Mascots: light rim + pink glow so they pop off the night sky */
+.hero-mascot {
+  position: absolute;
+  z-index: 0;
+  height: auto;
+  pointer-events: none;
+  animation: mascot-bounce 2.4s ease-in-out infinite;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 14px rgba(255, 45, 149, 0.35))
+    drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
+}
+@keyframes mascot-bounce {
+  0%, 100% { translate: 0 0; }
+  45%      { translate: 0 -12px; }
+  60%      { translate: 0 -12px; }
+}
+
+/* Phones: top-left, above the text; the slot machine fills the right */
+.hero-mascot--cat  { width: 76px; top: 108px; left: 20px; }
+.hero-mascot--card { width: 58px; top: 116px; left: 100px; rotate: -6deg; animation-delay: -0.4s; }
+.hero-mascot--dice { width: 54px; top: 22px; left: 26px; animation-duration: 1.8s; animation-delay: -1.1s; }
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+  padding-top: 196px; /* starts below the scene strip on phones */
+}
+@media (min-width: 768px) {
+  /* keep the text on the left half; mascots live on the right */
+  .hero-copy { padding-top: 0; max-width: min(560px, 46%); }
+}
+
+.hero-eyebrow {
+  margin: 0 0 6px;
+  color: var(--color-accent);
+  font-weight: 700;
+  font-size: 0.75rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.game-select-title {
+  margin: 0 0 6px;
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  font-size: 2rem;
+  line-height: 1.15;
+  letter-spacing: 1px;
+  /* room for descenders so the gradient text isn't clipped */
+  padding-bottom: 0.08em;
+  /* Same gold-to-pink as the login card heading */
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 12px rgba(255, 45, 149, 0.35));
+}
+
+.game-select-subtitle {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 1rem;
+}
+
+/* ---------- Section header ---------- */
+
+.game-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 14px;
+}
+
+.game-section-title {
+  margin: 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: var(--color-text);
+  letter-spacing: normal;
+}
+
+/* Outline pill, like a "View all" button */
+.game-count {
+  padding: 4px 14px;
+  border: 1px solid var(--color-accent-pink);
+  border-radius: 999px;
+  color: var(--color-text);
+  font-weight: 700;
+  font-size: 0.85rem;
+  box-shadow: 0 0 12px rgba(255, 45, 149, 0.25);
+}
+
+/* ---------- Grid ---------- */
+
+/* Phones: two columns */
+.game-select .game-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-column: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.game-select .game-grid-item {
+  display: flex;
+}
+
+/* ---------- Card: tall poster tile ---------- */
+
+.game-select .game-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.game-select .game-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 24px rgba(255, 45, 149, 0.35), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.game-select .game-card:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* Poster art: game color, pattern, big icon, title at the bottom */
+.game-select .game-card-art {
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-radius: 12px;
+  --art-a: var(--color-background-light);
+  --art-b: var(--color-background);
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.22), transparent 45%),
+    var(--art-pattern, none),
+    radial-gradient(circle at 50% 40%, var(--art-a), var(--art-b) 80%);
+}
+
+/* Game photo fills the poster */
+.game-select .game-card-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--photo-pos, center);
+  transition: transform 0.25s ease;
+}
+.game-select .game-card:hover .game-card-photo {
+  transform: scale(1.06);
+}
+
+/* Coin Flip: the coin sits at the very top of its photo, so drop the
+   photo a little and fill above it with the photo's own brown */
+.game-select .game-card--coin .game-card-art {
+  background: #422a25;
+}
+.game-select .game-card--coin .game-card-photo {
+  top: 14%;
+  height: 86%;
+}
+
+/* Dark fade so the title stays readable over the art */
+.game-select .game-card-art::after {
+  content: '';
+  position: absolute;
+  inset: 55% 0 0;
+  background: linear-gradient(transparent, rgba(5, 6, 20, 0.85));
+}
+
+/* Each game's colors and pattern */
+.game-select .game-card--slots {
+  --photo-pos: 50% 50%;
+  --art-a: #b23ad0; --art-b: #2a0b45;
+  --art-pattern: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 10px, transparent 10px 20px);
+}
+.game-select .game-card--poker {
+  --photo-pos: 58% 55%;
+  --art-a: #2f9a5a; --art-b: #0c2e1d;
+  --art-pattern: radial-gradient(circle at 50% 40%, transparent 52%, rgba(240, 180, 41, 0.35) 53%, transparent 55%);
+}
+.game-select .game-card--blackjack {
+  --photo-pos: 45% 50%;
+  --art-a: #2e6d8f; --art-b: #0b1d33;
+  --art-pattern: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 14px),
+                 repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 14px);
+}
+.game-select .game-card--roulette {
+  --photo-pos: 50% 50%;
+  --art-a: #d04232; --art-b: #3a0b07;
+  --art-pattern: repeating-conic-gradient(from 0deg at 50% 40%, rgba(0, 0, 0, 0.18) 0 15deg, transparent 15deg 30deg);
+}
+.game-select .game-card--coin {
+  --photo-pos: 80% 50%;
+  --art-a: #d9a821; --art-b: #3d2a06;
+  --art-pattern: radial-gradient(circle at 50% 40%, transparent 40%, rgba(255, 255, 255, 0.12) 41%, transparent 43%),
+                 radial-gradient(circle at 50% 40%, transparent 50%, rgba(255, 255, 255, 0.08) 51%, transparent 53%);
+}
+
+.game-select .game-card-icon {
+  position: relative;
+  z-index: 1;
+  font-size: 3.4rem;
+  line-height: 1;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55));
+  transition: transform 0.2s ease;
+}
+.game-select .game-card:hover .game-card-icon {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+.game-select .game-card-name {
+  position: absolute;
+  z-index: 1;
+  left: 8px;
+  right: 8px;
+  bottom: 12px;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 1.05rem;
+  line-height: 1.1;
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 14px rgba(255, 45, 149, 0.55);
+}
+
+/* Corner ribbon, like NEW / EXCLUSIVE tags */
+.game-select .game-card-badge {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  padding: 4px 10px;
+  border-radius: 12px 0 10px 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+.game-select .game-card-badge.is-live {
+  background: var(--color-accent-pink);
+  color: #fff;
+}
+.game-select .game-card-badge.is-soon {
+  background: rgba(10, 14, 42, 0.8);
+  color: #7dd3fc;
+  border-right: 1px solid rgba(125, 211, 252, 0.5);
+  border-bottom: 1px solid rgba(125, 211, 252, 0.5);
+}
+
+/* Same gold pill as the login page's Log In button */
+.game-select .game-card-play {
+  align-self: center;
+  padding: 6px 26px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent), #ffd166);
+  color: #1a1200;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+}
+
+/* ---------- Tablets ---------- */
+@media (min-width: 768px) {
+  .game-select-inner {
+    padding: 28px 32px 64px;
+  }
+  .game-select-hero {
+    min-height: 340px;
+    padding: 44px 48px;
+    background:
+      linear-gradient(90deg, rgba(12, 4, 4, 0.85) 0%, rgba(12, 4, 4, 0.45) 40%, rgba(12, 4, 4, 0) 60%),
+      var(--scene-bg) right center / cover no-repeat,
+      #2b0e07;
+  }
+  .game-select-title {
+    font-size: 2.8rem;
+  }
+  .game-select-subtitle {
+    font-size: 1.1rem;
+  }
+  /* Bigger screens: the cat sits on the table in front of the slot machine */
+  .hero-mascot--cat  { width: 132px; top: auto; left: auto; bottom: 14px; right: 21%; }
+  .hero-mascot--card { width: 100px; top: auto; left: auto; bottom: 22px; right: 33%; }
+  .hero-mascot--dice { width: 90px; top: 28px; left: auto; right: 40%; }
+    .game-select-hero { padding-top: 40px; }
+
+  .game-select .game-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .game-select .game-card-name {
+    font-size: 1.2rem;
+  }
+}
+
+/* ---------- Wide desktop: every game in a single row ---------- */
+@media (min-width: 1200px) {
+  .game-select .game-grid {
+    grid-template-columns: repeat(var(--game-count, 5), minmax(0, 1fr));
+  }
+  .game-select .game-card-icon {
+    font-size: 4rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-mascot { animation: none; }
+  .game-select .game-card,
+  .game-select .game-card-icon,
+  .game-select .game-card-photo { transition: none; }
+  .game-select .game-card:hover,
+  .game-select .game-card:hover .game-card-icon,
+  .game-select .game-card:hover .game-card-photo { transform: none; }
+}

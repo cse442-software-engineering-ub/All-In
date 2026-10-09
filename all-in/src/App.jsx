@@ -1,31 +1,45 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-
-// function App() {
-//   const [count, setCount] = useState(0)
-
-//   return (
-//     <div><h1>Hello World!</h1></div>
-//   )
-// }
-import React from "react";
-import {Route, Routes } from "react-router-dom";
-
-import Index from "./assets/pages/Index.jsx"
-
+import { Route, Routes } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import LoginPage from './pages/LoginPage';
+import CreateAccountPage from './pages/CreateAccountPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import LandingPage from './pages/LandingPage';
+import ProfilePage from './pages/ProfilePage';
+import HomePage from './pages/HomePage';
+import GamePage from './pages/GamePage';
+import GameSelectionPage from './pages/GameSelectionPage';
+import Placeholder from './pages/Placeholder';
+import AppLayout from './layout/AppLayout.jsx';
+import LuckySevens from './pages/LuckySevens.jsx';
+import './App.css';
 
 function App() {
   return (
-    <div>
-      <Index />
-    </div>
-
-  )
-    
+    <AuthProvider>
+      <Routes>
+        {/* Outside AppLayout: the landing page covers the whole screen and
+            has its own top bar, so the site header would cover its Login button */}
+        <Route path="/" element={<LandingPage />} />
+        <Route element={<AppLayout />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/create-account" element={<CreateAccountPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/home" element={<HomePage />} />
+          <Route path="/games" element={<GameSelectionPage />} />
+          <Route path="/games/lucky-sevens" element={<LuckySevens />} />
+          {/* Games that aren't built yet show a "coming soon" stub */}
+          <Route path="/games/:gameId" element={<GamePage />} />
+          {/* Home's bottom nav links; pages not built yet */}
+          <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
+          <Route path="/history" element={<Placeholder title="History" />} />
+          <Route path="/settings" element={<Placeholder title="Settings" />} />
+        </Route>
+      </Routes>
+    </AuthProvider>
+  );
 }
 
-
-export default App
+export default App;
