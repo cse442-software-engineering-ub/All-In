@@ -16,3 +16,8 @@ const mockSettings = {
 };
 
 export default mockSettings;
+
+// Pretend save used by the Settings page (src/settings/mockSaveSettings.js)
+// until saving to the account is wired up (separate task). Set to true and
+// reload to see the "Settings not saved" message; the change is undone.
+export const saveShouldFail = false;
