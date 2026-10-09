@@ -1,7 +1,7 @@
 /* Coin Flip page styles. Everything is scoped to .cf-screen / cf- classes
-   so this file can't clash with the homepage's styles.css after merging. */
-
-body { margin: 0; background: #0f1116; }
+   so this file can't change other pages. The page renders outside
+   AppLayout (no black site header); its own header row holds the back
+   arrow, the title and the balance chip (BalanceDisplay, theme.css). */
 
 .cf-screen {
   --cf-bg: #0f1116;
@@ -15,10 +15,8 @@ body { margin: 0; background: #0f1116; }
   --cf-loss: #e06a5a;
 
   max-width: 480px;
-  min-height: 100vh;
   margin: 0 auto;
   box-sizing: border-box;
-  background: var(--cf-bg);
   color: var(--cf-text);
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -46,26 +44,23 @@ body { margin: 0; background: #0f1116; }
 .cf-btn-ghost:hover { background: #2a303c; }
 
 /* ---------- Header ---------- */
+/* Header row: back arrow | title | balance chip, lined up with the
+   page's 20px content edges. */
 .cf-header {
   display: flex; align-items: center; gap: 16px;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 16px;
-  background: #07090c;
-  border-bottom: 1px solid #262b36;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 8px;
 }
+.cf-header .app-balance { margin-left: auto; }
 .cf-back {
   width: 46px; height: 46px; flex-shrink: 0;
   display: grid; place-items: center;
   border-radius: 12px; border: 1px solid var(--cf-border);
   background: #11151c; color: var(--cf-gold); cursor: pointer;
 }
-.cf-title { font-size: 1.5rem; font-weight: 800; flex: 1; }
-.cf-balance { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.1rem; color: var(--cf-gold); }
-.cf-chip-icon {
-  width: 38px; height: 38px; border-radius: 50%;
-  background:
-    radial-gradient(circle, #2b2f6b 0 38%, transparent 39%),
-    repeating-conic-gradient(#2f8a4f 0 30deg, #f2f2f2 30deg 45deg, #c0392b 45deg 75deg, #f2f2f2 75deg 90deg);
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+.cf-title {
+  flex: 1; min-width: 0;
+  font-size: 1.5rem; font-weight: 800;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 
 /* ---------- Main ---------- */
@@ -165,9 +160,6 @@ body { margin: 0; background: #0f1116; }
 .cf-modal-actions .cf-btn { width: 100%; }
 
 /* ---------- Temporary lobby / loading ---------- */
-.cf-lobby { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 28px 20px; }
-.cf-lobby-title { font-size: 1.6rem; font-weight: 700; }
-.cf-lobby-text { color: var(--cf-muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .cf-coin.is-flipping .cf-coin-inner { animation-duration: 2.5s; }

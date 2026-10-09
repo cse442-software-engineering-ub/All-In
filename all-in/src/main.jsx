@@ -1,12 +1,22 @@
-import React from 'react'
-import ReactDOM from 'react-dom/client'
-import { HashRouter } from 'react-router-dom'
-import App from './App.jsx'
+import React, { StrictMode } from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';
+import './index.css';
+import { HashRouter } from 'react-router-dom';
+import SettingsProvider from './settings/SettingsProvider';
+import Notifications from './components/Notifications';
 
-ReactDOM.createRoot(document.getElementById('root')).render(
-  <React.StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
-  </React.StrictMode>
-)
+// HashRouter keeps the route after the # (e.g. /cse-442ae/#/reset-password),
+// so the server only ever loads index.html. Aptitude ignores .htaccess, so
+// with BrowserRouter any typed-in or emailed link returned a 404.
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(
+  <StrictMode>
+    <SettingsProvider>
+      <HashRouter>
+        <App />
+      </HashRouter>
+      <Notifications />
+    </SettingsProvider>
+  </StrictMode>
+);

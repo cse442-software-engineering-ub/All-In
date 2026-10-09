@@ -1,10 +1,17 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
+import { useBalance } from '../context/BalanceContext.jsx'
 import * as api from '../api/coinflip.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
+import BalanceDisplay from '../components/BalanceDisplay.jsx'
+// theme.css styles the balance chip; AppLayout loads it, but this page
+// renders outside AppLayout
+import '../styles/theme.css'
 import './CoinFlip.css'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
+const LOBBY = '/games' // the game selection page
 
 function formatBet(n) {
   if (n >= 10000 && n % 1000 === 0) return `${n / 1000}K`
@@ -13,20 +20,12 @@ function formatBet(n) {
 
 export default function CoinFlip() {
   const navigate = useNavigate()
+  const { loggedIn } = useAuth()
 
-  // Balance is loaded from the server when the page opens. After each flip the
-  // server returns balanceChange (+bet on a win, -bet on a loss), which is
-  // added to it. The page never decides the outcome itself.
-  const [balance, setBalance] = useState(null)
-  const [loadError, setLoadError] = useState(null)
-
-  function loadBalance() {
-    setLoadError(null)
-    api.getBalance()
-      .then((res) => setBalance(res.balance))
-      .catch((err) => setLoadError(err.message))
-  }
-  useEffect(loadBalance, [])
+  // The balance comes from BalanceContext (shown in this page's header) and is
+  // re-fetched from the server after each flip. The server decides the
+  // outcome; the page only shows it.
+  const { balance, refreshBalance } = useBalance()
 
   const [call, setCall] = useState('heads')
   const [bet, setBet] = useState(null)
@@ -41,6 +40,9 @@ export default function CoinFlip() {
   const [showNsf, setShowNsf] = useState(false)
 
   const flipping = phase === 'flipping'
+  // Set the moment a flip starts, before React re-renders, so pressing the
+  // coin many times fast can only ever send one request.
+  const inFlight = useRef(false)
 
   function choosePreset(amount) {
     setBet(amount)
@@ -72,18 +74,19 @@ export default function CoinFlip() {
   }
 
   async function handleFlip() {
-    if (flipping) return
+    if (flipping || inFlight.current) return
     if (bet === null) {
       setMessage('Pick a bet first')
       return
     }
     // Quick check in the browser so we don't bother the server.
     // The server checks again; that's the check that actually matters.
-    if (bet > balance) {
+    if (balance !== null && bet > balance) {
       setShowNsf(true)
       return
     }
 
+    inFlight.current = true
     setPhase('flipping')
     setOutcome(null)
     setMessage('Flipping...')
@@ -92,7 +95,7 @@ export default function CoinFlip() {
       // a win means the coin landed on the guess, a loss on the other side
       const won = res.balanceChange > 0
       const result = won ? call : (call === 'heads' ? 'tails' : 'heads')
-      setBalance((b) => b + res.balanceChange)
+      refreshBalance()
       setOutcome({ result, won, bet })
       setPhase('done')
       setMessage(
@@ -108,21 +111,13 @@ export default function CoinFlip() {
       } else {
         setMessage(err.message)
       }
+    } finally {
+      inFlight.current = false
     }
   }
 
-  if (loadError) {
-    return (
-      <div className="cf-screen cf-lobby">
-        <h1 className="cf-lobby-title">Couldn't load your balance</h1>
-        <p className="cf-lobby-text">{loadError}</p>
-        <button type="button" className="cf-btn cf-btn-gold" onClick={loadBalance}>Try again</button>
-      </div>
-    )
-  }
-  if (balance === null) {
-    return <div className="cf-screen cf-lobby"><p className="cf-lobby-text">Loading...</p></div>
-  }
+  // Games are for signed-in players, as on the game selection page.
+  if (!loggedIn) return <Navigate to="/login" replace />
 
   const coinFace = outcome ? (outcome.result === 'heads' ? 'H' : 'T') : '?'
   const coinLabel = flipping
@@ -134,22 +129,20 @@ export default function CoinFlip() {
   return (
     <div className="cf-screen">
       <header className="cf-header">
-        <button type="button" className="cf-back" onClick={() => navigate('/')} aria-label="Back to lobby">
+        <button type="button" className="cf-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
             <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </button>
         <h1 className="cf-title">Coin Flip</h1>
-        <div className="cf-balance" aria-live="polite" aria-label={`Balance: ${balance} coins`}>
-          <span className="cf-chip-icon" aria-hidden="true" />
-          <span>{balance.toLocaleString()}</span>
-        </div>
+        <BalanceDisplay />
       </header>
 
       <main className="cf-main">
         <p className="cf-eyebrow cf-eyebrow--muted">Select your call &amp; bet</p>
 
         <button
+          id="coinflip_coin"
           type="button"
           className={`cf-coin ${flipping ? 'is-flipping' : ''} ${outcome ? (outcome.won ? 'is-win' : 'is-loss') : ''}`}
           onClick={handleFlip}
@@ -161,8 +154,8 @@ export default function CoinFlip() {
           </span>
         </button>
 
-        <p className={`cf-coin-label ${outcome ? (outcome.won ? 'is-win' : 'is-loss') : ''}`}>{coinLabel}</p>
-        <p className="cf-coin-message" aria-live="polite">{message}</p>
+        <p id="coinflip_coin_label" className={`cf-coin-label ${outcome ? (outcome.won ? 'is-win' : 'is-loss') : ''}`}>{coinLabel}</p>
+        <p id="coinflip_message" className="cf-coin-message" aria-live="polite">{message}</p>
 
         <section className="cf-control">
           <p className="cf-eyebrow">Your call</p>
@@ -234,7 +227,7 @@ export default function CoinFlip() {
             </form>
           )}
 
-          <p className="cf-bet-hint">
+          <p id="coinflip_bet_hint" className="cf-bet-hint">
             Bet: {bet === null ? '\u2014' : bet.toLocaleString()} <span aria-hidden="true">&middot;</span> Tap the pencil for custom
           </p>
         </section>
@@ -244,7 +237,7 @@ export default function CoinFlip() {
         <InsufficientFundsModal
           bet={bet}
           balance={balance}
-          onBackToLobby={() => navigate('/')}
+          onBackToLobby={() => navigate(LOBBY)}
           onChangeBet={() => setShowNsf(false)}
         />
       )}

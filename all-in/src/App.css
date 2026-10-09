@@ -1,0 +1,297 @@
+@import url('https://fonts.googleapis.com/css2?family=Bungee&family=Baloo+2:wght@500;700&display=swap');
+
+/* Casino theme tokens, shared by the auth pages and the Game Selection page
+   so they always match. Change a color here, not in a page's own CSS. */
+:root {
+  --color-background: #0a0e2a;
+  --color-background-light: #1b2660;
+  --color-card: rgba(20, 27, 77, 0.65);
+  --color-text: #ffffff;
+  --color-text-muted: #b8c0e8;
+  --color-accent: #f0b429;
+  --color-accent-pink: #ff2d95;
+  --color-border: #2e3a7a;
+  --color-error: #ff5c7a;
+  --color-success: #4ade80;
+  --font-body: 'Baloo 2', sans-serif;
+
+  /* Older names used by the auth pages; kept as aliases */
+  --auth-bg: var(--color-background);
+  --auth-bg-light: var(--color-background-light);
+  --auth-card-bg: var(--color-card);
+  --auth-text: var(--color-text);
+  --auth-text-muted: var(--color-text-muted);
+  --auth-accent-gold: var(--color-accent);
+  --auth-accent-pink: var(--color-accent-pink);
+  --auth-border: var(--color-border);
+  --auth-error: var(--color-error);
+  --auth-success: var(--color-success);
+}
+
+/* Layout */
+
+.auth-split {
+  display: flex;
+  min-height: 100vh;
+  background: radial-gradient(circle at center, var(--auth-bg-light) 0%, var(--auth-bg) 70%);
+}
+
+.auth-split-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+.auth-split-right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Logo + wordmark */
+
+.auth-logo { 
+  width: 400px; 
+  height: auto; 
+  margin-bottom: 1rem;
+  filter: drop-shadow(0 0 12px rgba(240, 180, 41, 0.4));
+}
+
+.auth-wordmark {
+  font-size: 3.5rem;
+  letter-spacing: 2px;
+  margin: 0;
+  text-transform: uppercase;
+}
+
+.word-all {
+  font-family: 'Brush Script MT', cursive;
+  color: #7dd3fc;
+  font-size: 2em;
+  text-shadow: 0 0 12px rgba(125, 211, 252, 0.6);
+}
+
+.word-in {
+  color: var(--auth-accent-pink);
+  font-family: 'Brush Script MT', cursive;
+  font-weight: 700;
+  font-size: 2em;
+  text-shadow: 0 0 14px rgba(255, 45, 149, 0.6);
+  margin-left: 0.15em;
+}
+
+.auth-tagline {
+  font-family: 'Baloo 2', sans-serif;
+  color: var(--auth-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-size: 0.75rem;
+  max-width: 280px;
+  text-align: center;
+  margin-top: 1.25rem;
+}
+
+/* Card panels */
+
+.login-card,
+.signup-card,
+.forgot-password-card,
+.reset-password-card {
+  background: var(--auth-card-bg);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--auth-border);
+  padding: 2.5rem;
+  box-sizing: border-box;
+  border-radius: 16px;
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+}
+
+.login-card h1,
+.login-card h2,
+.signup-card h2,
+.forgot-password-card h2,
+.reset-password-card h2 {
+  font-family: 'Baloo 2', sans-serif;
+  font-weight: 700;
+  font-size: 1.75rem;
+  text-align: center;
+  margin: 0 0 0.25rem;
+  background: linear-gradient(90deg, var(--auth-accent-gold), var(--auth-accent-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.auth-subtitle {
+  font-family: 'Baloo 2', sans-serif;
+  text-align: center;
+  color: var(--auth-text-muted);
+  font-size: 0.875rem;
+  margin: 0 0 1.5rem;
+}
+
+/* Form fields */
+
+.login-card label,
+.signup-card label,
+.forgot-password-card label,
+.reset-password-card label {
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 0.4rem;
+  margin-top: 1rem;
+  color: var(--auth-text-muted);
+  display: block;
+}
+
+.login-card input,
+.signup-card input,
+.forgot-password-card input,
+.reset-password-card input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--auth-border);
+  border-radius: 10px;
+  font-size: 1rem;
+  font-family: 'Baloo 2', sans-serif;
+  background-color: rgba(10, 14, 42, 0.6);
+  color: var(--auth-text);
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.login-card input::placeholder,
+.signup-card input::placeholder,
+.forgot-password-card input::placeholder,
+.reset-password-card input::placeholder {
+  color: var(--auth-text-muted);
+  opacity: 0.6;
+}
+
+.login-card input:focus,
+.signup-card input:focus,
+.forgot-password-card input:focus,
+.reset-password-card input:focus {
+  outline: none;
+  border-color: var(--auth-accent-gold);
+  box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.2);
+}
+
+.login-card input:hover:not(:focus),
+.signup-card input:hover:not(:focus),
+.forgot-password-card input:hover:not(:focus),
+.reset-password-card input:hover:not(:focus) {
+  border-color: var(--auth-accent-pink);
+}
+
+.password-field {
+  position: relative;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+/* Buttons */
+
+.btn-primary {
+  margin-top: 1.75rem;
+  padding: 0.85rem;
+  background: linear-gradient(90deg, var(--auth-accent-gold), #ffd166);
+  color: #1a1200;
+  border: none;
+  border-radius: 999px;
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.btn-primary:disabled {
+  background: #5c5340;
+  color: #9c9684;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* Messages */
+
+.login-error,
+.signup-error,
+.reset-error {
+  color: var(--auth-error);
+  font-size: 0.875rem;
+  margin-top: 0.75rem;
+  text-align: center;
+}
+
+.login-success,
+.reset-confirmation {
+  color: var(--auth-success);
+  font-size: 0.875rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+/* Links */
+
+.login-links {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1.75rem;
+  font-size: 0.8rem;
+}
+
+.login-links a,
+.signup-card a,
+.forgot-password-card a,
+.reset-password-card a {
+  color: var(--auth-accent-pink);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .auth-split {
+    flex-direction: column;
+  }
+  .auth-split-left {
+    padding: 2rem 1rem;
+    min-height: 25vh;
+  }
+}
