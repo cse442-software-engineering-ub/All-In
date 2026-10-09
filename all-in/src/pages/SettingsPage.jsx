@@ -1,12 +1,16 @@
+import { useEffect, useRef } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../settings/SettingsContext';
 import { THEMES } from '../settings/settingsSchema';
+import { useSettingsSaver } from '../settings/useSettingsSaver';
+import SaveToast from '../components/SaveToast';
 import './SettingsPage.css';
 
 // Settings page from the Figma design. The switches, slider and Theme
 // dropdown change the shared settings (SettingsProvider), which start from
-// src/data/mockSettings.js. Nothing is saved yet, so a reload resets them.
+// src/data/mockSettings.js. Each change is saved with a pretend save and a
+// "Settings saved" / "Settings not saved" pop-up (useSettingsSaver).
 // Element IDs (settings_*) are the ones the acceptance tests look for.
 
 // Target pages aren't built yet, so these open "coming soon" pages.
@@ -35,8 +39,8 @@ function Toggle({ id, label, checked, onChange }) {
   );
 }
 
-function ToggleRow({ id, icon, label, settingKey }) {
-  const { settings, updateSetting } = useSettings();
+function ToggleRow({ id, icon, label, settingKey, onSave }) {
+  const { settings } = useSettings();
   return (
     <div className="settings-row">
       <span className="settings-icon" aria-hidden="true">{icon}</span>
@@ -45,7 +49,7 @@ function ToggleRow({ id, icon, label, settingKey }) {
         id={id}
         label={label}
         checked={settings[settingKey]}
-        onChange={(value) => updateSetting(settingKey, value)}
+        onChange={(value) => onSave(settingKey, value)}
       />
     </div>
   );
@@ -73,12 +77,26 @@ function Section({ title, children }) {
 function SettingsPage() {
   const { loggedIn } = useAuth();
   const { settings, updateSetting } = useSettings();
+  const { saveSetting, commitSetting, toast, toastVisible } = useSettingsSaver();
+
+  // The slider moves the volume live while dragging (React's onChange), but
+  // only saves when it's let go: the browser's own "change" event fires on
+  // release (and once per arrow-key press).
+  const sliderRef = useRef(null);
+  useEffect(() => {
+    const el = sliderRef.current;
+    if (!el) return undefined;
+    const onRelease = () => commitSetting('masterVolume', Number(el.value));
+    el.addEventListener('change', onRelease);
+    return () => el.removeEventListener('change', onRelease);
+  }, [commitSetting, loggedIn]);
 
   // Logged-out visitors (including right after Log Out) go to the landing page.
   if (!loggedIn) return <Navigate to="/" replace />;
 
   return (
     <div className="settings">
+      <SaveToast toast={toast} visible={toastVisible} />
       <div className="settings-page">
         <div className="settings-titlerow">
           <Link id="settings_back" to="/home" className="settings-back" aria-label="Back to Home">←</Link>
@@ -92,13 +110,14 @@ function SettingsPage() {
             Log Out sits below the last one (see SettingsPage.css) */}
         <div className="settings-card">
           <Section title="Sound">
-            <ToggleRow id="settings_sound_effects" icon="🔊" label="Sound Effects" settingKey="soundEffects" />
-            <ToggleRow id="settings_music" icon="🎵" label="Music" settingKey="music" />
+            <ToggleRow id="settings_sound_effects" icon="🔊" label="Sound Effects" settingKey="soundEffects" onSave={saveSetting} />
+            <ToggleRow id="settings_music" icon="🎵" label="Music" settingKey="music" onSave={saveSetting} />
             <div className="settings-row">
               <span className="settings-icon" aria-hidden="true">🎚️</span>
               <label className="settings-label" htmlFor="settings_master_volume">Master Volume</label>
               <div className="settings-volume">
                 <input
+                  ref={sliderRef}
                   id="settings_master_volume"
                   type="range"
                   min="0"
@@ -114,12 +133,12 @@ function SettingsPage() {
                 </span>
               </div>
             </div>
-            <ToggleRow id="settings_mute_all" icon="🔇" label="Mute All" settingKey="muteAll" />
+            <ToggleRow id="settings_mute_all" icon="🔇" label="Mute All" settingKey="muteAll" onSave={saveSetting} />
           </Section>
 
           <Section title="Notifications">
-            <ToggleRow id="settings_notifications" icon="🔔" label="Notifications" settingKey="notifications" />
-            <ToggleRow id="settings_daily_bonus_reminders" icon="🎁" label="Daily Bonus Reminders" settingKey="dailyBonusReminders" />
+            <ToggleRow id="settings_notifications" icon="🔔" label="Notifications" settingKey="notifications" onSave={saveSetting} />
+            <ToggleRow id="settings_daily_bonus_reminders" icon="🎁" label="Daily Bonus Reminders" settingKey="dailyBonusReminders" onSave={saveSetting} />
           </Section>
 
           <Section title="Display">
@@ -130,7 +149,7 @@ function SettingsPage() {
                 id="settings_theme"
                 className="settings-select"
                 value={settings.theme}
-                onChange={(e) => updateSetting('theme', e.target.value)}
+                onChange={(e) => saveSetting('theme', e.target.value)}
               >
                 {THEMES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
