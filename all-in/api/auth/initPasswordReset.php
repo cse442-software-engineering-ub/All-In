@@ -4,6 +4,8 @@ require_once __DIR__ . './../vendor/autoload.php';
 require_once './uuid.php';
 $config = require './../config.php';
 
+header('Content-Type: application/json');
+
 use League\OAuth2\Client\Provider\Google;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\SMTP;
@@ -18,9 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] != 'POST'){
 }
 
 $redirect_link = match ($config['env']){
-    'local' => 'http://localhost/CSE442/2026-Fall/cse-442ae/reset-password?=',
-    'aptitude' => 'https://aptitude.cse.buffalo.edu/CSE442/2026-Fall/cse-442ae/reset-password?=',
-    'cattle' => 'https://cattle.cse.buffalo.edu/CSE442/2026-Fall/cse-442ae/reset-password?='
+    'local' => 'http://localhost/CSE442/2026-Fall/cse-442ae/#/reset-password?token=',
+    'aptitude' => 'https://aptitude.cse.buffalo.edu/CSE442/2026-Fall/cse-442ae/#/reset-password?token=',
+    'cattle' => 'https://cattle.cse.buffalo.edu/CSE442/2026-Fall/cse-442ae/#/reset-password?token='
 };
 
 
@@ -91,7 +93,7 @@ try {
     $mail->Username = 'cseteamae@gmail.com';
     $mail->Password = $config['gmail_reset_password'];
     $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
-    $mail->Post = 587;
+    $mail->Port = 587;
 
     $mail->setFrom('cseteamae@gmail.com', 'All In');
 

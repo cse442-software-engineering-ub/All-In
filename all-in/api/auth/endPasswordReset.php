@@ -2,6 +2,8 @@
 
 $config = require './../config.php';
 
+header('Content-Type: application/json');
+
 ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
@@ -74,11 +76,7 @@ try{
         if ($currTime > $formatExpTime){
             echo json_encode([
                 "success"=>false,
-                "errorMsg"=>'token expired',
-                //"diff"=> "" . $d,
-                "temp"=> $expTime,
-                "temp2" => $currTime,
-                "temp3"=> $formatExpTime
+                "errorMsg"=>'token expired'
             ]);
             $dbConn->close();
             exit;
@@ -93,6 +91,17 @@ try{
         $password_update->bind_param("ss", $new_pass_hash, $hashed_token);
         $password_update->execute();
         $password_update->close();
+
+        $clear_reset = $dbConn->prepare(
+            "UPDATE userAuth SET resetToken = ?, resetExpire = ? WHERE resetToken = ?"
+        );
+
+        $blank = "";
+
+        $clear_reset->bind_param("sss", $blank, $blank, $hashed_token);
+        $clear_reset->execute();
+
+        $clear_reset->close();
         $dbConn->close();
 
         echo json_encode([
