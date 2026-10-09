@@ -19,3 +19,7 @@ Each task card names the file its test uses.
 | `coinflip_loss.json` | `coinFlipGame.php`: a 1000-coin loss | card 83 |
 | `coinflip_insufficient.json` | `coinFlipGame.php`: the bet is more than the balance | card 83 |
 | `coinflip_not_json.txt` | `coinFlipGame.php`: a reply that isn't JSON | card 83 |
+| `balance_zero.json` | `api/getBalance.php`: a balance of 0 | card 70 |
+| `balance_error.json` | `getBalance.php`: a server error | card 70 |
+| `balance_not_json.txt` | `getBalance.php`: a reply that isn't JSON | card 70 |
+| `balance_huge.json` | `getBalance.php`: the largest balance, 2147483647 | card 70 |
