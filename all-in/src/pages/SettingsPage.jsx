@@ -4,16 +4,18 @@ import { useSettings } from '../settings/SettingsContext';
 import { THEMES } from '../settings/settingsSchema';
 import './SettingsPage.css';
 
-// Every control reads and writes the shared settings (SettingsProvider), so
-// changes apply right away through the shared player and the theme.
-// Settings aren't saved to the account yet (separate task), so they reset to
-// src/data/mockSettings.js on reload.
+// Settings page from the Figma design. The controls show the shared settings
+// (SettingsProvider), which start from src/data/mockSettings.js because
+// nothing is loaded from or saved to the account yet.
+// Element IDs (settings_*) are the ones the acceptance tests look for.
 
 // Target pages aren't built yet, so these links 404 for now.
-const LEGAL_LINKS = [{ icon: '📄', label: 'Terms & Privacy', to: '/terms' }];
+const LEGAL_LINKS = [
+  { id: 'settings_terms', icon: '📄', label: 'Terms & Privacy', to: '/terms' },
+];
 const SOCIAL_LINKS = [
-  { icon: '👥', label: 'Friends', to: '/friends' },
-  { icon: '🛡️', label: 'Responsible Play', to: '/responsible-play' },
+  { id: 'settings_friends', icon: '👥', label: 'Friends', to: '/friends' },
+  { id: 'settings_responsible_play', icon: '🛡️', label: 'Responsible Play', to: '/responsible-play' },
 ];
 
 function Toggle({ id, label, checked, onChange }) {
@@ -32,13 +34,14 @@ function Toggle({ id, label, checked, onChange }) {
   );
 }
 
-function ToggleRow({ icon, label, settingKey }) {
+function ToggleRow({ id, icon, label, settingKey }) {
   const { settings, updateSetting } = useSettings();
   return (
     <div className="settings-row">
       <span className="settings-icon" aria-hidden="true">{icon}</span>
       <span className="settings-label">{label}</span>
       <Toggle
+        id={id}
         label={label}
         checked={settings[settingKey]}
         onChange={(value) => updateSetting(settingKey, value)}
@@ -47,13 +50,22 @@ function ToggleRow({ icon, label, settingKey }) {
   );
 }
 
-function LinkRow({ icon, label, to }) {
+function LinkRow({ id, icon, label, to }) {
   return (
-    <Link to={to} className="settings-row settings-link">
+    <Link id={id} to={to} className="settings-row settings-link">
       <span className="settings-icon" aria-hidden="true">{icon}</span>
       <span className="settings-label">{label}</span>
       <span className="settings-chevron" aria-hidden="true">›</span>
     </Link>
+  );
+}
+
+function Section({ title, children }) {
+  return (
+    <section className="settings-section">
+      <h2 className="settings-section-title">{title}</h2>
+      {children}
+    </section>
   );
 }
 
@@ -68,61 +80,73 @@ function SettingsPage() {
     <div className="settings">
       <div className="settings-page">
         <div className="settings-titlerow">
-          <Link to="/home" className="settings-back" aria-label="Back to Home">←</Link>
+          <Link id="settings_back" to="/home" className="settings-back" aria-label="Back to Home">←</Link>
           <div>
-            <h1>Settings</h1>
-            <p>Sound, notifications, display, and legal</p>
+            <h1 id="settings_title">Settings</h1>
+            <p id="settings_subtitle">Sound, notifications, display, and legal</p>
           </div>
         </div>
 
-        <section className="settings-card">
-          <h2 className="settings-section">Sound</h2>
-          <ToggleRow icon="🔊" label="Sound Effects" settingKey="soundEffects" />
-          <ToggleRow icon="🎵" label="Music" settingKey="music" />
-          <div className="settings-row">
-            <span className="settings-icon" aria-hidden="true">🎚️</span>
-            <label className="settings-label" htmlFor="master-volume">Master Volume</label>
-            <input
-              id="master-volume"
-              type="range"
-              min="0"
-              max="100"
-              value={settings.masterVolume}
-              onChange={(e) => updateSetting('masterVolume', Number(e.target.value))}
-              className="settings-slider"
-              style={{ '--fill': `${settings.masterVolume}%` }}
-            />
-          </div>
-          <ToggleRow icon="🔇" label="Mute All" settingKey="muteAll" />
+        {/* One box on desktop; on phones each section is its own box and
+            Log Out sits below the last one (see SettingsPage.css) */}
+        <div className="settings-card">
+          <Section title="Sound">
+            <ToggleRow id="settings_sound_effects" icon="🔊" label="Sound Effects" settingKey="soundEffects" />
+            <ToggleRow id="settings_music" icon="🎵" label="Music" settingKey="music" />
+            <div className="settings-row">
+              <span className="settings-icon" aria-hidden="true">🎚️</span>
+              <label className="settings-label" htmlFor="settings_master_volume">Master Volume</label>
+              <div className="settings-volume">
+                <input
+                  id="settings_master_volume"
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={settings.masterVolume}
+                  onChange={(e) => updateSetting('masterVolume', Number(e.target.value))}
+                  className="settings-slider"
+                  style={{ '--fill': `${settings.masterVolume}%` }}
+                />
+                <span id="settings_master_volume_value" className="settings-volume-value">
+                  {settings.masterVolume}%
+                </span>
+              </div>
+            </div>
+            <ToggleRow id="settings_mute_all" icon="🔇" label="Mute All" settingKey="muteAll" />
+          </Section>
 
-          <h2 className="settings-section">Notifications</h2>
-          <ToggleRow icon="🔔" label="Notifications" settingKey="notifications" />
-          <ToggleRow icon="🎁" label="Daily Bonus Reminders" settingKey="dailyBonusReminders" />
+          <Section title="Notifications">
+            <ToggleRow id="settings_notifications" icon="🔔" label="Notifications" settingKey="notifications" />
+            <ToggleRow id="settings_daily_bonus_reminders" icon="🎁" label="Daily Bonus Reminders" settingKey="dailyBonusReminders" />
+          </Section>
 
-          <h2 className="settings-section">Display</h2>
-          <div className="settings-row">
-            <span className="settings-icon" aria-hidden="true">🎨</span>
-            <label className="settings-label" htmlFor="theme">Theme</label>
-            <select
-              id="theme"
-              className="settings-select"
-              value={settings.theme}
-              onChange={(e) => updateSetting('theme', e.target.value)}
-            >
-              {THEMES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
+          <Section title="Display">
+            <div className="settings-row">
+              <span className="settings-icon" aria-hidden="true">🎨</span>
+              <label className="settings-label" htmlFor="settings_theme">Theme</label>
+              <select
+                id="settings_theme"
+                className="settings-select"
+                value={settings.theme}
+                onChange={(e) => updateSetting('theme', e.target.value)}
+              >
+                {THEMES.map((t) => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+          </Section>
 
-          <h2 className="settings-section">Legal</h2>
-          {LEGAL_LINKS.map((l) => <LinkRow key={l.to} {...l} />)}
+          <Section title="Legal">
+            {LEGAL_LINKS.map((l) => <LinkRow key={l.id} {...l} />)}
+          </Section>
 
-          <h2 className="settings-section">Social &amp; Safety</h2>
-          {SOCIAL_LINKS.map((l) => <LinkRow key={l.to} {...l} />)}
+          <Section title={'Social & Safety'}>
+            {SOCIAL_LINKS.map((l) => <LinkRow key={l.id} {...l} />)}
+          </Section>
 
-          <button type="button" className="settings-logout" onClick={logout}>
+          <button id="settings_logout" type="button" className="settings-logout" onClick={logout}>
             <span aria-hidden="true">⎋</span> Log Out
           </button>
-        </section>
+        </div>
       </div>
     </div>
   );
