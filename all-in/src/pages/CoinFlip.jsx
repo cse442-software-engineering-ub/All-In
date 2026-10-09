@@ -12,6 +12,10 @@ import './CoinFlip.css'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 const LOBBY = '/games' // the game selection page
+// The server answers in milliseconds, so the coin always spins at least this
+// long (like Lucky Sevens' SPIN_DURATION_MS). Presses during the spin are
+// ignored.
+const MIN_FLIP_MS = 1200
 
 function formatBet(n) {
   if (n >= 10000 && n % 1000 === 0) return `${n / 1000}K`
@@ -90,8 +94,9 @@ export default function CoinFlip() {
     setPhase('flipping')
     setOutcome(null)
     setMessage('Flipping...')
+    const minFlip = new Promise((resolve) => setTimeout(resolve, MIN_FLIP_MS))
     try {
-      const res = await api.flipCoin({ guess: call, betAmount: bet })
+      const [res] = await Promise.all([api.flipCoin({ guess: call, betAmount: bet }), minFlip])
       // a win means the coin landed on the guess, a loss on the other side
       const won = res.balanceChange > 0
       const result = won ? call : (call === 'heads' ? 'tails' : 'heads')
@@ -104,6 +109,7 @@ export default function CoinFlip() {
           : `You lost ${bet.toLocaleString()} coins`
       )
     } catch (err) {
+      await minFlip
       setPhase('idle')
       if (api.isInsufficientFunds(err)) {
         setShowNsf(true)
