@@ -3,7 +3,8 @@
 // Coin flip game logic.
 //
 // Request (JSON body):
-//   {"guess": "heads" | "tails", "betAmount": <positive int>, "authToken": <64 char hex>}
+//   {"guess": "heads" | "tails", "betAmount": <positive int>,
+//    "authToken": <raw token returned by auth/login.php>}
 //
 // Response (JSON):
 //   {"success": true|false, "balanceChange": <int>, "errorMsg": <string>}
@@ -11,9 +12,12 @@
 //   balanceChange is +betAmount on a win, -betAmount on a loss, 0 on any error.
 //   The frontend can tell win/loss (and which side landed) from its sign.
 //
-// Accepts GET or POST. Browsers can't send a body with a GET fetch(), so POST
-// is what the frontend should use; GET also works with the same fields as
-// query parameters (?guess=heads&betAmount=50&authToken=...).
+// authToken is the raw UUID login.php hands the client; userAuth stores
+// sha256(authToken), so we hash before looking it up (same as getBalance.php
+// and slotsGame.php). The guess is not case-sensitive.
+//
+// Accepts POST only, so a link (GET) can never place a bet. The server always
+// flips the coin; the client never does.
 
 header('Content-Type: application/json');
 
@@ -40,21 +44,14 @@ function fail(string $errorMsg, int $status = 400): void
 
 // ---- read request ----
 
-$method = $_SERVER['REQUEST_METHOD'] ?? '';
-if ($method !== 'GET' && $method !== 'POST') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     fail('invalid request method', 405);
 }
 
 $rawBody = file_get_contents('php://input');
-if ($rawBody !== false && trim($rawBody) !== '') {
-    $data = json_decode($rawBody, true);
-    if (!is_array($data) || array_is_list($data)) {
-        fail('malformed request: body must be a JSON object');
-    }
-} elseif ($method === 'GET' && !empty($_GET)) {
-    $data = $_GET;
-} else {
-    fail('malformed request: no input received');
+$data = $rawBody !== false ? json_decode($rawBody, true) : null;
+if (!is_array($data) || array_is_list($data)) {
+    fail('malformed request: body must be a JSON object');
 }
 
 foreach (['guess', 'betAmount', 'authToken'] as $field) {
@@ -83,7 +80,7 @@ if ($betAmount > MAX_DB_INT) {
 }
 
 $authToken = $data['authToken'];
-if (!is_string($authToken) || !preg_match('/^[a-f0-9]{64}$/i', $authToken)) {
+if (!is_string($authToken) || trim($authToken) === '') {
     fail('invalid auth token', 401);
 }
 
@@ -100,11 +97,12 @@ try {
 }
 
 try {
-    // auth token -> user id (authExpire is stored as 'Y-m-d H:i:s' in New York time by login.php)
+    // authToken -> uid (authExpire is stored as 'Y-m-d H:i:s' in New York time by login.php)
+    $authHash = hash('sha256', $authToken);
     $now = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d H:i:s');
 
     $authQuery = $dbConn->prepare('SELECT uid FROM userAuth WHERE authToken = ? AND authExpire > ?');
-    $authQuery->bind_param('ss', $authToken, $now);
+    $authQuery->bind_param('ss', $authHash, $now);
     $authQuery->execute();
     $authRow = $authQuery->get_result()->fetch_assoc();
     $authQuery->close();
@@ -129,7 +127,7 @@ try {
         $dbConn->close();
         fail('user data not found', 404);
     }
-    $balance = (int)($balanceRow['balance'] ?? 0);
+    $balance = max(0, (int)($balanceRow['balance'] ?? 0));
 
     if ($betAmount > $balance) {
         $dbConn->rollback();
