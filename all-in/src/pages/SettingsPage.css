@@ -2,6 +2,13 @@
    (the --auth-* tokens in App.css). Covers the whole viewport, like the
    login screen, and renders outside AppLayout so there's no site header. */
 .settings {
+  /* Colors local to this page, so Light can change them without touching
+     the login screen, which shares the --auth-* colors */
+  --settings-field-bg: rgba(10, 14, 42, 0.6);
+  --settings-card-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+  --settings-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --settings-gold-text: var(--auth-accent-gold);
+
   min-height: 100vh;
   box-sizing: border-box;
   padding: 40px 20px 56px;
@@ -40,7 +47,7 @@
   border: 1px solid var(--auth-border);
   border-radius: 10px;
   background: var(--auth-card-bg);
-  color: var(--auth-accent-gold);
+  color: var(--settings-gold-text);
   font-size: 1.3rem;
   text-decoration: none;
 }
@@ -74,7 +81,7 @@
   border-radius: 16px;
   background: var(--auth-card-bg);
   backdrop-filter: blur(10px);
-  box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--settings-card-shadow);
 }
 
 /* Sections: on desktop they share one box, split by thin lines */
@@ -95,7 +102,7 @@
   letter-spacing: 1.5px;
   line-height: 1.4;
   text-transform: uppercase;
-  color: var(--auth-accent-gold);
+  color: var(--settings-gold-text);
 }
 
 /* Rows */
@@ -154,7 +161,7 @@
   padding: 0;
   border: 1px solid var(--auth-border);
   border-radius: 999px;
-  background: rgba(10, 14, 42, 0.6);
+  background: var(--settings-field-bg);
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -230,7 +237,7 @@
   padding: 6px 14px;
   border: 1px solid var(--auth-border);
   border-radius: 999px;
-  background: rgba(10, 14, 42, 0.6);
+  background: var(--settings-field-bg);
   color: var(--auth-text);
   font: inherit;
   font-weight: 700;
@@ -272,6 +279,38 @@
   box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
 }
 
+/* Light theme (Theme setting = Light): same layout, light colors.
+   Scoped to .settings so the login screen keeps its own colors. */
+:root[data-theme='light'] .settings {
+  --auth-bg: #eef0f8;
+  --auth-bg-light: #ffffff;
+  --auth-card-bg: rgba(255, 255, 255, 0.9);
+  --auth-text: #14183a;
+  --auth-text-muted: #4b5583;
+  --auth-accent-pink: #c2186d;
+  --auth-border: #d3d8ec;
+  --auth-error: #c62845;
+  --settings-gold-text: #9a6400;
+  --settings-field-bg: #e3e7f4;
+  --settings-card-shadow: 0 8px 28px rgba(20, 24, 58, 0.1);
+  --settings-box-shadow: 0 6px 18px rgba(20, 24, 58, 0.08);
+  color-scheme: light;
+}
+
+:root[data-theme='light'] .settings-titlerow h1 {
+  background: linear-gradient(90deg, #b07400, var(--auth-accent-pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+:root[data-theme='light'] .settings-toggle.is-on .settings-toggle-knob {
+  background: #ffffff;
+}
+
+:root[data-theme='light'] .settings-logout {
+  background: rgba(198, 40, 69, 0.06);
+}
+
 /* Phones: each section is its own box, Log Out below the last one */
 @media (max-width: 600px) {
   .settings { padding: 24px 16px 40px; }
@@ -292,7 +331,7 @@
     border: 1px solid var(--auth-border);
     border-radius: 16px;
     background: var(--auth-card-bg);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: var(--settings-box-shadow);
   }
 
   .settings-section-title { padding-top: 16px; }
