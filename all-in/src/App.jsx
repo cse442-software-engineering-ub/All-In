@@ -6,6 +6,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import LandingPage from './pages/LandingPage';
 import ProfilePage from './pages/ProfilePage';
+import SettingsPage from './pages/SettingsPage';
 import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
 import GameSelectionPage from './pages/GameSelectionPage';
@@ -14,10 +15,15 @@ import AppLayout from './layout/AppLayout.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
 import './App.css';
 
+const BACK_TO_SETTINGS = { to: '/settings', label: 'Back to Settings' };
+
 function App() {
   return (
     <AuthProvider>
       <Routes>
+        {/* Outside AppLayout so the site header (title, level, balance)
+            doesn't show on the settings page */}
+        <Route path="/settings" element={<SettingsPage />} />
         {/* Outside AppLayout: the landing page covers the whole screen and
             has its own top bar, so the site header would cover its Login button */}
         <Route path="/" element={<LandingPage />} />
@@ -35,7 +41,10 @@ function App() {
           {/* Home's bottom nav links; pages not built yet */}
           <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
           <Route path="/history" element={<Placeholder title="History" />} />
-          <Route path="/settings" element={<Placeholder title="Settings" />} />
+          {/* Settings page links; pages not built yet */}
+          <Route path="/terms" element={<Placeholder title="Terms & Privacy" back={BACK_TO_SETTINGS} />} />
+          <Route path="/friends" element={<Placeholder title="Friends" back={BACK_TO_SETTINGS} />} />
+          <Route path="/responsible-play" element={<Placeholder title="Responsible Play" back={BACK_TO_SETTINGS} />} />
         </Route>
       </Routes>
     </AuthProvider>
