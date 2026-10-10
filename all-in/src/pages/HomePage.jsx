@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getProfile } from '../api/profile.js'
+import { useBalance } from '../context/BalanceContext.jsx'
 import { useSettings } from '../settings/SettingsContext.js'
 import mockProfiles from '../data/mockProfiles.js'
 import { getLevelInfo } from '../utils/level.js'
@@ -22,6 +23,15 @@ const DEFAULT_AVATAR = 'avatars/default.png'
 export default function HomePage() {
   const { loggedIn, logout } = useAuth()
   const { settings, updateSetting } = useSettings()
+  const { loadBalance } = useBalance()
+
+  // Fresh balance each time Home opens. loadBalance() reuses a request that's
+  // already on its way (e.g. BalanceProvider's own load when coming back from
+  // Settings), so only one getBalance.php request goes out.
+  useEffect(() => {
+    loadBalance()
+    // run once when the page opens
+  }, [])
 
   // null while loading or if profile.php failed; the badge then shows "Level —"
   const [level, setLevel] = useState(null)
