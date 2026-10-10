@@ -13,18 +13,18 @@ $DEFAULT_SETTINGS = [
     "muteAll"=>false,
     "notifications"=>true,
     "dailyBonusReminders"=>true,
-    "theme"=>"dark"
+    "theme"=>"Dark"
 ];
 
 
 // for error detection during development
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 
 
-if ($_SERVER['REQUEST_METHOD'] !='GET'){
+if ($_SERVER['REQUEST_METHOD'] !='POST'){
     echo json_encode([
         "success" => false,
         "settings" =>"",
@@ -93,8 +93,8 @@ try{
         if ($gotSettings == null){
             echo json_encode([
                 "success" => true,
-                "settings" =>"",
-                "errorMsg" => json_encode($DEFAULT_SETTINGS)
+                "settings" =>$DEFAULT_SETTINGS,
+                "errorMsg" => ""
             ]);
             $query_result->close();
             $dbConn->close();
@@ -102,7 +102,7 @@ try{
         } else {
             echo json_encode([
                 "success" => true,
-                "settings" => json_encode($gotSettings),
+                "settings" => $gotSettings,
                 "errorMsg"=>""
             ]);
             $query_result->close();

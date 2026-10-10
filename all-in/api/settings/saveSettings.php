@@ -58,9 +58,10 @@ if ($uidQuery['success'] === false){
 
 $uid = $uidQuery['uid'];
 
-$settingsJSON = json_decode($newSettings, true);
 
-if ($settingsJSON === false){
+$settingsJSON = (array) $newSettings;
+
+if ($settingsJSON === false || $settingsJSON === null){
     echo json_encode([
         "success" => false,
         "errorMsg" => "new settings provided are invalid"
@@ -81,6 +82,23 @@ if (!array_key_exists('soundEffects', $settingsJSON)
     ]);
     exit;
 }
+
+if (
+    !is_bool($settingsJSON['soundEffects'])
+    || (!is_bool($settingsJSON['music']))
+    || (($settingsJSON['masterVolume'] < 0) || ($settingsJSON['masterVolume'] > 100))
+    || (!is_bool($settingsJSON['muteAll']))
+    || (!is_bool($settingsJSON['notifications']))
+    || (!is_bool($settingsJSON['dailyBonusReminders']))
+    || (!(($settingsJSON['theme'] === "Dark") || ($settingsJSON['theme'] === "Light")))
+){
+    echo json_encode([
+        "success" => false,
+        "errorMsg" => "invalid settings changes"
+    ]);
+    exit;
+}
+
 
 try{
 
