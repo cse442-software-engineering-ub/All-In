@@ -13,7 +13,7 @@ function getUID($authToken){
     global $config;
     if(!is_string($authToken)){
         return [
-            "success"=>true,
+            "success"=>false,
             "uid"=>"",
             "errorMsg"=>"invalid input"
         ];
