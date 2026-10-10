@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getProfile } from '../api/profile.js'
 import { useSettings } from '../settings/SettingsContext.js'
@@ -21,11 +21,12 @@ const DEFAULT_AVATAR = 'avatars/default.png'
 // the name and avatar still come from mock data (separate task).
 export default function HomePage() {
   const { loggedIn, logout } = useAuth()
-  const navigate = useNavigate()
   const { settings, updateSetting } = useSettings()
 
   // null while loading or if profile.php failed; the badge then shows "Level —"
   const [level, setLevel] = useState(null)
+  // true once profile.php says the login expired
+  const [sessionExpired, setSessionExpired] = useState(false)
 
   // One profile.php request each time Home opens
   useEffect(() => {
@@ -46,9 +47,11 @@ export default function HomePage() {
       .catch((err) => {
         if (ignore) return
         // Expired or missing login: drop the old token and sign in again.
+        // The guard below sends them to /login; a navigate() here would lose
+        // to its "/" redirect, since the router applies navigation later.
         if (err.message === 'not logged in') {
+          setSessionExpired(true)
           logout()
-          navigate('/login', { replace: true })
           return
         }
         setLevel(null)
@@ -60,8 +63,9 @@ export default function HomePage() {
     // run once when the page opens
   }, [])
 
-  // Logged-out visitors go to the landing page, which links to login.
-  if (!loggedIn) return <Navigate to="/" replace />
+  // Logged-out visitors go to the landing page, which links to login;
+  // an expired login goes straight to the login page.
+  if (!loggedIn) return <Navigate to={sessionExpired ? '/login' : '/'} replace />
 
   const profile = mockProfiles.full
   const user = {
