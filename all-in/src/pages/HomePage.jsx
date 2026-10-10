@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import { getProfile } from '../api/profile.js'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { useSettings } from '../settings/SettingsContext.js'
 import mockProfiles from '../data/mockProfiles.js'
