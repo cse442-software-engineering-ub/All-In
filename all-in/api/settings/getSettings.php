@@ -1,5 +1,10 @@
 <?php
 
+// expected input: POST request with a JSON body, {"authToken": ??}
+// replies:
+//   200 {"success":true,"settings":{...},"errorMsg":""}   defaults if never saved
+//   401 {"success":false,"errorMsg":"missing required fields"}   no authToken
+//   401 {"success":false,"errorMsg":"not logged in"}   bad or expired authToken
 
 $config = require './../config.php';
 require_once './../auth/getUID.php';
@@ -23,36 +28,31 @@ $DEFAULT_SETTINGS = [
 // error_reporting(E_ALL);
 
 
-
-if ($_SERVER['REQUEST_METHOD'] !='POST'){
+function fail($errorMsg, $status){
+    http_response_code($status);
     echo json_encode([
         "success" => false,
-        "settings" =>"",
-        "errorMsg"=> "invalid method"
+        "errorMsg" => $errorMsg
     ]);
     exit;
+}
+
+
+if ($_SERVER['REQUEST_METHOD'] !='POST'){
+    fail("invalid method", 405);
 }
 
 $input = file_get_contents('php://input');
 
-$data = (array) json_decode($input);
+// true: JSON objects become arrays, so {} is an empty array, not "no input"
+$data = json_decode($input, true);
 
-if ($data == null){
-    echo json_encode([
-        "success" => false,
-        "settings" =>"",
-        "errorMsg" => "no input received"
-    ]);
-    exit;
+if (!is_array($data)){
+    fail("no input received", 400);
 }
 
 if (!array_key_exists('authToken', $data) ){
-    echo json_encode([
-        "success" => false,
-        "settings" =>"",
-        "errorMsg" => "missing required fields"
-    ]);
-    exit;
+    fail("missing required fields", 401);
 }
 
 
@@ -61,18 +61,17 @@ $authToken = $data['authToken'];
 $uidQuery = (array) getUID($authToken);
 
 if ($uidQuery['success'] === false){
-    echo json_encode([
-        "success" => false,
-        "settings" =>"",
-        "errorMsg" => $uidQuery['errorMsg']
-    ]);
-    exit;
+    // getUID also fails on a database error, which isn't a login problem
+    if (strpos($uidQuery['errorMsg'], "database error") === 0){
+        fail("database error", 500);
+    }
+    fail("not logged in", 401);
 }
 
 $uid = $uidQuery['uid'];
 
 try{
-    
+
     $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 
     $settings_exist = $dbConn->prepare(
@@ -84,8 +83,8 @@ try{
     $settings_exist->execute();
     $query_result = $settings_exist->get_result();
 
-    
-    
+
+
     foreach ($query_result as $row){
 
         $gotSettings = json_decode($row['settings']);
@@ -111,11 +110,12 @@ try{
         }
     }
 
+    // logged in but no userData row
+    $query_result->close();
+    $dbConn->close();
+    fail("player not found", 404);
+
 
 } catch(mysqli_sql_exception $e){
-    echo json_encode([
-        "success"=>false,
-        "errorMsg"=>"db connection failure: " . $e
-    ]);
-    exit;
+    fail("database error", 500);
 }

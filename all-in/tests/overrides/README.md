@@ -24,3 +24,4 @@ Each task card names the file its test uses.
 | `balance_error.json` | `getBalance.php`: a server error | card 70 |
 | `balance_not_json.txt` | `getBalance.php`: a reply that isn't JSON | card 70 |
 | `balance_huge.json` | `getBalance.php`: the largest balance, 2147483647 | card 70 |
+| `save_settings_not_json.txt` | `api/settings/saveSettings.php`: a reply that isn't JSON | card 119 |

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../settings/SettingsContext';
@@ -9,8 +9,9 @@ import './SettingsPage.css';
 
 // Settings page from the Figma design. The switches, slider and Theme
 // dropdown change the shared settings (SettingsProvider), which start from
-// src/data/mockSettings.js. Each change is saved with a pretend save and a
-// "Settings saved" / "Settings not saved" pop-up (useSettingsSaver).
+// src/data/mockSettings.js. Each change is saved to the account
+// (api/settings/saveSettings.php) with a "Settings saved" / "Settings not
+// saved" pop-up (useSettingsSaver).
 // Element IDs (settings_*) are the ones the acceptance tests look for.
 
 // Target pages aren't built yet, so these open "coming soon" pages.
@@ -75,9 +76,16 @@ function Section({ title, children }) {
 }
 
 function SettingsPage() {
-  const { loggedIn } = useAuth();
+  const { loggedIn, logout } = useAuth();
   const { settings, updateSetting } = useSettings();
-  const { saveSetting, commitSetting, toast, toastVisible } = useSettingsSaver();
+  // An expired login goes to the login page instead of the landing page
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const { saveSetting, commitSetting, toast, toastVisible } = useSettingsSaver({
+    onNotLoggedIn: () => {
+      setSessionExpired(true);
+      logout();
+    },
+  });
 
   // The slider moves the volume live while dragging (React's onChange), but
   // only saves when it's let go: the browser's own "change" event fires on
@@ -91,8 +99,9 @@ function SettingsPage() {
     return () => el.removeEventListener('change', onRelease);
   }, [commitSetting, loggedIn]);
 
-  // Logged-out visitors (including right after Log Out) go to the landing page.
-  if (!loggedIn) return <Navigate to="/" replace />;
+  // Logged-out visitors (including right after Log Out) go to the landing
+  // page; a save answered with "not logged in" goes to the login page.
+  if (!loggedIn) return <Navigate to={sessionExpired ? '/login' : '/'} replace />;
 
   return (
     <div className="settings">
