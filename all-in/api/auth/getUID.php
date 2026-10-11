@@ -51,7 +51,13 @@ function getUID($authToken){
             $expTime = $row['authExpire'];
 
             $currTime = new DateTime('now', new DateTimeZone('America/New_York'));
-            $formatExpTime = new DateTime($expTime, new DateTimeZone('America/New_York'));
+            // an empty or unreadable expiry counts as expired instead of
+            // crashing the reply
+            try {
+                $formatExpTime = new DateTime($expTime ?? 'invalid', new DateTimeZone('America/New_York'));
+            } catch (Exception $e) {
+                $formatExpTime = $currTime;
+            }
 
             $authCheck->close();
             $dbConn->close();

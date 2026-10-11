@@ -8,14 +8,15 @@ const FADE_MS = 300; // must match the fade in SettingsPage.css
 // Used by the Settings page. saveSetting(key, value) changes a setting, saves
 // it to the account (api/settings/saveSettings.php) and shows "Settings
 // saved" or "Settings not saved". A failed save puts the setting back to its
-// last saved value. A "not logged in" answer calls onNotLoggedIn instead of
-// showing a pop-up.
+// last saved value. A 401 (not logged in) answer calls onNotLoggedIn instead
+// of showing a pop-up.
 //
 // Saves go out one at a time, in click order. Each one sends the last
 // settings the account stored plus that one change, so a save that finishes
 // late can't undo a newer one, and a failed change is never sent along with
-// a later one. Each key also counts its saves, so only the newest save for a
-// key decides what the control shows.
+// a later one. Each key also counts its saves: a save that a newer one for
+// the same key has replaced while waiting is skipped (e.g. arrow-key presses
+// on the slider), and only the newest save decides what the control shows.
 export function useSettingsSaver({ onNotLoggedIn } = {}) {
   const { settings, updateSetting } = useSettings();
 
@@ -62,7 +63,8 @@ export function useSettingsSaver({ onNotLoggedIn } = {}) {
     requested.current[key] = value;
     const mine = (counts.current[key] = (counts.current[key] || 0) + 1);
 
-    queue.current = queue.current.then(async () => {
+    const job = async () => {
+      if (counts.current[key] !== mine) return; // a newer save replaced it
       const next = { ...stored.current, [key]: value };
       try {
         await saveSettings(next);
@@ -75,13 +77,15 @@ export function useSettingsSaver({ onNotLoggedIn } = {}) {
           requested.current[key] = stored.current[key];
           updateSetting(key, stored.current[key]);
         }
-        if (err.message === 'not logged in') {
+        if (err.status === 401) {
           if (mounted.current) onNotLoggedInRef.current?.();
         } else {
           showToast(false);
         }
       }
-    });
+    };
+    // Catch so one error can't break the line and stop every later save
+    queue.current = queue.current.then(job).catch(() => {});
   }, [showToast, updateSetting]);
 
   const saveSetting = useCallback((key, value) => {

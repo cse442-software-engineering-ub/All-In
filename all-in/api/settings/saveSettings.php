@@ -7,6 +7,7 @@
 //   401 {"success":false,"errorMsg":"missing required fields"}   no authToken
 //   401 {"success":false,"errorMsg":"not logged in"}   bad or expired authToken
 //   400 {"success":false,"errorMsg":"invalid settings changes"}   a value isn't allowed
+//   404 {"success":false,"errorMsg":"player not found"}   no userData row
 
 $config = require './../config.php';
 require_once './../auth/getUID.php';
@@ -114,6 +115,21 @@ $toSave = json_encode([
 try{
 
     $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
+
+    // UPDATE changes nothing when there's no userData row, so check first
+    // instead of answering success for a save that wasn't stored
+    $playerExists = $dbConn->prepare(
+        "SELECT uid FROM userData WHERE uid = ?"
+    );
+    $playerExists->bind_param("s", $uid);
+    $playerExists->execute();
+    $found = $playerExists->get_result()->num_rows > 0;
+    $playerExists->close();
+
+    if (!$found){
+        $dbConn->close();
+        fail("player not found", 404);
+    }
 
     $saveSettings = $dbConn->prepare(
         "UPDATE userData SET settings = ? WHERE uid = ?"
