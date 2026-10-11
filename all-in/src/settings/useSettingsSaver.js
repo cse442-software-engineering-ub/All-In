@@ -1,28 +1,34 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSettings } from './SettingsContext';
-import { mockSaveSettings } from './mockSaveSettings';
+import { saveSettings } from '../api/settings';
 
 const SHOW_MS = 2000; // how long the pop-up stays before fading
 const FADE_MS = 300; // must match the fade in SettingsPage.css
 
 // Used by the Settings page. saveSetting(key, value) changes a setting, saves
-// it (pretend save for now) and shows "Settings saved" or "Settings not
-// saved". A failed save puts the setting back to its last saved value.
+// it to the account (api/settings/saveSettings.php) and shows "Settings
+// saved" or "Settings not saved". A failed save puts the setting back to its
+// last saved value. A "not logged in" answer calls onNotLoggedIn instead of
+// showing a pop-up.
 //
-// Each key counts its saves, so with fast clicks only the newest save for a
-// key decides what happens; an older one finishing late can't undo it.
-export function useSettingsSaver() {
+// Saves go out one at a time, in click order. Each one sends the last
+// settings the account stored plus that one change, so a save that finishes
+// late can't undo a newer one, and a failed change is never sent along with
+// a later one. Each key also counts its saves, so only the newest save for a
+// key decides what the control shows.
+export function useSettingsSaver({ onNotLoggedIn } = {}) {
   const { settings, updateSetting } = useSettings();
-  const settingsRef = useRef(settings);
-  useLayoutEffect(() => {
-    settingsRef.current = settings;
-  }, [settings]);
 
-  const saved = useRef({ ...settings }); // last value of each key that saved
-  const requested = useRef({ ...settings }); // last value sent to the save
+  const stored = useRef({ ...settings }); // what the account last stored
+  const requested = useRef({ ...settings }); // last value sent for each key
   const counts = useRef({});
+  const queue = useRef(Promise.resolve());
   const timers = useRef([]);
   const mounted = useRef(true);
+  const onNotLoggedInRef = useRef(onNotLoggedIn);
+  useLayoutEffect(() => {
+    onNotLoggedInRef.current = onNotLoggedIn;
+  }, [onNotLoggedIn]);
   const [toast, setToast] = useState(null); // { id, ok }
   const [visible, setVisible] = useState(false);
 
@@ -40,6 +46,7 @@ export function useSettingsSaver() {
   }, []);
 
   const showToast = useCallback((ok) => {
+    if (!mounted.current) return;
     clearTimers();
     setToast({ id: Date.now(), ok });
     setVisible(true);
@@ -54,21 +61,27 @@ export function useSettingsSaver() {
     if (requested.current[key] === value) return;
     requested.current[key] = value;
     const mine = (counts.current[key] = (counts.current[key] || 0) + 1);
-    mockSaveSettings({ ...settingsRef.current, [key]: value }).then(
-      () => {
-        if (!mounted.current) return;
-        if (counts.current[key] === mine) saved.current[key] = value;
+
+    queue.current = queue.current.then(async () => {
+      const next = { ...stored.current, [key]: value };
+      try {
+        await saveSettings(next);
+        stored.current = next;
         showToast(true);
-      },
-      () => {
-        if (!mounted.current) return;
+      } catch (err) {
+        // The settings are shared by the whole app, so put the control back
+        // even if the player has already left the page.
         if (counts.current[key] === mine) {
-          requested.current[key] = saved.current[key];
-          updateSetting(key, saved.current[key]);
+          requested.current[key] = stored.current[key];
+          updateSetting(key, stored.current[key]);
         }
-        showToast(false);
-      },
-    );
+        if (err.message === 'not logged in') {
+          if (mounted.current) onNotLoggedInRef.current?.();
+        } else {
+          showToast(false);
+        }
+      }
+    });
   }, [showToast, updateSetting]);
 
   const saveSetting = useCallback((key, value) => {
