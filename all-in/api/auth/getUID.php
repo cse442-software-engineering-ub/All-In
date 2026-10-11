@@ -51,11 +51,15 @@ function getUID($authToken){
             $expTime = $row['authExpire'];
 
             $currTime = new DateTime('now', new DateTimeZone('America/New_York'));
-            // an empty or unreadable expiry counts as expired instead of
-            // crashing the reply
-            try {
-                $formatExpTime = new DateTime($expTime ?? 'invalid', new DateTimeZone('America/New_York'));
-            } catch (Exception $e) {
+            // only the exact format login.php writes counts; anything else
+            // (NULL, '', 'now', 'notadate', 2026-02-31) is treated as expired
+            // instead of crashing or being read as a valid date
+            $formatExpTime = is_string($expTime)
+                ? DateTime::createFromFormat('!Y-m-d H:i:s', $expTime, new DateTimeZone('America/New_York'))
+                : false;
+            $parseErrors = DateTime::getLastErrors();
+            if ($formatExpTime === false
+                || ($parseErrors !== false && ($parseErrors['warning_count'] > 0 || $parseErrors['error_count'] > 0))){
                 $formatExpTime = $currTime;
             }
 
