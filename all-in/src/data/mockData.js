@@ -18,7 +18,7 @@ export const games = [
   { id: 'poker', name: 'Poker', icon: '♠️', theme: 'poker', featured: true },
   { id: 'blackjack', name: 'Blackjack', icon: '🃏', theme: 'blackjack', featured: true },
   { id: 'roulette', name: 'Roulette', icon: '🎡', theme: 'roulette', featured: true },
-  { id: 'coin-flip', name: 'Coin Flip', icon: '🪙', theme: 'coin', featured: false },
+  { id: 'coin-flip', name: 'Coin Flip', icon: '🪙', theme: 'coin', featured: false, path: '/games/coin-flip' },
 ]
 
 export function gamePath(game) {

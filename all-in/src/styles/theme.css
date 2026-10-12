@@ -61,6 +61,7 @@ body {
   color: var(--app-gold);
   flex-shrink: 0;
 }
+.app-balance-amount { white-space: nowrap; }
 .app-chip-icon {
   width: 30px;
   height: 30px;

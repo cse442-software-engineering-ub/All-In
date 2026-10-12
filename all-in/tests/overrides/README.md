@@ -12,6 +12,16 @@ Each task card names the file its test uses.
 | `profile_blank.json` | `profile.php`: a new player (title and avatar are `""`) | card 123 |
 | `profile_null.json` | `profile.php`: title and avatar are `null` | card 123 |
 | `profile_long_name.json` | `profile.php`: a 100-character username | card 123 |
-| `profile_error.json` | `profile.php`: a server error | card 123 |
-| `profile_logged_out.json` | `profile.php`: an expired or missing login | card 123 |
-| `profile_not_json.txt` | `profile.php`: a reply that isn't JSON | card 123 |
+| `profile_error.json` | `profile.php`: a server error | cards 123, 92 |
+| `profile_logged_out.json` | `profile.php`: an expired or missing login | cards 123, 92 |
+| `profile_not_json.txt` | `profile.php`: a reply that isn't JSON | cards 123, 92 |
+| `home_null_gains.json` | `profile.php`: `lifetimeGains` is `null` (Home shows Level 1) | card 92 |
+| `coinflip_win.json` | `api/gameLogic/coinFlipGame.php`: a 1000-coin win | card 83 |
+| `coinflip_loss.json` | `coinFlipGame.php`: a 1000-coin loss | card 83 |
+| `coinflip_insufficient.json` | `coinFlipGame.php`: the bet is more than the balance | card 83 |
+| `coinflip_not_json.txt` | `coinFlipGame.php`: a reply that isn't JSON | card 83 |
+| `balance_zero.json` | `api/getBalance.php`: a balance of 0 | card 70 |
+| `balance_error.json` | `getBalance.php`: a server error | card 70 |
+| `balance_not_json.txt` | `getBalance.php`: a reply that isn't JSON | card 70 |
+| `balance_huge.json` | `getBalance.php`: the largest balance, 2147483647 | card 70 |
+| `save_settings_not_json.txt` | `api/settings/saveSettings.php`: a reply that isn't JSON | card 119 |

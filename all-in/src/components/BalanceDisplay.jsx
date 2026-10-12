@@ -10,16 +10,18 @@ export default function BalanceDisplay() {
 
   if (!loggedIn) return null
 
-  const label = error || balance === null ? '—' : balance.toLocaleString()
+  const unknown = error || balance === null
+  // en-US so it always has commas (2,500), whatever the browser's language
+  const label = unknown ? '—' : balance.toLocaleString('en-US')
 
   return (
     <div
       className="app-balance"
       aria-live="polite"
-      aria-label={balance === null ? 'Loading balance' : `Balance: ${balance} coins`}
+      aria-label={unknown ? 'Balance unavailable' : `Balance: ${label} coins`}
     >
       <span className="app-chip-icon" aria-hidden="true" />
-      <span>{label}</span>
+      <span id="app_balance" className="app-balance-amount">{label}</span>
     </div>
   )
 }

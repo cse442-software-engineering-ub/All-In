@@ -33,7 +33,8 @@ $userDataCmd = "CREATE TABLE IF NOT EXISTS userData (
     username VARCHAR(100),
     collectables JSON,
     title VARCHAR(250),
-    avatar VARCHAR(250)
+    avatar VARCHAR(250),
+    settings JSON
 )";
 
 if ($dbConn->query($userDataCmd) === true){

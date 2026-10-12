@@ -12,7 +12,9 @@ import GamePage from './pages/GamePage';
 import GameSelectionPage from './pages/GameSelectionPage';
 import Placeholder from './pages/Placeholder';
 import AppLayout from './layout/AppLayout.jsx';
+import { BalanceProvider } from './context/BalanceContext.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
+import CoinFlip from './pages/CoinFlip.jsx';
 import './App.css';
 
 const BACK_TO_SETTINGS = { to: '/settings', label: 'Back to Settings' };
@@ -27,6 +29,10 @@ function App() {
         {/* Outside AppLayout: the landing page covers the whole screen and
             has its own top bar, so the site header would cover its Login button */}
         <Route path="/" element={<LandingPage />} />
+        {/* Outside AppLayout so the black site header doesn't show; the page
+            has its own header row with the balance chip, so it still needs
+            BalanceProvider (AppLayout normally provides it) */}
+        <Route path="/games/coin-flip" element={<BalanceProvider><CoinFlip /></BalanceProvider>} />
         <Route element={<AppLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/create-account" element={<CreateAccountPage />} />
