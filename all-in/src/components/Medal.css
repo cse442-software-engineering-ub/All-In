@@ -1,0 +1,56 @@
+/* Hexagon medal used for collector items (Medal.jsx) */
+.medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.medal-badge {
+  display: block;
+  width: 78px;
+  height: 86px;
+  overflow: visible;
+  transition: transform 0.15s;
+}
+
+.medal:hover .medal-badge {
+  transform: translateY(-3px) scale(1.05);
+}
+
+.medal-face {
+  fill: var(--medal-color);
+}
+
+.medal-rim {
+  fill: none;
+  stroke-width: 9;
+  stroke-linejoin: round;
+}
+
+.medal:not(.medal--locked) .medal-badge {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)) drop-shadow(0 0 10px var(--medal-color));
+}
+
+.medal-glyph {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.35));
+}
+
+.medal-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+}
+
+/* Locked: faint outline, dim triangles, dim lock */
+.medal--locked .medal-face { fill: rgba(255, 255, 255, 0.06); }
+.medal--locked .medal-tri { opacity: 0.4; }
+.medal--locked .medal-rim { stroke: rgba(255, 255, 255, 0.22); stroke-width: 6; }
+.medal--locked .medal-glyph { filter: none; opacity: 0.3; }
+.medal--locked .medal-name { color: var(--color-text-muted); opacity: 0.6; }
+
+@media (prefers-reduced-motion: reduce) {
+  .medal-shine { display: none; }
+  .medal-badge { transition: none; }
+}

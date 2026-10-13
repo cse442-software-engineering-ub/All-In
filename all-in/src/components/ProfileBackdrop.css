@@ -1,0 +1,48 @@
+/* Fixed layer behind the Profile page content (ProfileBackdrop.jsx). The
+   casino-floor picture comes in as --floor-bg, darkened so it stays in the
+   background, like the lobby's night lake on the Game Selection page. */
+.profile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(5, 3, 26, 0.78) 0%, rgba(5, 3, 26, 0.55) 45%, rgba(5, 3, 26, 0.7) 100%),
+    var(--floor-bg) center bottom / cover no-repeat;
+}
+
+.profile-backdrop-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.9;
+}
+
+/* Both turn around their own center (0,0 in their drawing) */
+.profile-backdrop-wheel,
+.profile-backdrop-float {
+  transform-origin: 0 0;
+}
+
+.profile-backdrop-wheel {
+  animation: profile-backdrop-spin 40s linear infinite;
+}
+
+.profile-backdrop-float {
+  animation: profile-backdrop-float 5s ease-in-out infinite;
+}
+
+@keyframes profile-backdrop-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes profile-backdrop-float {
+  50% { transform: translateY(-8px) rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-backdrop-wheel,
+  .profile-backdrop-float { animation: none; }
+}
