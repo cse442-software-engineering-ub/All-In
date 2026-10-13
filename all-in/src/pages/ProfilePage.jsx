@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { getProfile } from '../api/profile';
 import { useAuth } from '../context/AuthContext';
 import { getLevelInfo } from '../utils/level';
+import Medal from '../components/Medal';
 import './ProfilePage.css';
 
 const DEFAULT_AVATAR = 'avatars/default.png';
@@ -10,14 +11,15 @@ const DEFAULT_AVATAR = 'avatars/default.png';
 const DEFAULT_TITLE = 'Rookie';
 const LOAD_ERROR = "Couldn't load your profile. Try again later.";
 
-// Collectible IDs 1-6. Emoji match the Figma, which draws them as text.
+// Collectible IDs 1-6, each drawn as a hexagon medal (glyph names are in
+// components/Medal.jsx) in its own color.
 const COLLECTIBLES = [
-  { id: 1, icon: '🏅', name: 'Sports Medal' },
-  { id: 2, icon: '🥇', name: 'Gold Medal' },
-  { id: 3, icon: '💍', name: 'Ring' },
-  { id: 4, icon: '🎖️', name: 'Military Medal' },
-  { id: 5, icon: '👑', name: 'Crown' },
-  { id: 6, icon: '💎', name: 'Gem' },
+  { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal' },
+  { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal' },
+  { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring' },
+  { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal' },
+  { id: 5, glyph: 'crown', color: '#8a3fd6', name: 'Crown' },
+  { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem' },
 ];
 
 // Target pages aren't built yet, so these links 404 for now.
@@ -159,14 +161,10 @@ function ProfileDetails({ profile, twoFactorOn, onToggleTwoFactor }) {
           </div>
           <section className="profile-card profile-scrollbox">
             <div className="profile-scrollarea">
-              <div id="profile_collectibles" className="profile-collect">
-                {COLLECTIBLES.map((c) =>
-                  owned.includes(c.id) ? (
-                    <div key={c.id} className="profile-item" title={c.name}>{c.icon}</div>
-                  ) : (
-                    <div key={c.id} className="profile-item locked" title="Locked">🔒</div>
-                  )
-                )}
+              <div id="profile_collectibles" className="profile-medals">
+                {COLLECTIBLES.map((c) => (
+                  <Medal key={c.id} name={c.name} glyph={c.glyph} color={c.color} owned={owned.includes(c.id)} />
+                ))}
               </div>
             </div>
           </section>

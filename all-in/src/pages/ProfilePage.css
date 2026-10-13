@@ -432,26 +432,12 @@
 }
 
 /* ---------- Collector items ---------- */
-.profile-collect {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.profile-item {
+/* As many medals per row as fit (components/Medal.jsx draws each one) */
+.profile-medals {
   display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border: 2px solid var(--color-accent);
-  border-radius: 50%;
-  background: #11151c;
-  font-size: 24px;
-}
-
-.profile-item.locked {
-  border-color: var(--color-border);
-  opacity: 0.6;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 14px 8px;
+  padding: 4px 2px;
 }
 
 /* ---------- Account settings ---------- */
