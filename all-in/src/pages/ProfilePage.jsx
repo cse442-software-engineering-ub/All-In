@@ -4,6 +4,7 @@ import { getProfile } from '../api/profile';
 import { useAuth } from '../context/AuthContext';
 import { getLevelInfo } from '../utils/level';
 import Medal from '../components/Medal';
+import ProfileBackdrop from '../components/ProfileBackdrop';
 import './ProfilePage.css';
 
 const DEFAULT_AVATAR = 'avatars/default.png';
@@ -74,6 +75,7 @@ function ProfilePage() {
 
   return (
     <div id="profile_page" className="profile">
+      <ProfileBackdrop />
       <div className="profile-page">
         <div className="profile-titlerow">
           <Link to="/home" className="profile-back" aria-label="Back to Home">←</Link>
