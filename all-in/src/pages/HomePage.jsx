@@ -13,6 +13,7 @@ import GameGrid from '../components/GameGrid.jsx'
 import Avatar from '../components/Avatar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
 import { mockHome } from '../data/mockData.js'
+import neonStrip from '../assets/lobby/neon-strip.svg'
 import './HomePage.css'
 
 const DEFAULT_AVATAR = 'avatars/default.png'
@@ -85,36 +86,47 @@ export default function HomePage() {
   const muted = settings.muteAll
 
   return (
-    <div className="home">
-      <div className="welcome">
-        <Link to="/profile" className="welcome-avatar" aria-label="Go to your profile">
-          <Avatar user={user} size={56} />
-        </Link>
-        <div className="welcome-info">
-          <h1 className="welcome-text">Welcome back, {user.username} 👋</h1>
-          <span id="home_level_badge" className="level-badge">Level {level ?? '—'}</span>
+    // home-bg paints the neon casino strip edge to edge (imported, so a
+    // missing file is a build error); .home keeps the content at a readable width
+    <div id="home_page" className="home-bg" style={{ '--home-bg': `url(${neonStrip})` }}>
+      <div className="home">
+        {/* The welcome sits over the casino table scene */}
+        <HeroBanner>
+          <div className="welcome">
+            <Link to="/profile" className="welcome-avatar" aria-label="Go to your profile">
+              <Avatar user={user} size={56} />
+            </Link>
+            <div className="welcome-info">
+              <h1 id="home_heading" className="welcome-text">
+                Welcome back, {user.username}{' '}
+                <span className="welcome-wave" aria-hidden="true">👋</span>
+              </h1>
+              {/* The star is drawn by CSS so the text stays exactly "Level N" */}
+              <span id="home_level_badge" className="level-badge">Level {level ?? '—'}</span>
+            </div>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={() => updateSetting('muteAll', !muted)}
+              aria-pressed={!muted}
+              aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
+            >
+              {muted ? '🔇' : '🔊'}
+            </button>
+          </div>
+        </HeroBanner>
+
+        <div className="home-stack">
+          <RecentlyPlayed recent={mockHome.recentlyPlayed} />
+          <DailyBonus />
+          <GameGrid />
+          {/* Play Now opens the Game Selection page so players pick a game */}
+          <Link id="home_play_button" to="/games" className="btn btn-gold btn-large">
+            <span aria-hidden="true">🎰</span> Play Now
+          </Link>
         </div>
-        <button
-          type="button"
-          className="icon-button"
-          onClick={() => updateSetting('muteAll', !muted)}
-          aria-pressed={!muted}
-          aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-        >
-          {muted ? '🔇' : '🔊'}
-        </button>
+        <BottomNav />
       </div>
-      <HeroBanner />
-      <div className="home-stack">
-        <RecentlyPlayed recent={mockHome.recentlyPlayed} />
-        <DailyBonus />
-        <GameGrid />
-        {/* Play Now opens the Game Selection page so players pick a game */}
-        <Link to="/games" className="btn btn-gold btn-large">
-          <span aria-hidden="true">🎰</span> Play Now
-        </Link>
-      </div>
-      <BottomNav />
     </div>
   )
 }
