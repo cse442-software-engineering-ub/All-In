@@ -1,15 +1,15 @@
-/* Home page (and the game/placeholder stubs). Everything is scoped under
-   .home so it can't change other pages. Colors come from the site theme
-   (index.css / styles/theme.css) where one exists. */
+/* Home page (and the game/placeholder stubs, which reuse .home, .page and
+   the .btn classes). Everything is scoped under .home or .home-bg so it
+   can't change other pages. Colors come from the shared casino tokens in
+   App.css (--color-*), the same ones the Log In, Landing and Game Selection
+   pages use, so the whole site matches. */
 .home {
-  --bg: var(--app-bg, #0f1116);
-  --surface: var(--app-card, #181c24);
-  --green: #2f5a48;
-  --green-light: #3d7159;
-  --gold: var(--app-gold, #eabf5c);
-  --gold-hover: var(--app-gold-hover, #f3cd73);
-  --text: var(--app-text, #f5f5f2);
-  --text-muted: var(--app-muted, #9aa0ab);
+  --gold: var(--color-accent);
+  --pink: var(--color-accent-pink);
+  --text: var(--color-text);
+  --text-muted: var(--color-text-muted);
+  --surface: var(--color-card);
+  --line: var(--color-border);
 
   --radius-lg: 20px;
   --radius-pill: 999px;
@@ -18,13 +18,13 @@
 
   max-width: var(--max-width);
   margin: 0 auto;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
   /* index.css sets a fixed line height that's too short for the big emoji */
   line-height: 1.3;
   color: var(--text);
   text-align: left;
   -webkit-font-smoothing: antialiased;
-  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 16px);
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px) + 24px);
 }
 
 .home *, .home *::before, .home *::after { box-sizing: border-box; }
@@ -32,35 +32,116 @@
 .home :where(a) { color: inherit; text-decoration: none; }
 .home h1, .home h2, .home p { margin: 0; color: inherit; letter-spacing: normal; font-family: inherit; }
 
-.home :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.home :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
-/* ---------- Home ---------- */
+/* ---------- Background: a neon casino strip at night, edge to edge ----------
+   src/assets/lobby/neon-strip.svg, set as --home-bg in the JSX. The navy
+   overlay at the top keeps the welcome and cards easy to read; the colorful
+   skyline and its street reflections show through lower down. */
+.home-bg {
+  position: relative;
+  isolation: isolate;
+  /* fill the screen under the site header */
+  min-height: calc(100vh - 63px);
+  background:
+    linear-gradient(180deg, rgba(10, 14, 42, 0.78) 0%, rgba(10, 14, 42, 0.45) 40%, rgba(10, 14, 42, 0.2) 100%),
+    var(--home-bg) center bottom / cover no-repeat,
+    var(--color-background);
+  background-attachment: scroll, fixed, scroll;
+  overflow: hidden;
+}
+.home-bg > .home { position: relative; }
+/* Phones scroll the skyline with the page (fixed backgrounds zoom in
+   badly on mobile browsers) */
+@media (max-width: 699px) {
+  .home-bg { background-attachment: scroll; }
+}
+
+/* ---------- Hero: casino table scene with the welcome over it ---------- */
+.hero-banner {
+  position: relative;
+  overflow: hidden;
+  margin: 16px 12px 0;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 30px rgba(240, 180, 41, 0.25), 0 18px 40px rgba(0, 0, 0, 0.45);
+  /* Phones: scene across the top, welcome underneath */
+  background:
+    linear-gradient(180deg, transparent 150px, rgba(10, 14, 42, 0.92) 210px),
+    var(--scene-bg) right top / auto 220px no-repeat,
+    var(--color-background);
+}
+
+/* Marquee bulbs just inside the gold frame, blinking gold and white */
+.hero-lights {
+  position: absolute;
+  inset: 6px;
+  z-index: 1;
+  pointer-events: none;
+  border: 5px dotted #ffd166;
+  border-radius: 15px;
+  filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.9));
+  animation: hero-lights-blink 1.2s steps(1) infinite;
+}
+@keyframes hero-lights-blink {
+  0%   { border-color: #ffd166; }
+  50%  { border-color: #fff6d6; }
+}
+
 .welcome {
+  /* not positioned, so the sound button anchors to the banner's corner */
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 24px 20px 20px;
-  background: #1c1b1a;
+  padding: 196px 22px 22px;
 }
 .welcome-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.welcome-text { font-size: 1.65rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+
+/* Gold-to-pink heading, the same treatment as the Log In heading */
+.welcome-text {
+  font-size: 1.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  background: linear-gradient(90deg, var(--gold), var(--pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+/* Keep the emoji in its own colors instead of the gradient */
+.welcome-wave { -webkit-text-fill-color: initial; display: inline-block; }
+
 .level-badge {
-  background: var(--green);
-  padding: 6px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 16px;
   border-radius: var(--radius-pill);
+  border: 1.5px solid var(--gold);
+  background: rgba(240, 180, 41, 0.14);
+  color: #ffd166;
   font-weight: 700;
   font-size: 0.9rem;
 }
+/* Star drawn here, not in the markup, so the badge text stays "Level N" */
+.level-badge::before { content: '★'; }
+
 .icon-button {
-  flex-shrink: 0;
-  width: 44px; height: 44px;
-  border-radius: 10px;
-  border: 1px solid #2c3140;
-  background: #151923;
-  font-size: 1.1rem;
+  /* Top-right corner of the banner, over the scene */
+  position: absolute;
+  z-index: 2;
+  top: 18px;
+  right: 18px;
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line);
+  background: rgba(10, 14, 42, 0.75);
+  font-size: 1.15rem;
   cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.welcome-avatar { flex-shrink: 0; border-radius: 50%; }
+.icon-button:hover { border-color: var(--gold); box-shadow: 0 0 14px rgba(240, 180, 41, 0.35); }
+.welcome-avatar { flex-shrink: 0; align-self: flex-start; border-radius: 50%; }
 
 /* ---------- Avatar ---------- */
 .avatar {
@@ -69,59 +150,75 @@
   border-radius: 50%;
   object-fit: cover;
   border: 3px solid var(--gold);
+  box-shadow: 0 0 0 3px rgba(10, 14, 42, 0.8), 0 0 18px rgba(240, 180, 41, 0.5);
+  background: var(--color-background-light);
 }
-.avatar--initials { background: var(--green-light); color: var(--text); font-weight: 800; }
+.avatar--initials { color: var(--text); font-weight: 800; }
 
-.hero-banner {
-  position: relative;
-  height: 185px;
-  overflow: hidden;
-  background: linear-gradient(135deg, #3a1f5c 0%, #6b2a6e 35%, #2c3f8f 70%, #1c2a5e 100%);
-}
-.hero-glow { position: absolute; border-radius: 50%; filter: blur(30px); opacity: 0.7; }
-.hero-glow--pink { width: 180px; height: 120px; background: #ff5aa5; left: 10%; top: 20%; }
-.hero-glow--blue { width: 200px; height: 140px; background: #4fa3ff; right: 5%; top: 5%; }
-.hero-arches {
-  position: absolute; inset: auto 0 0 0;
-  display: flex; justify-content: space-around; align-items: flex-end;
-  padding: 0 12px;
-}
-.hero-arches span {
-  width: 18%; height: 110px;
-  border-radius: 60px 60px 0 0;
-  background: rgba(255, 200, 120, 0.22);
-  border: 2px solid rgba(255, 210, 140, 0.45);
-  border-bottom: none;
-}
-
-.home-stack { display: flex; flex-direction: column; gap: 20px; padding: 20px 0 0; }
+.home-stack { display: flex; flex-direction: column; gap: 18px; padding: 20px 12px 0; }
 
 /* ---------- Cards ---------- */
 .card {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 20px 24px;
+  gap: 14px;
+  padding: 20px 22px;
   border-radius: var(--radius-lg);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
 }
-.card-title { font-size: 1.2rem; font-weight: 700; }
+/* .home prefix so this beats the `.home h2 { font-family: inherit }` reset */
+.home .card-title {
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  font-size: 1.05rem;
+  letter-spacing: 0.5px;
+  color: #ffd166;
+}
 
-.recent { background: var(--surface); }
-.recent-game { display: flex; align-items: center; gap: 14px; }
+.recent-game { display: flex; align-items: center; gap: 14px; border-radius: 14px; }
+.recent-art,
 .recent-icon {
-  width: 52px; height: 52px;
-  display: grid; place-items: center;
+  width: 56px; height: 56px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: #d9e05a;
-  font-size: 1.5rem;
+  border: 3px solid var(--gold);
+  box-shadow: 0 0 14px rgba(240, 180, 41, 0.4);
 }
+.recent-art { object-fit: cover; object-position: 62% 35%; }
+.recent-icon { display: grid; place-items: center; background: var(--color-background-light); font-size: 1.5rem; }
 .recent-text { display: flex; flex-direction: column; }
 .recent-name { font-weight: 700; font-size: 1.1rem; }
 .recent-time { color: var(--text-muted); font-size: 0.9rem; }
 
-.bonus { background: var(--green); padding: 24px 28px; }
-.bonus-sub { color: #cfe3d8; font-size: 0.9rem; margin-top: 2px; }
+/* Daily bonus: green felt with a gold edge */
+.bonus {
+  justify-content: flex-start;
+  background: radial-gradient(circle at 20% 30%, #1d8a57, #0b4a2f 75%);
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 24px rgba(240, 180, 41, 0.2), 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+.bonus-text { flex: 1; min-width: 0; }
+.home .bonus .card-title { color: #fff6d6; }
+.bonus-sub { color: #d3f0e0; font-size: 0.95rem; margin-top: 2px; }
+.bonus-coins { position: relative; flex-shrink: 0; width: 52px; height: 52px; }
+.bonus-coins img {
+  position: absolute;
+  width: 34px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+}
+.bonus-coins img:nth-child(1) { left: 0; bottom: 0; }
+.bonus-coins img:nth-child(2) { left: 16px; bottom: 4px; }
+.bonus-coins img:nth-child(3) { left: 8px; bottom: 18px; animation: bonus-coin-bob 2.4s ease-in-out infinite; }
+@keyframes bonus-coin-bob {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -5px; }
+}
+.bonus.is-claimed { filter: saturate(0.6); }
+.bonus.is-claimed .bonus-coins img:nth-child(3) { animation: none; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -130,45 +227,89 @@
   font-family: inherit;
   font-weight: 700;
   cursor: pointer;
-  transition: background 0.15s ease, transform 0.1s ease;
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
 .btn:active:not(:disabled) { transform: scale(0.98); }
-.btn-gold { background: var(--gold); color: #16130c; }
-.btn-gold:hover:not(:disabled) { background: var(--gold-hover); }
-.btn-gold:disabled { background: #6e6450; color: #2a261d; cursor: default; }
-.btn-small { padding: 12px 22px; border-radius: 12px; font-size: 1.05rem; }
+/* Gold pill, the same button as the Log In page */
+.btn-gold {
+  background: linear-gradient(90deg, var(--gold), #ffd166);
+  color: #1a1200;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+}
+.btn-gold:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5); }
+.btn-gold:disabled { background: #5c5340; color: #9c9684; box-shadow: none; cursor: default; }
+.btn-small { padding: 11px 24px; font-size: 1.05rem; }
 .btn-large {
-  width: calc(100% - 80px);
-  margin: 12px auto 0;
-  padding: 24px;
-  border-radius: 18px;
-  font-size: 1.35rem;
+  width: calc(100% - 40px);
+  margin: 6px auto 0;
+  padding: 20px;
+  font-size: 1.4rem;
 }
 
-/* ---------- Game grid ---------- */
-.game-grid {
+/* ---------- Featured games ---------- */
+.home .section-title {
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  font-size: 1.1rem;
+  margin: 4px 4px 12px;
+}
+.home .game-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 28px;
-  padding: 16px 40px 0;
+  gap: 14px;
+  padding: 0;
 }
 .game-tile {
   position: relative;
-  aspect-ratio: 16 / 10;
-  border-radius: var(--radius-lg);
+  aspect-ratio: 3 / 4;
+  border-radius: 16px;
   overflow: hidden;
+  border: 2px solid var(--line);
+  background: var(--color-background-light);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  transition: transform 0.12s ease;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.game-tile:hover { transform: scale(1.03); }
+.game-tile:hover {
+  transform: translateY(-4px);
+  border-color: var(--gold);
+  box-shadow: 0 0 22px rgba(255, 45, 149, 0.35), 0 14px 28px rgba(0, 0, 0, 0.45);
+}
+.game-tile-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+.game-tile:hover .game-tile-art { transform: scale(1.06); }
+/* Dark fade so the name stays readable over the art */
+.game-tile::after {
+  content: '';
+  position: absolute;
+  inset: 55% 0 0;
+  background: linear-gradient(transparent, rgba(5, 6, 20, 0.9));
+}
+.home .game-tile .game-name {
+  position: absolute;
+  z-index: 1;
+  left: 0; right: 0; bottom: 12px;
+  text-align: center;
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  font-size: 1rem;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
 .game-icon { font-size: 2.6rem; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4)); }
 .game-icon--big { font-size: 4rem; }
 .game-name { font-weight: 700; font-size: 0.95rem; text-shadow: 0 2px 6px rgba(0,0,0,0.6); }
 
+/* Colored backgrounds, still used by the "coming soon" game page */
 .game-tile--slots     { background: radial-gradient(circle at 30% 30%, #c43dd1, #3b1250 70%); }
 .game-tile--poker     { background: radial-gradient(circle at 50% 40%, #2f8a4f, #13402a 75%); }
 .game-tile--blackjack { background: radial-gradient(circle at 60% 40%, #3d5a4c, #182620 75%); }
@@ -186,19 +327,33 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: #12151b;
-  border-top: 1px solid #262b36;
+  background: rgba(8, 11, 34, 0.92);
+  backdrop-filter: blur(10px);
+  border-top: 2px solid rgba(240, 180, 41, 0.55);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
   z-index: 10;
 }
 .nav-item {
+  position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   color: var(--text-muted);
+  transition: color 0.15s ease;
 }
+.nav-item:hover { color: var(--text); }
 .nav-item.is-active { color: var(--gold); }
+.nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 30%; right: 30%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--gold);
+  box-shadow: 0 0 10px var(--gold);
+}
 .nav-icon { font-size: 1.35rem; }
 .nav-label { font-size: 0.85rem; font-weight: 600; }
 
-/* ---------- Generic pages ---------- */
+/* ---------- Generic pages (game and placeholder stubs) ---------- */
 .page { padding: 28px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .page-title { font-size: 1.6rem; font-weight: 700; }
 .page-text { color: var(--text-muted); }
@@ -211,72 +366,87 @@
 
 /* ---------- Small screens ---------- */
 @media (max-width: 380px) {
-  .game-grid { padding: 16px 20px 0; gap: 16px; }
-  .btn-large { width: calc(100% - 40px); }
+  .welcome { padding-left: 16px; padding-right: 16px; gap: 10px; }
   .welcome-text { font-size: 1.4rem; }
+  .card { padding: 18px 16px; }
+  /* Title above the game so "Coin Flip" isn't squeezed into a thin column */
+  .recent { flex-direction: column; align-items: flex-start; }
+  .btn-large { width: 100%; }
+  .nav-label { font-size: 0.72rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home * { transition: none !important; }
+  .home *, .home-bg * { transition: none !important; animation: none !important; }
+  .game-tile:hover, .game-tile:hover .game-tile-art { transform: none; }
+}
+
+/* ---------- Tablet and up: welcome over the left of the scene ---------- */
+@media (min-width: 700px) {
+  .home { --max-width: 760px; }
+  .hero-banner {
+    margin: 24px 16px 0;
+    min-height: 280px;
+    display: flex;
+    align-items: center;
+    background:
+      linear-gradient(90deg, rgba(10, 14, 42, 0.96) 0%, rgba(10, 14, 42, 0.85) 38%, transparent 70%),
+      var(--scene-bg) right center / cover no-repeat,
+      var(--color-background);
+  }
+  .welcome { width: 100%; padding: 32px 36px; }
+  .welcome-info { max-width: 52%; flex: 0 1 auto; margin-right: auto; }
+  .home-stack { padding: 24px 16px 0; }
+  .home .game-grid { grid-template-columns: repeat(4, 1fr); }
 }
 
 /* ---------- Desktop: wider and bigger ---------- */
 @media (min-width: 900px) {
   .home {
-    --max-width: 1120px;
+    --max-width: 1180px;
     --nav-height: 80px;
-    padding-left: 32px;
-    padding-right: 32px;
+    padding-left: 24px;
+    padding-right: 24px;
   }
   .home.page { padding: 48px 32px; }
   .game-hero { aspect-ratio: auto; height: 320px; }
 
-  .welcome {
-    gap: 24px;
-    margin-top: 28px;
-    padding: 32px 36px;
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  }
+  .hero-banner { margin: 28px 0 0; min-height: 340px; }
+  .welcome { gap: 26px; padding: 40px 56px; }
+  .icon-button { top: 22px; right: 22px; }
   /* Avatar size is set inline for phones; go bigger here */
-  .welcome .avatar { width: 88px !important; height: 88px !important; font-size: 2rem !important; }
-  .welcome-text { font-size: 2.5rem; }
-  .level-badge { padding: 8px 20px; font-size: 1rem; }
-  .icon-button { width: 52px; height: 52px; font-size: 1.3rem; }
-
-  .hero-banner {
-    height: 300px;
-    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-  }
-  .hero-arches span { height: 190px; }
-  .hero-glow--pink { width: 360px; height: 220px; }
-  .hero-glow--blue { width: 400px; height: 260px; }
+  .welcome .avatar { width: 96px !important; height: 96px !important; font-size: 2rem !important; }
+  .welcome-text { font-size: 2.8rem; }
+  .level-badge { padding: 7px 20px; font-size: 1.05rem; }
+  .icon-button { width: 54px; height: 54px; font-size: 1.3rem; }
 
   /* Recently Played and Daily Bonus side by side, games across the full width */
   .home-stack {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 24px;
-    padding-top: 28px;
+    padding: 28px 0 0;
   }
-  .card { padding: 28px 32px; }
-  .card-title { font-size: 1.4rem; }
-  .recent-icon { width: 60px; height: 60px; font-size: 1.8rem; }
-  .recent-name { font-size: 1.25rem; }
-  .bonus-sub { font-size: 1rem; }
+  .card { padding: 26px 30px; }
+  .home .card-title { font-size: 1.25rem; }
+  .recent-art, .recent-icon { width: 68px; height: 68px; }
+  .recent-name { font-size: 1.3rem; }
+  .bonus-coins { width: 64px; height: 64px; }
+  .bonus-coins img { width: 42px; }
+  .bonus-coins img:nth-child(2) { left: 20px; }
+  .bonus-coins img:nth-child(3) { left: 10px; bottom: 22px; }
+  .bonus-sub { font-size: 1.05rem; }
 
-  .game-grid {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 24px;
-    padding: 8px 0 0;
-  }
-  .game-icon { font-size: 3.6rem; }
-  .game-name { font-size: 1.15rem; }
+  .home-games { grid-column: 1 / -1; }
+  .home .section-title { font-size: 1.4rem; margin-bottom: 16px; }
+  .home .game-grid { gap: 22px; }
+  .home .game-tile .game-name { font-size: 1.25rem; bottom: 16px; }
 
   .btn-large {
     grid-column: 1 / -1;
-    width: 420px;
-    margin: 16px auto 0;
+    width: 440px;
+    margin: 12px auto 0;
+    padding: 22px;
+    font-size: 1.5rem;
   }
 
   .nav-icon { font-size: 1.6rem; }

@@ -1,14 +1,13 @@
-// Placeholder art made with CSS. To use a real image, drop it in
-// /public (e.g. public/hero.jpg) and set it as the background-image
-// of .hero-banner in pages/HomePage.css.
-export default function HeroBanner() {
+import casinoScene from '../assets/lobby/casino-scene.svg'
+
+// The casino table scene from the Game Selection lobby, framed by a row of
+// marquee lights. The Home page lays the welcome text over its left side.
+// The scene comes in through an import so a missing file is a build error.
+export default function HeroBanner({ children }) {
   return (
-    <div className="hero-banner" role="img" aria-label="Casino lobby">
-      <div className="hero-glow hero-glow--pink" />
-      <div className="hero-glow hero-glow--blue" />
-      <div className="hero-arches">
-        <span /><span /><span /><span />
-      </div>
-    </div>
+    <section className="hero-banner" style={{ '--scene-bg': `url(${casinoScene})` }}>
+      <span className="hero-lights" aria-hidden="true" />
+      {children}
+    </section>
   )
 }
