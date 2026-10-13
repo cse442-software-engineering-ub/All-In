@@ -1,192 +1,351 @@
-/* The landing page covers the whole viewport so the template's #root
-   width/border rules in index.css don't box it in. */
+/* Landing page — pulls from the same casino theme tokens as the auth pages
+   (defined once in App.css), not the separate --app-* chrome theme. */
 .landing {
-  /* Theme tokens from index.css, so the page follows the Theme setting */
-  --landing-bg: var(--app-bg);
-  --landing-card: var(--app-card);
-  --landing-card-border: var(--app-card-border);
-  --landing-gold: var(--app-gold);
-  --landing-gold-text: var(--app-gold-text);
-  --landing-text: var(--app-text);
-  --landing-muted: var(--app-muted);
-  --landing-green-bg: var(--app-green-bg);
-  --landing-green-text: var(--app-green-text);
-
-  position: fixed;
-  inset: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  background: var(--landing-bg);
-  color: var(--landing-text);
-  font-family: Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
-  text-align: left;
-}
-
-.landing *,
-.landing *::before,
-.landing *::after {
-  box-sizing: border-box;
-}
-
-.landing-glow {
-  position: absolute;
-  top: -260px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 620px;
-  max-width: 100%;
-  height: 520px;
-  pointer-events: none;
-  background: radial-gradient(closest-side, var(--app-glow), transparent);
-}
-
-.landing-page {
   position: relative;
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 0 16px;
+  overflow: hidden;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle, var(--color-background-light) 0%, var(--color-background) 70%);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.landing::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 72% 45%, rgba(255, 45, 149, 0.22), transparent 45%),
+    radial-gradient(circle at 72% 45%, rgba(240, 180, 41, 0.28), transparent 60%),
+    radial-gradient(circle at 25% 40%, rgba(125, 211, 252, 0.12), transparent 40%),
+    radial-gradient(1px 1px at 10% 20%, rgba(255, 255, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(1px 1px at 80% 12%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 30% 75%, rgba(255, 255, 255, 0.35) 50%, transparent 51%),
+    radial-gradient(1px 1px at 60% 88%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 92% 62%, rgba(255, 255, 255, 0.3) 50%, transparent 51%),
+    radial-gradient(1px 1px at 45% 42%, rgba(255, 255, 255, 0.3) 50%, transparent 51%);
+  animation: landing-glow-pulse 6s ease-in-out infinite;
+}
+
+@keyframes landing-glow-pulse {
+  0%, 100% { opacity: 0.85; }
+  50%      { opacity: 1; }
+}
+
+.landing-topbar,
+.landing-hero,
+.landing-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.landing a:focus-visible,
+.landing button:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
 }
 
 /* Top bar */
 .landing-topbar {
-  position: relative;
-  padding: 0 24px;
   display: flex;
-  justify-content: flex-end;
   align-items: center;
-  height: 72px;
+  justify-content: space-between;
+  padding: 1.25rem clamp(1rem, 3vw, 3rem);
 }
 
-/* Branding */
-.landing-brand {
-  text-align: center;
-  padding: 16px 0 36px;
+.landing-brandmark {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-decoration: none;
 }
 
-.landing-logo {
-  position: relative;
+.landing-brand-logo {
+  width: 64px;
+  height: auto;
+}
+
+.landing-brand-word {
+  font-size: 1.5rem;
+}
+
+/* .landing prefix so these win over App.css's .btn-primary padding/margin,
+   which loads after this file */
+.landing .landing-login-btn {
+  /* Gold pill from the Log In page, set here so it wins over
+     LoginButton.css's flat gold and square-ish corners */
+  background: linear-gradient(90deg, var(--color-accent), #ffd166);
+  border-radius: 999px;
+  text-decoration: none;
+  display: inline-block;
+  margin-top: 0;
+  padding: 0.8rem 2.25rem;
+  font-size: 1.15rem;
+}
+
+/* Hero: two columns that share the width evenly */
+.landing-hero {
+  flex: 1;
   display: grid;
-  place-items: center;
-  width: 72px;
-  height: 72px;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: clamp(1.5rem, 3vw, 4rem);
+  width: 100%;
+  max-width: 1500px;
   margin: 0 auto;
-  border: 3px solid var(--landing-gold);
-  border-radius: 50%;
-  background: var(--app-logo-bg);
+  padding: 1rem clamp(1rem, 3vw, 3rem) 3rem;
+  box-sizing: border-box;
 }
 
-.landing-logo::after {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border: 1.5px dashed rgba(245, 183, 49, 0.45);
-  border-radius: 50%;
+.landing-hero-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
 }
 
-.landing-logo span {
-  color: var(--landing-gold-text);
-  font-weight: 800;
-  font-size: 26px;
-}
-
-.landing-wordmark {
-  margin: 14px 0 10px;
-  color: var(--landing-text);
-  font-size: 36px;
-  font-weight: 800;
-  letter-spacing: 3px;
-}
-
-.landing-tagline {
-  margin: 0;
-  color: var(--landing-muted);
-  font-size: 12px;
-  letter-spacing: 2.4px;
+.landing-eyebrow {
+  font-family: 'Baloo 2', sans-serif;
   text-transform: uppercase;
+  letter-spacing: 5px;
+  font-size: clamp(0.8rem, 1vw, 1rem);
+  color: var(--color-text-muted);
+  margin: 0 0 1rem;
+}
+
+/* Heading stage: the real "ALL In" wordmark (same .word-all/.word-in
+   classes App.css defines for the login page). The padding is the band
+   the mascots and coins orbit in, so they circle the wordmark without
+   covering it or the text underneath. */
+.landing-heading-stage {
+  position: relative;
+  padding: clamp(96px, 10vw, 160px) clamp(110px, 11vw, 190px);
+  margin: 0 0 1.75rem;
+}
+
+.landing-heading {
+  position: relative;
+  z-index: 5;
+  margin: 0;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Scale the shared wordmark up for the hero (word-all/word-in's own
+   font-family, colors and glow come from App.css; only size changes here) */
+.landing-heading .word-all,
+.landing-heading .word-in {
+  font-size: clamp(4rem, 8vw, 8.5rem);
+}
+
+.landing-subtitle {
+  font-family: 'Baloo 2', sans-serif;
+  color: var(--color-text-muted);
+  font-size: clamp(1.1rem, 1.5vw, 1.5rem);
+  line-height: 1.45;
+  max-width: 600px;
+  margin: 0 0 1.5rem;
 }
 
 .landing-badge {
   display: inline-block;
-  margin: 14px 0 0;
-  padding: 5px 14px;
+  padding: 0.5rem 1.4rem;
   border-radius: 999px;
-  background: var(--landing-green-bg);
-  color: var(--landing-green-text);
-  font-size: 12px;
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--color-success);
+  font-size: clamp(0.9rem, 1vw, 1.05rem);
   font-weight: 600;
+  margin: 0 0 2rem;
 }
 
-/* Game preview grid: 2 columns on phones, 3 on tablets, 4 on desktop */
-.landing-grid {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (min-width: 640px) {
-  .landing-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-
-@media (min-width: 900px) {
-  .landing-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-
-.landing-tile {
+.landing-cta-row {
   display: flex;
-  flex-direction: column;
-  padding: 10px 12px 12px;
-  border: 1px solid var(--landing-card-border);
-  border-radius: 16px;
-  background: var(--landing-card);
-  cursor: default;
-  user-select: none;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  flex-wrap: wrap;
 }
 
-.landing-tile-cat {
-  color: var(--landing-muted);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
+.landing .landing-cta-primary {
+  text-decoration: none;
+  display: inline-block;
+  margin-top: 0;
+  padding: 1.1rem 3.5rem;
+  font-size: clamp(1.2rem, 1.5vw, 1.5rem);
 }
 
-.landing-tile-art {
-  flex: 1;
+/* Hero art: big logo, games orbiting it */
+.landing-hero-art {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.landing-logo-stage {
+  position: relative;
+  width: min(100%, 720px);
+  aspect-ratio: 1;
   display: grid;
   place-items: center;
-  min-height: 130px;
-  padding: 10px 0;
 }
 
-.landing-tile-art img {
-  width: 76%;
-  max-width: 128px;
+/* Faint gold track the game chips ride on */
+.landing-logo-track {
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  border: 2px dashed rgba(240, 180, 41, 0.35);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.12), inset 0 0 40px rgba(240, 180, 41, 0.08);
+}
+
+.landing-hero-logo {
+  position: relative;
+  width: 66%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 0 60px rgba(240, 180, 41, 0.5));
+}
+
+/* ---------- Orbit rings ----------
+   Each ring fills its stage. LandingPage.jsx moves every .orbit-item around
+   the ring with transform (pixels measured from the ring), so items start
+   at the center and the script places them on the ellipse. */
+.landing-orbit {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.orbit-item {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  will-change: transform;
+}
+
+/* Game chips: round casino chips, the art fills the whole circle */
+.orbit-chip {
+  width: 21%;
   aspect-ratio: 1;
-  object-fit: contain;
-}
-
-.landing-tile-name {
+  border-radius: 50%;
   overflow: hidden;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  background: var(--color-card);
+  border: 4px solid var(--color-accent);
+  box-shadow:
+    0 0 0 3px rgba(10, 14, 42, 0.85),
+    0 0 0 6px rgba(240, 180, 41, 0.45),
+    0 0 24px rgba(240, 180, 41, 0.45),
+    0 12px 24px rgba(0, 0, 0, 0.5);
 }
 
-.landing-tile-icon {
-  width: 13px;
-  height: 13px;
-  vertical-align: -2px;
+.orbit-chip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--chip-focus, 50% 45%);
+}
+
+/* Chip ring stripes, like the edge of a real casino chip */
+.orbit-chip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 255, 255, 0.85) 0 8deg, transparent 8deg 45deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 calc(100% - 7px), #000 calc(100% - 6px));
+  mask: radial-gradient(circle, transparent 0 calc(100% - 7px), #000 calc(100% - 6px));
+  pointer-events: none;
+}
+
+/* Center each game's art on its main subject */
+.orbit-chip--slots     { --chip-focus: 50% 42%; }
+.orbit-chip--poker     { --chip-focus: 50% 60%; }
+.orbit-chip--blackjack { --chip-focus: 50% 52%; }
+.orbit-chip--roulette  { --chip-focus: 50% 47%; }
+.orbit-chip--coin-flip { --chip-focus: 62% 35%; }
+
+/* Mascots + coins circling the heading */
+.orbit-mascot {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.9)) drop-shadow(0 0 14px rgba(255, 45, 149, 0.35))
+    drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
+  animation: landing-mascot-bounce 2.4s ease-in-out infinite;
+}
+
+.orbit-mascot--lg { width: clamp(90px, 9vw, 150px); }
+.orbit-mascot--md { width: clamp(76px, 7.5vw, 124px); animation-delay: -0.8s; }
+
+.orbit-coin {
+  display: block;
+  width: clamp(36px, 3.4vw, 56px);
+  filter: drop-shadow(0 0 10px rgba(240, 180, 41, 0.7));
+  animation: landing-coin-flip 2.6s ease-in-out infinite;
+}
+
+.orbit-item:nth-child(4) .orbit-coin { animation-delay: -0.9s; }
+.orbit-item:nth-child(6) .orbit-coin { animation-delay: -1.7s; }
+
+@keyframes landing-mascot-bounce {
+  0%, 100% { translate: 0 0; }
+  45%, 60% { translate: 0 -14px; }
+}
+
+/* Coins spin on their edge like a coin flip */
+@keyframes landing-coin-flip {
+  0%, 100% { transform: scaleX(1); }
+  50%      { transform: scaleX(0.15); }
 }
 
 /* Footer */
 .landing-footer {
-  padding: 48px 0 32px;
   text-align: center;
+  padding: 1rem 0 2rem;
 }
 
 .landing-footer a {
-  color: var(--landing-muted);
-  font-size: 13px;
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* Tablet and phone: stack the columns, logo on top */
+@media (max-width: 1024px) {
+  .landing-hero {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .landing-hero-art { order: -1; }
+  .landing-logo-stage { width: min(100%, 600px); }
+}
+
+@media (max-width: 640px) {
+  .landing-topbar { padding: 1rem; }
+  .landing-brand-logo { width: 48px; }
+  .landing-brand-word { display: none; }
+  .landing .landing-login-btn { padding: 0.65rem 1.6rem; font-size: 1rem; }
+  .landing-eyebrow { letter-spacing: 2px; font-size: 0.72rem; }
+
+  .landing-heading-stage { padding: 84px 74px; }
+  .landing-heading .word-all,
+  .landing-heading .word-in { font-size: 3.2rem; }
+
+  .orbit-mascot--lg { width: 76px; }
+  .orbit-mascot--md { width: 62px; }
+  .orbit-coin { width: 30px; }
+  .orbit-chip { border-width: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-mascot,
+  .orbit-coin,
+  .landing::before { animation: none; }
 }
