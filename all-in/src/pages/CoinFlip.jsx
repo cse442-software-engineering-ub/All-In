@@ -5,6 +5,7 @@ import { useBalance } from '../context/BalanceContext.jsx'
 import * as api from '../api/coinflip.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import BalanceDisplay from '../components/BalanceDisplay.jsx'
+import coinIcon from '../assets/games/coin-icon.svg'
 // theme.css styles the balance chip; AppLayout loads it, but this page
 // renders outside AppLayout
 import '../styles/theme.css'
@@ -133,111 +134,126 @@ export default function CoinFlip() {
       : 'TAP TO FLIP'
 
   return (
-    <div className="cf-screen">
-      <header className="cf-header">
-        <button type="button" className="cf-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="cf-title">Coin Flip</h1>
-        <BalanceDisplay />
-      </header>
+    // cf_page paints the Log In page's navy edge to edge; .cf-screen keeps
+    // the game at a comfortable width
+    <div id="cf_page" className="cf-page">
+      {/* A few gold coins drifting in the background, decoration only */}
+      <div className="cf-floaters" aria-hidden="true">
+        {[0, 1, 2, 3, 4, 5].map((i) => <img key={i} src={coinIcon} alt="" />)}
+      </div>
 
-      <main className="cf-main">
-        <p className="cf-eyebrow cf-eyebrow--muted">Select your call &amp; bet</p>
+      <div className="cf-screen">
+        <header className="cf-header">
+          <button type="button" className="cf-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <h1 id="cf_heading" className="cf-title">Coin Flip</h1>
+          <BalanceDisplay />
+        </header>
 
-        <button
-          id="coinflip_coin"
-          type="button"
-          className={`cf-coin ${flipping ? 'is-flipping' : ''} ${outcome ? (outcome.won ? 'is-win' : 'is-loss') : ''}`}
-          onClick={handleFlip}
-          disabled={flipping}
-          aria-label={flipping ? 'Flipping' : 'Flip the coin'}
-        >
-          <span className="cf-coin-inner">
-            <span className="cf-coin-face">{coinFace}</span>
-          </span>
-        </button>
+        <main className="cf-main">
+          <p className="cf-eyebrow cf-eyebrow--muted cf-intro">Select your call &amp; bet</p>
 
-        <p id="coinflip_coin_label" className={`cf-coin-label ${outcome ? (outcome.won ? 'is-win' : 'is-loss') : ''}`}>{coinLabel}</p>
-        <p id="coinflip_message" className="cf-coin-message" aria-live="polite">{message}</p>
-
-        <section className="cf-control">
-          <p className="cf-eyebrow">Your call</p>
-          <div className="cf-segmented" role="radiogroup" aria-label="Your call">
-            {['heads', 'tails'].map((side) => (
-              <button
-                key={side}
-                type="button"
-                role="radio"
-                aria-checked={call === side}
-                className={`cf-segment ${call === side ? 'is-selected' : ''}`}
-                onClick={() => { setCall(side); resetResult() }}
-                disabled={flipping}
-              >
-                {side === 'heads' ? 'Heads' : 'Tails'}
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section className="cf-control">
-          <p className="cf-eyebrow">Your bet</p>
-          <div className="cf-bet-row" role="radiogroup" aria-label="Your bet">
-            {PRESET_BETS.map((amount) => (
-              <button
-                key={amount}
-                type="button"
-                role="radio"
-                aria-checked={bet === amount && !isCustomBet}
-                className={`cf-bet-chip ${bet === amount && !isCustomBet ? 'is-selected' : ''}`}
-                onClick={() => choosePreset(amount)}
-                disabled={flipping}
-              >
-                {formatBet(amount)}
-              </button>
-            ))}
+          {/* Green felt table with the coin, the result and the message */}
+          <div className="cf-stage">
             <button
+              id="coinflip_coin"
               type="button"
-              role="radio"
-              aria-checked={isCustomBet}
-              aria-label="Custom bet"
-              className={`cf-bet-chip ${isCustomBet ? 'is-selected' : ''}`}
-              onClick={() => { setCustomOpen(!customOpen); setCustomValue(isCustomBet ? String(bet) : '') }}
+              className={`cf-coin ${flipping ? 'is-flipping' : ''} ${outcome ? (outcome.won ? 'is-win' : 'is-loss') : ''}`}
+              onClick={handleFlip}
               disabled={flipping}
+              aria-label={flipping ? 'Flipping' : 'Flip the coin'}
             >
-              {isCustomBet ? formatBet(bet) : (
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                </svg>
-              )}
+              <span className="cf-coin-inner">
+                <span className="cf-coin-face">{coinFace}</span>
+              </span>
             </button>
+
+            <p id="coinflip_coin_label" className={`cf-coin-label ${outcome ? (outcome.won ? 'is-win' : 'is-loss') : ''}`}>{coinLabel}</p>
+            <p id="coinflip_message" className="cf-coin-message" aria-live="polite">{message}</p>
           </div>
 
-          {customOpen && (
-            <form className="cf-custom-bet" onSubmit={applyCustom}>
-              <label htmlFor="custom-bet-input" className="cf-visually-hidden">Custom bet amount</label>
-              <input
-                id="custom-bet-input"
-                type="number"
-                inputMode="numeric"
-                min="1"
-                step="1"
-                placeholder="Enter amount"
-                value={customValue}
-                onChange={(e) => setCustomValue(e.target.value)}
-                autoFocus
-              />
-              <button type="submit" className="cf-btn cf-btn-gold">Set</button>
-            </form>
-          )}
+          <div className="cf-controls">
+            <section className="cf-control">
+              <p className="cf-eyebrow">Your call</p>
+              <div className="cf-segmented" role="radiogroup" aria-label="Your call">
+                {['heads', 'tails'].map((side) => (
+                  <button
+                    key={side}
+                    type="button"
+                    role="radio"
+                    aria-checked={call === side}
+                    className={`cf-segment ${call === side ? 'is-selected' : ''}`}
+                    onClick={() => { setCall(side); resetResult() }}
+                    disabled={flipping}
+                  >
+                    {side === 'heads' ? 'Heads' : 'Tails'}
+                  </button>
+                ))}
+              </div>
+            </section>
 
-          <p id="coinflip_bet_hint" className="cf-bet-hint">
-            Bet: {bet === null ? '\u2014' : bet.toLocaleString()} <span aria-hidden="true">&middot;</span> Tap the pencil for custom
-          </p>
-        </section>
-      </main>
+            <section className="cf-control">
+              <p className="cf-eyebrow">Your bet</p>
+              {/* Bets look like casino chips; each amount has its own chip color */}
+              <div className="cf-bet-row" role="radiogroup" aria-label="Your bet">
+                {PRESET_BETS.map((amount) => (
+                  <button
+                    key={amount}
+                    type="button"
+                    role="radio"
+                    aria-checked={bet === amount && !isCustomBet}
+                    className={`cf-bet-chip ${bet === amount && !isCustomBet ? 'is-selected' : ''}`}
+                    onClick={() => choosePreset(amount)}
+                    disabled={flipping}
+                  >
+                    {formatBet(amount)}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isCustomBet}
+                  aria-label="Custom bet"
+                  className={`cf-bet-chip ${isCustomBet ? 'is-selected' : ''}`}
+                  onClick={() => { setCustomOpen(!customOpen); setCustomValue(isCustomBet ? String(bet) : '') }}
+                  disabled={flipping}
+                >
+                  {isCustomBet ? formatBet(bet) : (
+                    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                      <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </button>
+              </div>
+
+              {customOpen && (
+                <form className="cf-custom-bet" onSubmit={applyCustom}>
+                  <label htmlFor="custom-bet-input" className="cf-visually-hidden">Custom bet amount</label>
+                  <input
+                    id="custom-bet-input"
+                    type="number"
+                    inputMode="numeric"
+                    min="1"
+                    step="1"
+                    placeholder="Enter amount"
+                    value={customValue}
+                    onChange={(e) => setCustomValue(e.target.value)}
+                    autoFocus
+                  />
+                  <button id="cf_set_button" type="submit" className="cf-btn cf-btn-gold">Set</button>
+                </form>
+              )}
+
+              <p id="coinflip_bet_hint" className="cf-bet-hint">
+                Bet: {bet === null ? '\u2014' : bet.toLocaleString()} <span aria-hidden="true">&middot;</span> Tap the pencil for custom
+              </p>
+            </section>
+          </div>
+        </main>
+      </div>
 
       {showNsf && (
         <InsufficientFundsModal
