@@ -1,0 +1,62 @@
+/* One slot reel (SlotReel.jsx): a tall strip of drawn pictures slides down
+   behind a window that shows one full picture on the middle row and half of
+   the ones above and below. Reels stretch to share the reel window's width;
+   their height follows --sym. */
+.ls-reel {
+  --sym: min(96px, 21vw);
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--sym) * 2);
+  overflow: hidden;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #d9d7ea 0%, #ffffff 50%, #d9d7ea 100%);
+}
+
+/* drum shading: darker toward the top and bottom edges, gold edge */
+.ls-reel::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 10, 40, 0.6), rgba(20, 10, 40, 0) 32%, rgba(20, 10, 40, 0) 68%, rgba(20, 10, 40, 0.6));
+  box-shadow: inset 0 0 0 2px rgba(240, 180, 41, 0.7);
+  border-radius: 6px;
+}
+
+.ls-strip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  will-change: transform;
+}
+
+.ls-sym {
+  display: grid;
+  place-items: center;
+  height: var(--sym);
+}
+
+.ls-sym svg {
+  width: 74%;
+  height: 74%;
+  overflow: visible;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.25));
+}
+
+/* While waiting for the result the strip loops downward: a touch of blur,
+   still readable */
+.ls-strip.is-looping {
+  animation: ls-loop 0.45s linear infinite;
+  filter: blur(0.6px);
+}
+
+@keyframes ls-loop {
+  from { transform: translateY(calc(var(--loop) * -1)); }
+  to { transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-strip.is-looping { animation-duration: 1.4s; filter: none; }
+}

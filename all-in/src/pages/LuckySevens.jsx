@@ -3,16 +3,27 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { spinSlots } from '../api/slots.js'
+import SlotReel from '../components/SlotReel.jsx'
+import SlotsBackdrop from '../components/SlotsBackdrop.jsx'
 import './LuckySevens.css'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
+// Chip color for each preset bet, in the same order
+const CHIP_COLORS = ['#c0392b', '#1d4ed8', '#2f8a4f', '#111827']
 const SPIN_DURATION_MS = 1600
+// When each reel starts landing (left to right), counted from the press of
+// Spin, and how long a landing takes: the last reel settles at about 1.6 s
+const REEL_STOP_MS = [600, 850, 1100]
+const LAND_MS = 520
 const IDLE_REELS = ['7', '7', '7']
+const MARQUEE_BULBS = 24
 
 function formatBet(n) {
   if (n >= 10000 && n % 1000 === 0) return `${n / 1000}K`
   return String(n)
 }
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)))
 
 export default function LuckySevens() {
   const navigate = useNavigate()
@@ -21,9 +32,12 @@ export default function LuckySevens() {
 
   const [bet, setBet] = useState(PRESET_BETS[0])
   const [reels, setReels] = useState(IDLE_REELS)
+  // which reels are still rolling (each stops on its own, left to right)
+  const [rolling, setRolling] = useState([false, false, false])
   const [spinning, setSpinning] = useState(false)
   const [result, setResult] = useState(null) // { win, payout }
   const [message, setMessage] = useState('Pick a bet, then spin')
+  const [leverPulled, setLeverPulled] = useState(false)
 
   async function handleSpin() {
     if (spinning) return
@@ -38,83 +52,118 @@ export default function LuckySevens() {
       return
     }
 
+    const start = Date.now()
     setSpinning(true)
     setResult(null)
     setMessage('Spinning...')
+    setRolling([true, true, true])
+    setLeverPulled(true)
+    setTimeout(() => setLeverPulled(false), 350)
 
-    const spinPromise = spinSlots({ betAmount: bet })
-    const minSpinDelay = new Promise((resolve) => setTimeout(resolve, SPIN_DURATION_MS))
-
+    let res
     try {
-      const [res] = await Promise.all([spinPromise, minSpinDelay])
-      setReels(res.reels)
-      setResult({ win: res.win, payout: res.payout })
-      setMessage(
-        res.win
-          ? `You won ${res.payout.toLocaleString()} chips!`
-          : 'No match this time'
-      )
-      refreshBalance()
+      res = await spinSlots({ betAmount: bet })
     } catch (err) {
-      await minSpinDelay
+      // no result: let the reels settle back on what they showed before
+      await wait(start + SPIN_DURATION_MS - Date.now())
+      setRolling([false, false, false])
+      await wait(LAND_MS)
       setMessage(err.message)
-    } finally {
       setSpinning(false)
+      return
     }
+
+    // the reels are still rolling; each one now lands on its result in turn
+    setReels(res.reels)
+    for (let i = 0; i < REEL_STOP_MS.length; i++) {
+      await wait(start + REEL_STOP_MS[i] - Date.now())
+      setRolling((r) => r.map((on, j) => (j === i ? false : on)))
+    }
+    await wait(LAND_MS)
+
+    setResult({ win: res.win, payout: res.payout })
+    setMessage(
+      res.win
+        ? `You won ${res.payout.toLocaleString()} chips!`
+        : 'No match this time'
+    )
+    refreshBalance()
+    setSpinning(false)
   }
 
-  return (
-    <div className="ls-screen">
-      <div className="ls-page-header">
-        <button type="button" className="ls-back" onClick={() => navigate('/')} aria-label="Back to lobby">
-          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
-            <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-        <h1 className="ls-title">Lucky Sevens</h1>
-      </div>
+  // is-spinning / is-won drive the background lights (SlotsBackdrop.css)
+  const pageState = spinning ? ' is-spinning' : result?.win ? ' is-won' : ''
 
-      <main className="ls-main">
-        <div className="ls-reels" aria-label={`Reels: ${reels.join(', ')}`}>
-          {reels.map((symbol, i) => (
-            <div key={i} className={`ls-reel ${spinning ? 'is-spinning' : ''}`}>
-              {spinning ? '' : symbol}
-            </div>
-          ))}
+  return (
+    <div id="ls_page" className={`ls-page${pageState}`}>
+      <SlotsBackdrop />
+      <div className="ls-inner">
+        <div className="ls-titlerow">
+          <button type="button" className="ls-back" onClick={() => navigate('/')} aria-label="Back to lobby">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+          <h1 id="ls_heading" className="ls-heading">Lucky Sevens</h1>
         </div>
 
-        <p className={`ls-message ${result ? (result.win ? 'is-win' : 'is-loss') : ''}`} aria-live="polite">
-          {message}
-        </p>
+        <div className="ls-machine">
+          <section className="ls-cabinet">
+            <div className="ls-bulbs" aria-hidden="true">
+              {Array.from({ length: MARQUEE_BULBS }, (_, i) => <i key={i} />)}
+            </div>
 
-        <section className="ls-control">
-          <p className="eyebrow">Your bet</p>
-          <div className="bet-row" role="radiogroup" aria-label="Your bet">
-            {PRESET_BETS.map((amount) => (
-              <button
-                key={amount}
-                type="button"
-                role="radio"
-                aria-checked={bet === amount}
-                className={`bet-chip ${bet === amount ? 'is-selected' : ''}`}
-                onClick={() => setBet(amount)}
-                disabled={spinning}
-              >
-                {formatBet(amount)}
-              </button>
-            ))}
+            <div className="ls-window" aria-label={`Reels: ${reels.join(', ')}`}>
+              {/* gold arrows mark the middle row, where the three pictures must match */}
+              <span className="ls-arrow ls-arrow--left" aria-hidden="true" />
+              {reels.map((symbol, i) => (
+                <SlotReel key={i} symbol={symbol} rolling={rolling[i]} />
+              ))}
+              <span className="ls-arrow ls-arrow--right" aria-hidden="true" />
+            </div>
+
+            <p className={`ls-message ${result ? (result.win ? 'is-win' : 'is-loss') : ''}`} aria-live="polite">
+              {message}
+            </p>
+
+            <section className="ls-control">
+              <p className="ls-label">Your bet</p>
+              <div className="ls-bets" role="radiogroup" aria-label="Your bet">
+                {PRESET_BETS.map((amount, i) => (
+                  <button
+                    key={amount}
+                    type="button"
+                    role="radio"
+                    aria-checked={bet === amount}
+                    className="ls-chip"
+                    style={{ '--chip': CHIP_COLORS[i] }}
+                    onClick={() => setBet(amount)}
+                    disabled={spinning}
+                  >
+                    {formatBet(amount)}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <button
+              type="button"
+              id="ls_spin_button"
+              className="ls-spin"
+              onClick={handleSpin}
+              disabled={spinning}
+            >
+              {spinning ? 'Spinning...' : 'Spin'}
+            </button>
+          </section>
+
+          {/* pull lever: decoration only, it drops when Spin is pressed */}
+          <div className={`ls-lever${leverPulled ? ' is-pulled' : ''}`} aria-hidden="true">
+            <span className="ls-lever-rod"><span className="ls-lever-knob" /></span>
+            <span className="ls-lever-mount" />
           </div>
-        </section>
-
-        <button
-          type="button"
-          className="app-btn app-btn-gold ls-spin-btn"
-          onClick={handleSpin}
-          disabled={spinning}
-        >
-          {spinning ? 'Spinning...' : 'Spin'}
-        </button>
-      </main>
+        </div>
+      </div>
     </div>
   )
 }
