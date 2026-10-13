@@ -75,6 +75,10 @@
 /* .landing prefix so these win over App.css's .btn-primary padding/margin,
    which loads after this file */
 .landing .landing-login-btn {
+  /* Gold pill from the Log In page, set here so it wins over
+     LoginButton.css's flat gold and square-ish corners */
+  background: linear-gradient(90deg, var(--color-accent), #ffd166);
+  border-radius: 999px;
   text-decoration: none;
   display: inline-block;
   margin-top: 0;

@@ -10,6 +10,7 @@ import catMascot from '../assets/lobby/mascot-cat.svg';
 import cardMascot from '../assets/lobby/mascot-card.svg';
 import diceMascot from '../assets/lobby/mascot-dice.svg';
 import coinIcon from '../assets/games/coin-icon.svg';
+import LoginButton from '../components/LoginButton';
 import './LandingPage.css';
 
 // Same art already used on the Game Selection cards, now orbiting the logo
@@ -105,9 +106,9 @@ function LandingPage() {
           </span>
         </Link>
 
-        <Link id="landing_login_button" to="/login" className="btn-primary landing-login-btn">
-          Login
-        </Link>
+        {/* The shared Login button (task #100): a real <button>, so Space
+            works too, and a fast double-click only adds /login once */}
+        <LoginButton id="landing_login_button" className="btn-primary landing-login-btn" />
       </header>
 
       <main className="landing-hero">
