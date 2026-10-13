@@ -3,12 +3,17 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { spinSlots } from '../api/slots.js'
+import SlotReel from '../components/SlotReel.jsx'
 import './LuckySevens.css'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 // Chip color for each preset bet, in the same order
 const CHIP_COLORS = ['#c0392b', '#1d4ed8', '#2f8a4f', '#111827']
 const SPIN_DURATION_MS = 1600
+// When each reel starts landing (left to right), counted from the press of
+// Spin, and how long a landing takes: the last reel settles at about 1.6 s
+const REEL_STOP_MS = [600, 850, 1100]
+const LAND_MS = 520
 const IDLE_REELS = ['7', '7', '7']
 const MARQUEE_BULBS = 24
 
@@ -17,6 +22,8 @@ function formatBet(n) {
   return String(n)
 }
 
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)))
+
 export default function LuckySevens() {
   const navigate = useNavigate()
   const { loggedIn } = useAuth()
@@ -24,6 +31,8 @@ export default function LuckySevens() {
 
   const [bet, setBet] = useState(PRESET_BETS[0])
   const [reels, setReels] = useState(IDLE_REELS)
+  // which reels are still rolling (each stops on its own, left to right)
+  const [rolling, setRolling] = useState([false, false, false])
   const [spinning, setSpinning] = useState(false)
   const [result, setResult] = useState(null) // { win, payout }
   const [message, setMessage] = useState('Pick a bet, then spin')
@@ -41,29 +50,41 @@ export default function LuckySevens() {
       return
     }
 
+    const start = Date.now()
     setSpinning(true)
     setResult(null)
     setMessage('Spinning...')
+    setRolling([true, true, true])
 
-    const spinPromise = spinSlots({ betAmount: bet })
-    const minSpinDelay = new Promise((resolve) => setTimeout(resolve, SPIN_DURATION_MS))
-
+    let res
     try {
-      const [res] = await Promise.all([spinPromise, minSpinDelay])
-      setReels(res.reels)
-      setResult({ win: res.win, payout: res.payout })
-      setMessage(
-        res.win
-          ? `You won ${res.payout.toLocaleString()} chips!`
-          : 'No match this time'
-      )
-      refreshBalance()
+      res = await spinSlots({ betAmount: bet })
     } catch (err) {
-      await minSpinDelay
+      // no result: let the reels settle back on what they showed before
+      await wait(start + SPIN_DURATION_MS - Date.now())
+      setRolling([false, false, false])
+      await wait(LAND_MS)
       setMessage(err.message)
-    } finally {
       setSpinning(false)
+      return
     }
+
+    // the reels are still rolling; each one now lands on its result in turn
+    setReels(res.reels)
+    for (let i = 0; i < REEL_STOP_MS.length; i++) {
+      await wait(start + REEL_STOP_MS[i] - Date.now())
+      setRolling((r) => r.map((on, j) => (j === i ? false : on)))
+    }
+    await wait(LAND_MS)
+
+    setResult({ win: res.win, payout: res.payout })
+    setMessage(
+      res.win
+        ? `You won ${res.payout.toLocaleString()} chips!`
+        : 'No match this time'
+    )
+    refreshBalance()
+    setSpinning(false)
   }
 
   return (
@@ -85,11 +106,12 @@ export default function LuckySevens() {
             </div>
 
             <div className="ls-window" aria-label={`Reels: ${reels.join(', ')}`}>
+              {/* gold arrows mark the middle row, where the three pictures must match */}
+              <span className="ls-arrow ls-arrow--left" aria-hidden="true" />
               {reels.map((symbol, i) => (
-                <div key={i} className={`ls-reel ${spinning ? 'is-spinning' : ''}`}>
-                  {spinning ? '' : symbol}
-                </div>
+                <SlotReel key={i} symbol={symbol} rolling={rolling[i]} />
               ))}
+              <span className="ls-arrow ls-arrow--right" aria-hidden="true" />
             </div>
 
             <p className={`ls-message ${result ? (result.win ? 'is-win' : 'is-loss') : ''}`} aria-live="polite">
