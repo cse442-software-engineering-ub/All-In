@@ -1,22 +1,26 @@
-/* Covers the whole viewport so the template's #root width/border rules
+/* Profile page in the casino theme of the Log In page (App.css tokens).
+   Covers the whole viewport so the template's #root width/border rules
    in index.css don't box it in. */
 .profile {
-  --profile-bg: #0b0e13;
-  --profile-card: #161b24;
-  --profile-border: #262c36;
-  --profile-gold: #f5b731;
-  --profile-gold-dim: rgba(245, 183, 49, 0.15);
-  --profile-text: #ffffff;
-  --profile-muted: #8b93a1;
-  --profile-danger: #ff6b6b;
+  /* Card-table felt for the gold frame: fine grain plus a tight cloth
+     weave, no shapes, laid over the frame's purple. */
+  --profile-felt:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 3px);
+  --profile-box: rgba(14, 19, 56, 0.88);
 
   position: fixed;
   inset: 0;
+  /* above the site header (z-index 10 in theme.css), which this page
+     replaces with its own heading and balance */
+  z-index: 20;
   overflow-x: hidden;
   overflow-y: auto;
-  background: var(--profile-bg);
-  color: var(--profile-text);
-  font-family: Inter, system-ui, 'Segoe UI', Roboto, sans-serif;
+  /* Same navy as the Log In page (.auth-split in App.css) */
+  background: radial-gradient(circle, var(--color-background-light) 0%, var(--color-background) 70%);
+  color: var(--color-text);
+  font-family: var(--font-body);
   text-align: left;
 }
 
@@ -26,18 +30,21 @@
   box-sizing: border-box;
 }
 
+/* About 70% of the screen width, whatever its size */
 .profile-page {
-  max-width: 1512px;
+  position: relative;
+  z-index: 1;
+  width: 70%;
   margin: 0 auto;
-  padding: 0 48px 48px;
+  padding: 24px 0 56px;
 }
 
-/* Page title */
+/* ---------- Page title ---------- */
 .profile-titlerow {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 16px;
-  margin: 32px 0 22px;
+  margin-bottom: 16px;
 }
 
 .profile-back {
@@ -46,76 +53,125 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-top: 2px;
-  border: 1px solid var(--profile-border);
-  border-radius: 10px;
-  background: var(--profile-card);
-  color: var(--profile-gold);
-  font-size: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-card);
+  color: var(--color-accent);
+  font-size: 1.3rem;
   text-decoration: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+.profile-back:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 14px rgba(240, 180, 41, 0.35);
+}
+
+/* Same gold-to-pink as the Log In heading */
 .profile-titlerow h1 {
   margin: 0;
-  color: var(--profile-text);
-  font-size: 34px;
-  font-weight: 800;
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 2.25rem;
+  font-weight: 700;
   line-height: 1.2;
   letter-spacing: normal;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .profile-titlerow p {
-  margin: 2px 0 0;
-  color: var(--profile-muted);
-  font-size: 15px;
+  margin: 0;
+  color: var(--color-text-muted);
 }
 
-.profile-card {
-  padding: 26px 29px;
-  border: 1px solid var(--profile-border);
-  border-radius: 18px;
-  background: var(--profile-card);
+/* ---------- Gold frame ---------- */
+/* Felt-textured purple with a few soft glows, square corners */
+.profile-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 28px;
+  border: 2px solid var(--color-accent);
+  background:
+    radial-gradient(circle at 12% 55%, rgba(255, 45, 149, 0.35) 0 22px, transparent 23px),
+    radial-gradient(circle at 92% 48%, rgba(125, 211, 252, 0.28) 0 16px, transparent 17px),
+    radial-gradient(circle at 6% 82%, rgba(240, 180, 41, 0.3) 0 12px, transparent 13px),
+    radial-gradient(circle at 96% 88%, rgba(255, 45, 149, 0.3) 0 26px, transparent 27px),
+    radial-gradient(ellipse at 50% 100%, rgba(255, 45, 149, 0.25), transparent 60%),
+    var(--profile-felt),
+    linear-gradient(180deg, #2c0b40 0, #200835 45%, #130526 100%);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.2), 0 14px 40px rgba(0, 0, 0, 0.55);
 }
 
-/* Identity banner */
+/* ---------- Player card ---------- */
 .profile-identity {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 20px;
   min-width: 0;
-  margin-bottom: 30px;
-  padding: 30px 32px;
+  padding: 20px 26px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: rgba(14, 19, 56, 0.92);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.1), 0 14px 40px rgba(0, 0, 0, 0.6);
 }
 
+/* Avatar inside a slowly turning gold / pink / blue ring */
 .profile-avatar {
   position: relative;
   flex: none;
-  width: 120px;
-  height: 120px;
-  padding: 5px;
-  border: 4px solid var(--profile-gold);
+  width: 104px;
+  height: 104px;
+}
+
+.profile-avatar::before {
+  content: '';
+  position: absolute;
+  inset: -5px;
   border-radius: 50%;
+  background: conic-gradient(var(--color-accent), var(--color-accent-pink), #7dd3fc, var(--color-accent));
+  filter: drop-shadow(0 0 10px rgba(255, 45, 149, 0.55));
+  animation: profile-spin 6s linear infinite;
+}
+
+.profile-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--color-background);
 }
 
 .profile-avatar img {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
+  padding: 4px;
   border-radius: 50%;
 }
 
 .profile-avatar-edit {
   position: absolute;
-  right: -4px;
-  bottom: -4px;
+  z-index: 2;
+  right: -2px;
+  bottom: -2px;
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--color-background);
   border-radius: 50%;
-  background: var(--profile-gold);
-  color: #1a1405;
-  font-size: 16px;
+  background: linear-gradient(135deg, var(--color-accent), #ffd166);
+  color: #1a1200;
+  font-size: 14px;
+}
+
+@keyframes profile-spin {
+  to { rotate: 360deg; }
 }
 
 .profile-who {
@@ -124,108 +180,262 @@
 }
 
 .profile-title {
-  color: var(--profile-gold);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
 }
 
+/* Long usernames (up to 100 characters) are cut with "…" (full name on hover) */
 .profile-name {
-  margin: 4px 0 8px;
-  font-size: 30px;
-  font-weight: 800;
-  /* long usernames (up to 100 characters) wrap instead of being cut off */
-  overflow-wrap: anywhere;
+  margin: 0 0 6px;
+  overflow: hidden;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 1.8rem;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 45, 149, 0.5);
+}
+
+.profile-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .profile-pill {
   display: inline-block;
-  padding: 5px 12px;
+  padding: 2px 12px;
   border-radius: 999px;
-  background: var(--profile-gold-dim);
-  color: var(--profile-gold);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.6px;
-}
-
-.profile-editbtn {
-  flex: none;
-  padding: 12px 20px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--profile-gold);
-  color: #1a1405;
-  font: 700 14px Inter, system-ui, sans-serif;
-  cursor: pointer;
-}
-
-/* Two columns */
-.profile-cols {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
-}
-
-.profile-label {
-  margin-bottom: 16px;
-  color: var(--profile-gold);
-  font-size: 12px;
-  font-weight: 800;
+  background: var(--color-accent-pink);
+  box-shadow: 0 0 14px rgba(255, 45, 149, 0.5);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
   letter-spacing: 1px;
 }
 
 .profile-balance {
-  margin-bottom: 16px;
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 1px 12px 1px 4px;
+  border: 1px solid rgba(240, 180, 41, 0.55);
+  border-radius: 999px;
+  background: rgba(240, 180, 41, 0.1);
+  color: var(--color-accent);
+  font: 600 0.85rem var(--font-body);
+  letter-spacing: 0.3px;
+  overflow-wrap: anywhere;
+}
+
+/* Little casino chip, same drawing as the site header's balance chip */
+.profile-chip {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #2b2f6b 0 38%, transparent 39%),
+    repeating-conic-gradient(#2f8a4f 0 30deg, #f2f2f2 30deg 45deg, #c0392b 45deg 75deg, #f2f2f2 75deg 90deg);
+  box-shadow: 0 0 10px rgba(240, 180, 41, 0.45);
+}
+
+/* Same gold pill as the Log In button (.btn-primary in App.css) */
+.profile-editbtn {
+  flex: none;
+  align-self: flex-start;
+  padding: 8px 26px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent), #ffd166);
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+  color: #1a1200;
+  font: 700 1rem var(--font-body);
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.profile-editbtn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5);
+}
+
+/* ---------- Sections ---------- */
+.profile-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 26px 0 12px;
+}
+
+.profile-section-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  background: rgba(240, 180, 41, 0.14);
+  font-size: 0.95rem;
+}
+
+.profile-section-head h2 {
+  margin: 0;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+.profile-count {
+  margin-left: auto;
+  padding: 2px 12px;
+  border: 1px solid var(--color-accent-pink);
+  border-radius: 999px;
+  box-shadow: 0 0 12px rgba(255, 45, 149, 0.25);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* Two columns: Level + Collector Items on the left, Account Settings on the
+   right. Both columns share one height, so the Collector Items and Account
+   Settings boxes end on the same line; anything extra scrolls inside them. */
+.profile-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 22px;
+  height: 560px;
+}
+
+.profile-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.profile-card {
+  padding: 20px 22px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--profile-box);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.profile-scrollbox {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+}
+
+.profile-scrollarea {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* Thin gold-to-pink scrollbar with no arrows */
+.profile-scrollarea::-webkit-scrollbar { width: 6px; }
+.profile-scrollarea::-webkit-scrollbar-track { background: transparent; }
+.profile-scrollarea::-webkit-scrollbar-button { display: none; height: 0; }
+.profile-scrollarea::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: linear-gradient(var(--color-accent), var(--color-accent-pink));
+  box-shadow: 0 0 8px rgba(255, 45, 149, 0.6);
+}
+
+/* Firefox has no ::-webkit-scrollbar, so it gets the thin standard one */
+@supports not selector(::-webkit-scrollbar) {
+  .profile-scrollarea {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-accent-pink) transparent;
+  }
+}
+
+/* ---------- Level ---------- */
+.profile-levelcard {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.profile-levelbadge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%);
+  background: linear-gradient(160deg, #ffd166, var(--color-accent) 40%, var(--color-accent-pink));
+  filter: drop-shadow(0 0 14px rgba(240, 180, 41, 0.6));
+  color: #1a1200;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 2rem;
+}
+
+.profile-levelinfo {
+  flex: 1;
+  min-width: 0;
 }
 
 .profile-levelrow {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
 }
 
 .profile-level {
-  font-size: 24px;
-  font-weight: 800;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 1.2rem;
 }
 
 .profile-xp {
-  color: var(--profile-muted);
-  font-size: 13px;
-  font-weight: 600;
+  color: var(--color-text-muted);
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .profile-track {
-  overflow: hidden;
-  height: 10px;
-  margin-bottom: 26px;
+  height: 14px;
+  padding: 2px;
+  border: 1px solid var(--color-border);
   border-radius: 999px;
-  background: var(--profile-border);
+  background: rgba(10, 14, 42, 0.8);
 }
 
 .profile-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--profile-gold);
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  box-shadow: 0 0 12px rgba(255, 45, 149, 0.6);
 }
 
-.profile-sub {
-  margin-bottom: 14px;
-  color: var(--profile-muted);
-  font-size: 13px;
-  font-weight: 600;
+.profile-levelnext {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
 }
 
+.profile-levelnext b {
+  color: var(--color-accent);
+}
+
+/* ---------- Collector items ---------- */
 .profile-collect {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
 }
 
 .profile-item {
@@ -233,65 +443,73 @@
   place-items: center;
   width: 64px;
   height: 64px;
-  border: 2px solid var(--profile-gold);
+  border: 2px solid var(--color-accent);
   border-radius: 50%;
   background: #11151c;
   font-size: 24px;
 }
 
 .profile-item.locked {
-  border-color: var(--profile-border);
+  border-color: var(--color-border);
   opacity: 0.6;
 }
 
-.profile-caption {
-  color: var(--profile-muted);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-/* Account settings */
-.profile-settings {
+/* ---------- Account settings ---------- */
+.profile-settings .profile-scrollarea {
   display: flex;
   flex-direction: column;
+  gap: 2px;
 }
 
 .profile-row {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--profile-border);
-  color: var(--profile-text);
-  font-size: 15px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--color-text);
+  font-size: 1.05rem;
   text-decoration: none;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+a.profile-row:hover {
+  border-color: var(--color-accent-pink);
+  background: rgba(255, 45, 149, 0.08);
 }
 
 .profile-row-icon {
-  width: 16px;
-  font-size: 14px;
-  text-align: center;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  background: rgba(240, 180, 41, 0.14);
 }
 
 .profile-row-text {
   flex: 1;
+  min-width: 0;
 }
 
 .profile-row-chevron {
-  color: var(--profile-muted);
-  font-size: 20px;
+  color: var(--color-accent-pink);
+  font-size: 1.4rem;
 }
 
 .profile-switch {
   position: relative;
-  width: 46px;
+  flex: none;
+  width: 48px;
   height: 28px;
   padding: 0;
   border: 0;
   border-radius: 999px;
-  background: var(--profile-border);
+  background: #4a5068;
   cursor: pointer;
-  transition: background 0.15s;
 }
 
 .profile-switch::after {
@@ -307,67 +525,123 @@
 }
 
 .profile-switch[aria-checked='true'] {
-  background: var(--profile-gold);
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  box-shadow: 0 0 12px rgba(255, 45, 149, 0.5);
 }
 
 .profile-switch[aria-checked='true']::after {
-  left: 22px;
+  left: 24px;
 }
 
-.profile-settings-spacer {
-  flex: 1;
-  min-height: 22px;
+.profile-logout {
+  flex: none;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1.5px solid var(--color-error);
+  border-radius: 999px;
+  background: rgba(255, 92, 122, 0.08);
+  color: var(--color-error);
+  font: 700 1.05rem var(--font-body);
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.profile-logout:hover {
+  background: rgba(255, 92, 122, 0.18);
+  box-shadow: 0 0 16px rgba(255, 92, 122, 0.35);
 }
 
 /* shown instead of the profile when profile.php can't be loaded */
 .profile-error {
   margin: 0;
   padding: 16px 20px;
-  border: 1.5px solid var(--profile-danger);
-  border-radius: 12px;
-  background: rgba(255, 107, 107, 0.08);
-  color: var(--profile-danger);
+  border: 1.5px solid var(--color-error);
+  border-radius: 6px;
+  background: rgba(255, 92, 122, 0.08);
+  color: var(--color-error);
   font-weight: 600;
-}
-
-.profile-logout {
-  width: 100%;
-  padding: 14px;
-  border: 1.5px solid var(--profile-danger);
-  border-radius: 12px;
-  background: rgba(255, 107, 107, 0.08);
-  color: var(--profile-danger);
-  font: 700 15px Inter, system-ui, sans-serif;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.profile-logout:hover {
-  background: rgba(255, 107, 107, 0.18);
-}
-
-.profile-logout:active {
-  background: rgba(255, 107, 107, 0.28);
 }
 
 .profile-switch:focus-visible,
 .profile-logout:focus-visible,
 .profile-editbtn:focus-visible,
-.profile-back:focus-visible {
-  outline: 2px solid var(--profile-gold);
+.profile-back:focus-visible,
+.profile-row:focus-visible {
+  outline: 2px solid var(--color-accent);
   outline-offset: 3px;
 }
 
-/* Phone: stack everything (matches the Phone Figma screen) */
+/* ---------- Desktop: the whole profile fits on one screen ----------
+   The page is exactly the window's height; the gold frame takes what's left
+   under the heading and the two scroll boxes take what's left in it. Only
+   very short windows (under 640px) fall back to scrolling. */
+@media (min-width: 901px) {
+  .profile-page {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    min-height: 640px;
+    padding: 14px 0 18px;
+  }
+  .profile-titlerow { margin-bottom: 12px; }
+  .profile-titlerow h1 { font-size: 2rem; }
+  .profile-stage {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: 22px 28px;
+  }
+  .profile-identity { flex: none; padding: 16px 22px; }
+  .profile-cols { flex: 1; min-height: 0; height: auto; }
+  .profile-section-head { margin: 16px 0 10px; }
+  .profile-levelcard { padding: 14px 20px; }
+}
+
+/* Short laptop screens: tighter spacing so the scroll boxes keep room */
+@media (min-width: 901px) and (max-height: 860px) {
+  .profile-titlerow p { display: none; }
+  .profile-titlerow h1 { font-size: 1.7rem; }
+  .profile-back { width: 38px; height: 38px; }
+  .profile-stage { padding: 16px 22px; }
+  .profile-identity { padding: 12px 20px; }
+  .profile-avatar { width: 76px; height: 76px; }
+  .profile-name { font-size: 1.5rem; }
+  .profile-section-head { margin: 12px 0 8px; }
+  .profile-levelcard { padding: 10px 18px; }
+  .profile-levelbadge { width: 56px; height: 56px; font-size: 1.5rem; }
+}
+
+/* ---------- Tablets and phones: everything stacks, the page scrolls ---------- */
 @media (max-width: 900px) {
-  .profile-page { padding: 0 16px 32px; }
-  .profile-titlerow { margin: 16px 0; }
-  .profile-titlerow h1 { font-size: 26px; }
-  .profile-identity { flex-wrap: wrap; gap: 18px; padding: 20px; }
-  .profile-avatar { width: 96px; height: 96px; }
-  .profile-name { font-size: 22px; }
+  .profile-page { width: auto; padding: 20px 24px 48px; }
+  .profile-cols { grid-template-columns: minmax(0, 1fr); height: auto; }
+  /* the page scrolls here, so the boxes show everything instead */
+  .profile-scrollbox { flex: none; }
+  .profile-scrollarea { overflow: visible; padding-right: 0; }
+}
+
+@media (max-width: 600px) {
+  .profile-page { padding: 16px 16px 40px; }
+  .profile-titlerow h1 { font-size: 1.9rem; }
+  .profile-stage { padding: 14px 10px 16px; }
+  /* player card stacks and centers: avatar, then name and pills, then button */
+  .profile-identity { flex-wrap: wrap; justify-content: center; gap: 14px; padding: 16px; }
+  .profile-avatar { width: 76px; height: 76px; }
+  .profile-who { flex-basis: 100%; text-align: center; }
+  .profile-pills { justify-content: center; gap: 6px; }
+  /* "Current balance: … chips" stays on one line: the text shrinks with the
+     screen instead of wrapping, and the LEVEL pill shrinks with it */
+  .profile-balance { gap: 4px; padding-right: 9px; font-size: min(0.85rem, 3.2vw); white-space: nowrap; }
+  .profile-pill { padding: 2px 8px; font-size: min(0.72rem, 2.8vw); }
+  .profile-chip { width: 15px; height: 15px; }
+  .profile-name { font-size: 1.3rem; }
   .profile-editbtn { width: 100%; }
-  .profile-cols { grid-template-columns: 1fr; gap: 16px; }
-  .profile-card { padding: 20px 16px; }
-  .profile-item { width: 56px; height: 56px; font-size: 22px; }
+  .profile-levelcard { gap: 14px; padding: 16px; }
+  .profile-levelbadge { width: 60px; height: 60px; font-size: 1.6rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-avatar::before { animation: none; }
 }

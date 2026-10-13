@@ -71,12 +71,12 @@ function ProfilePage() {
   }, []);
 
   return (
-    <div className="profile">
+    <div id="profile_page" className="profile">
       <div className="profile-page">
         <div className="profile-titlerow">
           <Link to="/home" className="profile-back" aria-label="Back to Home">←</Link>
           <div>
-            <h1>Profile</h1>
+            <h1 id="profile_heading">Profile</h1>
             <p>Manage your avatar, level, and account</p>
           </div>
         </div>
@@ -97,80 +97,113 @@ function ProfilePage() {
   );
 }
 
-// Everything below the page heading, drawn from profile.php's data.
+// Everything below the page heading, drawn from profile.php's data, inside
+// the gold frame: the player card on top, then Level and Collector Items on
+// the left and Account Settings on the right (stacked on phones).
 function ProfileDetails({ profile, twoFactorOn, onToggleTwoFactor }) {
   const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
   const title = profile.title || DEFAULT_TITLE;
   const avatarSrc = import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR);
   const owned = Array.isArray(profile.collectables) ? profile.collectables : [];
+  const ownedCount = COLLECTIBLES.filter((c) => owned.includes(c.id)).length;
 
   return (
-    <>
-      <section className="profile-card profile-identity">
+    <div className="profile-stage">
+      <section className="profile-identity">
         <div className="profile-avatar">
           <img id="profile_avatar" src={avatarSrc} alt={`${profile.username}'s avatar`} />
           <div className="profile-avatar-edit" aria-hidden="true">✎</div>
         </div>
         <div className="profile-who">
           <div id="profile_title" className="profile-title">{title}</div>
-          <div id="profile_username" className="profile-name">{profile.username}</div>
-          <span id="profile_level_badge" className="profile-pill">LEVEL {level}</span>
+          <div id="profile_username" className="profile-name" title={profile.username}>{profile.username}</div>
+          <div className="profile-pills">
+            <span id="profile_level_badge" className="profile-pill">LEVEL {level}</span>
+            <span id="profile_balance" className="profile-balance">
+              <span className="profile-chip" aria-hidden="true" />
+              Current balance: {profile.balance} chips
+            </span>
+          </div>
         </div>
-        <button type="button" className="profile-editbtn">Edit Profile</button>
+        <button type="button" id="profile_edit_button" className="profile-editbtn">Edit Profile</button>
       </section>
 
       <div className="profile-cols">
-        <section className="profile-card">
-          <div className="profile-label">LEVEL &amp; COLLECTIBLES</div>
-          <div id="profile_balance" className="profile-balance">Current balance: {profile.balance} chips</div>
-          <div className="profile-levelrow">
-            <span id="profile_level" className="profile-level">Level {level}</span>
-            <span id="profile_xp" className="profile-xp">{xp} / {xpNeeded} XP</span>
+        <div className="profile-col">
+          <div className="profile-section-head">
+            <span className="profile-section-icon" aria-hidden="true">⭐</span>
+            <h2>Level</h2>
           </div>
-          <div className="profile-track">
-            <div className="profile-fill" style={{ width: `${(xp / xpNeeded) * 100}%` }} />
-          </div>
-          <div className="profile-sub">Collector Items</div>
-          <div id="profile_collectibles" className="profile-collect">
-            {COLLECTIBLES.map((c) =>
-              owned.includes(c.id) ? (
-                <div key={c.id} className="profile-item" title={c.name}>{c.icon}</div>
-              ) : (
-                <div key={c.id} className="profile-item locked" title="Locked">🔒</div>
-              )
-            )}
-          </div>
-          <div className="profile-caption">
-            Collector items are yours to keep for good, even after your balance drops.
-          </div>
-        </section>
+          <section className="profile-card profile-levelcard">
+            <div className="profile-levelbadge" aria-hidden="true">{level}</div>
+            <div className="profile-levelinfo">
+              <div className="profile-levelrow">
+                <span id="profile_level" className="profile-level">Level {level}</span>
+                <span id="profile_xp" className="profile-xp">{xp} / {xpNeeded} XP</span>
+              </div>
+              <div className="profile-track">
+                <div className="profile-fill" style={{ width: `${(xp / xpNeeded) * 100}%` }} />
+              </div>
+              <div className="profile-levelnext">
+                <b>{xpNeeded - xp} XP</b> to Level {level + 1}
+              </div>
+            </div>
+          </section>
 
-        <section className="profile-card profile-settings">
-          <div className="profile-label">ACCOUNT SETTINGS</div>
-          {SETTINGS_LINKS.map((row) => (
-            <Link key={row.to} to={row.to} className="profile-row">
-              <span className="profile-row-icon">{row.icon}</span>
-              <span className="profile-row-text">{row.label}</span>
-              <span className="profile-row-chevron">›</span>
-            </Link>
-          ))}
-          <div className="profile-row">
-            <span className="profile-row-icon">🛡️</span>
-            <span className="profile-row-text">Two-Factor Authentication</span>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={twoFactorOn}
-              aria-label="Two-Factor Authentication"
-              className="profile-switch"
-              onClick={onToggleTwoFactor}
-            />
+          <div className="profile-section-head">
+            <span className="profile-section-icon" aria-hidden="true">🏆</span>
+            <h2>Collector Items</h2>
+            <span id="profile_collect_count" className="profile-count">
+              {ownedCount} / {COLLECTIBLES.length}
+            </span>
           </div>
-          <div className="profile-settings-spacer" />
-          <button type="button" className="profile-logout">⎋ Log Out</button>
-        </section>
+          <section className="profile-card profile-scrollbox">
+            <div className="profile-scrollarea">
+              <div id="profile_collectibles" className="profile-collect">
+                {COLLECTIBLES.map((c) =>
+                  owned.includes(c.id) ? (
+                    <div key={c.id} className="profile-item" title={c.name}>{c.icon}</div>
+                  ) : (
+                    <div key={c.id} className="profile-item locked" title="Locked">🔒</div>
+                  )
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div className="profile-col">
+          <div className="profile-section-head">
+            <span className="profile-section-icon" aria-hidden="true">⚙️</span>
+            <h2>Account Settings</h2>
+          </div>
+          <section className="profile-card profile-scrollbox profile-settings">
+            <div className="profile-scrollarea">
+              {SETTINGS_LINKS.map((row) => (
+                <Link key={row.to} to={row.to} className="profile-row">
+                  <span className="profile-row-icon">{row.icon}</span>
+                  <span className="profile-row-text">{row.label}</span>
+                  <span className="profile-row-chevron">›</span>
+                </Link>
+              ))}
+              <div className="profile-row">
+                <span className="profile-row-icon">🛡️</span>
+                <span className="profile-row-text">Two-Factor Authentication</span>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={twoFactorOn}
+                  aria-label="Two-Factor Authentication"
+                  className="profile-switch"
+                  onClick={onToggleTwoFactor}
+                />
+              </div>
+            </div>
+            <button type="button" className="profile-logout">⎋ Log Out</button>
+          </section>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
 
