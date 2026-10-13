@@ -1,7 +1,8 @@
 /* Lucky Sevens page in the casino theme of the Log In page (App.css tokens):
    a gold-framed slot-machine cabinet with marquee bulbs, the reel window
-   (reels are components/SlotReel.jsx), casino-chip bets and the gold Spin
-   pill. The site header stays above this page. */
+   (reels are components/SlotReel.jsx), casino-chip bets, the gold Spin pill
+   and a decorative pull lever. The background picture and light columns are
+   components/SlotsBackdrop.jsx. The site header stays above this page. */
 
 .ls-page {
   /* Card-table felt for the cabinet: fine grain plus a tight cloth weave */
@@ -269,13 +270,76 @@
   outline-offset: 3px;
 }
 
+/* ---------- Lever (decoration) ---------- */
+/* hangs off the cabinet's right side, its mount level with the middle of
+   the reel window and the knob up by the marquee */
+.ls-lever {
+  position: absolute;
+  top: 22px;
+  right: -46px;
+  width: 40px;
+  height: 170px;
+  pointer-events: none;
+}
+
+.ls-lever-mount {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 28px;
+  height: 54px;
+  border-radius: 0 6px 6px 0;
+  background: linear-gradient(90deg, #9a6a05, var(--color-accent) 45%, #9a6a05);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+.ls-lever-rod {
+  position: absolute;
+  bottom: 30px;
+  left: 18px;
+  width: 8px;
+  height: 130px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #8d8fa8, #ffffff 50%, #8d8fa8);
+  transform-origin: 50% 100%;
+  transition: transform 0.25s ease-out;
+}
+
+.ls-lever-knob {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ff8fa3, #e0242f 45%, #7a0d16);
+  box-shadow: 0 0 14px rgba(255, 45, 149, 0.5);
+}
+
+.ls-lever.is-pulled .ls-lever-rod {
+  transform: scaleY(-1);
+  transition-duration: 0.18s;
+}
+
 /* ---------- Sizes ---------- */
-/* desktop: a bigger machine, centred */
+/* desktop: a bigger machine, centred (the lever hangs outside it) */
 @media (min-width: 1000px) {
   .ls-inner { max-width: 760px; padding: 22px 0 40px; }
   .ls-reel { --sym: 124px; }
   .ls-chip { width: 74px; height: 74px; font-size: 1rem; }
   .ls-spin { max-width: 360px; font-size: 1.35rem; }
+}
+
+/* tablets: keep room for the lever on the right */
+@media (max-width: 999px) {
+  .ls-machine { margin-right: 46px; }
+}
+
+/* phones: no lever, tighter cabinet */
+@media (max-width: 600px) {
+  .ls-lever { display: none; }
+  .ls-machine { margin-right: 0; }
 }
 
 @media (max-width: 420px) {
@@ -291,5 +355,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ls-bulbs i { animation: none; }
-  .ls-chip, .ls-spin { transition: none; }
+  .ls-chip, .ls-spin, .ls-lever-rod { transition: none; }
 }

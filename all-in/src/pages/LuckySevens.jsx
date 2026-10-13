@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { spinSlots } from '../api/slots.js'
 import SlotReel from '../components/SlotReel.jsx'
+import SlotsBackdrop from '../components/SlotsBackdrop.jsx'
 import './LuckySevens.css'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
@@ -36,6 +37,7 @@ export default function LuckySevens() {
   const [spinning, setSpinning] = useState(false)
   const [result, setResult] = useState(null) // { win, payout }
   const [message, setMessage] = useState('Pick a bet, then spin')
+  const [leverPulled, setLeverPulled] = useState(false)
 
   async function handleSpin() {
     if (spinning) return
@@ -55,6 +57,8 @@ export default function LuckySevens() {
     setResult(null)
     setMessage('Spinning...')
     setRolling([true, true, true])
+    setLeverPulled(true)
+    setTimeout(() => setLeverPulled(false), 350)
 
     let res
     try {
@@ -87,8 +91,12 @@ export default function LuckySevens() {
     setSpinning(false)
   }
 
+  // is-spinning / is-won drive the background lights (SlotsBackdrop.css)
+  const pageState = spinning ? ' is-spinning' : result?.win ? ' is-won' : ''
+
   return (
-    <div id="ls_page" className="ls-page">
+    <div id="ls_page" className={`ls-page${pageState}`}>
+      <SlotsBackdrop />
       <div className="ls-inner">
         <div className="ls-titlerow">
           <button type="button" className="ls-back" onClick={() => navigate('/')} aria-label="Back to lobby">
@@ -148,6 +156,12 @@ export default function LuckySevens() {
               {spinning ? 'Spinning...' : 'Spin'}
             </button>
           </section>
+
+          {/* pull lever: decoration only, it drops when Spin is pressed */}
+          <div className={`ls-lever${leverPulled ? ' is-pulled' : ''}`} aria-hidden="true">
+            <span className="ls-lever-rod"><span className="ls-lever-knob" /></span>
+            <span className="ls-lever-mount" />
+          </div>
         </div>
       </div>
     </div>
