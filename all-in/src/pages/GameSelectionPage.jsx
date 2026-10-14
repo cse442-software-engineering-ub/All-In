@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { games, gamePath } from '../data/mockData.js'
@@ -30,12 +31,27 @@ const GAME_ART = {
 export default function GameSelectionPage() {
   const { loggedIn } = useAuth()
 
+  // Start at the top: coming from Home's Play Now (lower down the page) the
+  // browser would otherwise keep Home's scroll position, hiding the banner
+  // and the Home button on phones
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [])
+
   // Games are for signed-in players; send everyone else to log in first.
   if (!loggedIn) return <Navigate to="/login" replace />
 
   return (
     <div className="game-select" style={{ '--lake-bg': `url(${nightLake})` }}>
       <div className="game-select-inner">
+        {/* Back to the Home page, above the banner */}
+        <Link id="games_back_button" to="/home" className="game-select-back">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Home
+        </Link>
+
         {/* Background images come in through imports (like the mascots) so a
             missing or misnamed file is a build error, not a blank banner */}
         <header className="game-select-hero" style={{ '--scene-bg': `url(${casinoScene})` }}>

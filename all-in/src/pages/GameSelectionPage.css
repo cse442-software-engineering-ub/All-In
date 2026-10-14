@@ -32,6 +32,34 @@
   padding: 16px 16px 48px;
 }
 
+/* ---------- Back to Home ---------- */
+/* Gold-edged pill above the banner, like the back arrow on Coin Flip */
+.game-select-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 9px 20px 9px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--color-accent);
+  background: rgba(10, 14, 42, 0.75);
+  color: #ffd166;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
+  text-decoration: none;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+.game-select-back:hover {
+  box-shadow: 0 0 16px rgba(240, 180, 41, 0.45);
+  transform: translateX(-2px);
+}
+.game-select-back:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
 /* ---------- Hero banner: casino table scene ---------- */
 /* Illustrated table (src/assets/lobby/casino-scene.svg, set as --scene-bg in the JSX): warm bokeh lights,
    chip stacks, a 7-7-7 slot machine and flying chips, coins and dice. The
@@ -369,6 +397,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hero-mascot { animation: none; }
+  .game-select-back { transition: none; }
+  .game-select-back:hover { transform: none; }
   .game-select .game-card,
   .game-select .game-card-icon,
   .game-select .game-card-photo { transition: none; }
