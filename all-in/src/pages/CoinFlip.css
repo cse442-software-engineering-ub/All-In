@@ -1,0 +1,402 @@
+/* Coin Flip page styles. Everything is scoped to .cf-page / cf- classes so
+   this file can't change other pages. The page renders outside AppLayout
+   (no black site header); its own header row holds the back arrow, the
+   title and the balance chip (BalanceDisplay, theme.css). Colors come from
+   the shared casino tokens in App.css (--color-*), the same ones the Log In,
+   Landing, Home and Game Selection pages use. */
+
+.cf-page {
+  --cf-gold: var(--color-accent);
+  --cf-gold-light: #ffd166;
+  --cf-pink: var(--color-accent-pink);
+  --cf-text: var(--color-text);
+  --cf-muted: var(--color-text-muted);
+  --cf-surface: var(--color-card);
+  --cf-border: var(--color-border);
+  --cf-win: var(--color-success);
+  --cf-loss: var(--color-error);
+
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100svh;
+  /* The Log In page's navy, edge to edge (card 135 Test 2 checks this) */
+  background: radial-gradient(circle, var(--color-background-light) 0%, var(--color-background) 70%);
+  color: var(--cf-text);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Colored light on top of the navy: a gold spotlight over the table,
+   pink and blue glows at the sides, and a few stars */
+.cf-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 55% at 50% 18%, rgba(240, 180, 41, 0.24), transparent 70%),
+    radial-gradient(circle at 8% 75%, rgba(255, 45, 149, 0.22), transparent 38%),
+    radial-gradient(circle at 92% 30%, rgba(63, 224, 255, 0.14), transparent 35%),
+    radial-gradient(1px 1px at 14% 22%, rgba(255, 255, 255, 0.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 82% 12%, rgba(255, 255, 255, 0.5) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 66% 82%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1px 1px at 30% 90%, rgba(255, 255, 255, 0.4) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 94% 66%, rgba(255, 255, 255, 0.35) 50%, transparent 51%);
+}
+
+/* Gold coins drifting slowly in the background */
+.cf-floaters { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.cf-floaters img {
+  position: absolute;
+  width: 34px;
+  opacity: 0.35;
+  filter: drop-shadow(0 0 8px rgba(240, 180, 41, 0.6));
+  animation: cf-float 9s ease-in-out infinite;
+}
+.cf-floaters img:nth-child(1) { left: 6%;  top: 22%; width: 40px; }
+.cf-floaters img:nth-child(2) { left: 88%; top: 14%; animation-delay: -2s; }
+.cf-floaters img:nth-child(3) { left: 4%;  top: 62%; width: 26px; animation-delay: -4s; }
+.cf-floaters img:nth-child(4) { left: 92%; top: 56%; width: 44px; animation-delay: -6s; }
+.cf-floaters img:nth-child(5) { left: 20%; top: 88%; width: 28px; animation-delay: -3s; }
+.cf-floaters img:nth-child(6) { left: 76%; top: 86%; animation-delay: -7s; }
+@keyframes cf-float {
+  0%, 100% { translate: 0 0; rotate: 0deg; }
+  50%      { translate: 0 -18px; rotate: 20deg; }
+}
+
+.cf-screen {
+  max-width: 520px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+:where(.cf-page) *, :where(.cf-page) *::before, :where(.cf-page) *::after { box-sizing: border-box; }
+:where(.cf-page) :where(h1, h2, p) { margin: 0; }
+:where(.cf-page) :where(a) { color: inherit; text-decoration: none; }
+.cf-page :focus-visible { outline: 3px solid var(--cf-gold); outline-offset: 3px; }
+
+.cf-visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Buttons ---------- */
+.cf-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 12px 24px; border-radius: 999px; border: none;
+  font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+.cf-btn:active { transform: scale(0.98); }
+/* Gold pill, the same button as the Log In page */
+.cf-btn-gold {
+  background: linear-gradient(90deg, var(--cf-gold), var(--cf-gold-light));
+  color: #1a1200;
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+}
+.cf-btn-gold:hover { filter: brightness(1.06); box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5); }
+.cf-btn-ghost {
+  background: rgba(10, 14, 42, 0.6);
+  color: var(--cf-text);
+  border: 1.5px solid var(--cf-border);
+}
+.cf-btn-ghost:hover { border-color: var(--cf-gold); }
+
+/* ---------- Header ---------- */
+/* Header row: back arrow | title | balance chip */
+.cf-header {
+  display: flex; align-items: center; gap: 14px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 8px;
+}
+.cf-header .app-balance {
+  margin-left: auto;
+  padding: 6px 14px 6px 8px;
+  border-radius: 999px;
+  background: rgba(10, 14, 42, 0.7);
+  border: 1.5px solid rgba(240, 180, 41, 0.6);
+  color: var(--cf-gold-light);
+}
+.cf-back {
+  width: 46px; height: 46px; flex-shrink: 0;
+  display: grid; place-items: center;
+  border-radius: 50%; border: 1.5px solid var(--cf-gold);
+  background: rgba(10, 14, 42, 0.7); color: var(--cf-gold); cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+.cf-back:hover { box-shadow: 0 0 16px rgba(240, 180, 41, 0.45); }
+/* Gold-to-pink heading, the same treatment as the Log In heading */
+.cf-title {
+  flex: 1; min-width: 0;
+  font-size: 1.7rem; font-weight: 700; line-height: 1.2;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: linear-gradient(90deg, var(--cf-gold), var(--cf-pink));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* ---------- Main ---------- */
+.cf-main {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 18px;
+  padding: 16px 16px 0;
+}
+.cf-eyebrow {
+  font-family: 'Bungee', var(--font-body);
+  font-size: 0.85rem; font-weight: 400; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--cf-gold-light); text-align: center;
+}
+.cf-eyebrow--muted { color: var(--cf-muted); letter-spacing: 0.14em; }
+
+/* ---------- Felt table ---------- */
+.cf-stage {
+  position: relative;
+  width: 100%;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 30px 18px 22px;
+  border-radius: 28px;
+  border: 3px solid var(--cf-gold);
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1.5px) 0 0 / 6px 6px,
+    radial-gradient(ellipse at 50% 35%, #1d8a57 0%, #0f6b42 45%, #083a24 100%);
+  box-shadow:
+    inset 0 0 0 6px rgba(8, 58, 36, 0.9),
+    inset 0 0 0 8px rgba(240, 180, 41, 0.35),
+    inset 0 0 50px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(240, 180, 41, 0.18),
+    0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Coin ---------- */
+/* The button is the round hit area and glow; the gold disc inside it is
+   what spins, so the whole coin flips */
+.cf-coin {
+  position: relative;
+  width: min(66vw, 280px); aspect-ratio: 1;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  padding: 0; cursor: pointer;
+  perspective: 900px;
+  box-shadow: 0 0 0 4px rgba(255, 224, 138, 0.25), 0 0 46px rgba(240, 180, 41, 0.45), 0 22px 36px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.cf-coin:hover:not(:disabled) {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 0 0 4px rgba(255, 224, 138, 0.45), 0 0 60px rgba(240, 180, 41, 0.6), 0 26px 40px rgba(0, 0, 0, 0.55);
+}
+.cf-coin:disabled { cursor: default; }
+
+.cf-coin-inner {
+  position: relative;
+  display: grid; place-items: center;
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff6cf 0%, #f7cf5a 28%, #e0a42a 58%, #a96b0a 88%, #7c4c06 100%);
+  box-shadow: inset 0 -8px 18px rgba(90, 50, 0, 0.45), inset 0 8px 14px rgba(255, 246, 207, 0.55);
+  transform-style: preserve-3d;
+}
+/* Ridged edge */
+.cf-coin-inner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffe08a 0 2.5deg, #a96b0a 2.5deg 5deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 calc(100% - 13px), #000 calc(100% - 12px));
+  mask: radial-gradient(circle, transparent 0 calc(100% - 13px), #000 calc(100% - 12px));
+  opacity: 0.85;
+}
+/* Inner ring */
+.cf-coin-inner::after {
+  content: '';
+  position: absolute;
+  inset: 11%;
+  border-radius: 50%;
+  border: 3px solid rgba(124, 76, 6, 0.55);
+  box-shadow: 0 0 0 2px rgba(255, 240, 190, 0.45), inset 0 0 0 2px rgba(255, 240, 190, 0.35);
+}
+/* Embossed letter */
+.cf-coin-face {
+  position: relative;
+  z-index: 1;
+  font-family: 'Bungee', var(--font-body);
+  font-size: clamp(4.5rem, 22vw, 7.5rem);
+  line-height: 1;
+  color: #9a6206;
+  text-shadow: 0 2px 0 rgba(255, 240, 190, 0.85), 0 -2px 0 rgba(90, 50, 0, 0.45);
+}
+
+/* Flip: the disc spins and the coin is tossed up and down */
+.cf-coin.is-flipping { animation: cf-toss 0.9s ease-in-out infinite; }
+.cf-coin.is-flipping .cf-coin-inner { animation: cf-spin 0.9s cubic-bezier(.3, .6, .4, 1) infinite; }
+@keyframes cf-spin { from { transform: rotateY(0); } to { transform: rotateY(1080deg); } }
+@keyframes cf-toss {
+  0%, 100% { translate: 0 0; }
+  50%      { translate: 0 -26px; }
+}
+
+/* Result: green or red ring of light around the coin */
+.cf-coin.is-win  { box-shadow: 0 0 0 5px var(--cf-win), 0 0 50px rgba(74, 222, 128, 0.6), 0 22px 36px rgba(0, 0, 0, 0.55); }
+.cf-coin.is-loss { box-shadow: 0 0 0 5px var(--cf-loss), 0 0 50px rgba(255, 92, 122, 0.55), 0 22px 36px rgba(0, 0, 0, 0.55); }
+
+.cf-coin-label {
+  margin-top: 22px;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 1.7rem; letter-spacing: 0.06em;
+  color: #fff6d6;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+}
+.cf-coin-label.is-win { color: #7dffae; text-shadow: 0 0 16px rgba(74, 222, 128, 0.7); }
+.cf-coin-label.is-loss { color: #ff8da3; text-shadow: 0 0 16px rgba(255, 92, 122, 0.6); }
+.cf-coin-message {
+  min-height: 1.5em;
+  margin-top: 8px;
+  color: #eef7f1;
+  font-size: 1.05rem;
+  text-align: center;
+}
+
+/* ---------- Call + bet controls ---------- */
+.cf-controls {
+  width: 100%;
+  display: flex; flex-direction: column; gap: 22px;
+  padding: 22px 16px;
+  border-radius: 24px;
+  background: var(--cf-surface);
+  border: 1px solid var(--cf-border);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+}
+.cf-control { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+
+.cf-segmented {
+  display: grid; grid-template-columns: 1fr 1fr;
+  padding: 5px; border-radius: 999px;
+  background: rgba(10, 14, 42, 0.75); border: 1.5px solid var(--cf-border);
+  width: min(100%, 280px);
+}
+.cf-segment {
+  border: none; background: transparent; color: var(--cf-text);
+  font: inherit; font-weight: 700; font-size: 1.1rem;
+  padding: 11px 0; border-radius: 999px; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.cf-segment:hover:not(.is-selected):not(:disabled) { color: var(--cf-gold-light); }
+.cf-segment.is-selected {
+  background: linear-gradient(90deg, var(--cf-gold), var(--cf-gold-light));
+  color: #1a1200;
+  box-shadow: 0 3px 12px rgba(240, 180, 41, 0.4);
+}
+
+/* Casino chips: striped edge in the chip's color, the amount in the middle */
+.cf-bet-row { display: flex; gap: 12px; justify-content: center; flex-wrap: nowrap; }
+.cf-bet-chip {
+  --chip: #1d4fbf;
+  width: clamp(48px, 15vw, 64px); height: clamp(48px, 15vw, 64px);
+  flex-shrink: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  border: none;
+  background:
+    radial-gradient(circle, var(--chip) 0 52%, rgba(255, 255, 255, 0.9) 53% 56%, transparent 57%),
+    repeating-conic-gradient(#ffffff 0 14deg, var(--chip) 14deg 45deg);
+  color: #fff; font: inherit; font-weight: 700; font-size: 0.9rem;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 6px 12px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cf-bet-chip:nth-child(1) { --chip: #1d4fbf; }  /* 1000: blue */
+.cf-bet-chip:nth-child(2) { --chip: #c8102e; }  /* 5000: red */
+.cf-bet-chip:nth-child(3) { --chip: #13804a; }  /* 10K: green */
+.cf-bet-chip:nth-child(4) { --chip: #1b1b24; }  /* 50K: black */
+.cf-bet-chip:nth-child(5) { --chip: #6b3fa0; }  /* custom: purple */
+.cf-bet-chip:hover:not(:disabled) { transform: translateY(-3px); }
+/* The chosen chip lifts up with a gold ring */
+.cf-bet-chip.is-selected,
+.cf-bet-chip.is-selected:hover:not(:disabled) {
+  transform: translateY(-8px) scale(1.08);
+  box-shadow: 0 0 0 3px var(--cf-gold), 0 0 18px rgba(240, 180, 41, 0.75), 0 10px 16px rgba(0, 0, 0, 0.5);
+}
+.cf-bet-chip:disabled { cursor: default; }
+
+.cf-bet-hint { color: var(--cf-muted); font-size: 0.95rem; text-align: center; }
+.cf-custom-bet { display: flex; gap: 10px; }
+.cf-custom-bet input {
+  width: 170px; padding: 12px 18px; border-radius: 999px;
+  border: 1.5px solid var(--cf-border); background: rgba(10, 14, 42, 0.75); color: var(--cf-text);
+  font: inherit; font-size: 1rem;
+}
+.cf-custom-bet input:focus { outline: none; border-color: var(--cf-gold); box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.25); }
+
+/* Phones: tighter so all five chips fit inside the panel */
+@media (max-width: 480px) {
+  .cf-main { padding: 12px 12px 0; }
+  .cf-controls { padding: 20px 10px; }
+  .cf-bet-row { gap: 9px; }
+  .cf-bet-chip { width: clamp(44px, 13.5vw, 58px); height: clamp(44px, 13.5vw, 58px); font-size: 0.85rem; }
+}
+
+@media (max-width: 380px) {
+  .cf-bet-chip { font-size: 0.75rem; }
+  .cf-bet-row { gap: 7px; }
+  .cf-header { padding-left: 14px; padding-right: 14px; gap: 10px; }
+  .cf-title { font-size: 1.45rem; }
+  .cf-custom-bet input { width: 140px; }
+}
+
+/* ---------- Desktop: table on the left, controls on the right ---------- */
+@media (min-width: 900px) {
+  .cf-screen { max-width: 1100px; padding-left: 24px; padding-right: 24px; }
+  .cf-header { padding: 32px 0 8px; }
+  .cf-title { font-size: 2.4rem; }
+  .cf-main {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 28px 36px;
+    padding: 20px 0 0;
+  }
+  .cf-intro { grid-column: 1 / -1; }
+  .cf-stage { padding: 44px 24px 32px; }
+  .cf-coin { width: 320px; }
+  .cf-coin-face { font-size: 8.5rem; }
+  .cf-coin-label { font-size: 2.1rem; }
+  .cf-controls { padding: 34px 28px; gap: 32px; }
+  .cf-eyebrow { font-size: 1rem; }
+  .cf-segment { font-size: 1.2rem; padding: 13px 0; }
+  .cf-bet-chip { width: 70px; height: 70px; font-size: 1rem; }
+}
+
+/* ---------- Insufficient funds modal ---------- */
+.cf-modal-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(5, 6, 20, 0.7);
+  backdrop-filter: blur(3px);
+}
+.cf-modal {
+  width: 100%; max-width: 380px;
+  background: radial-gradient(circle at 50% 0%, var(--color-background-light), var(--color-background) 80%);
+  border: 2px solid var(--cf-gold);
+  border-radius: 22px; padding: 28px 24px;
+  text-align: center;
+  color: var(--cf-text);
+  font-family: var(--font-body);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.2), 0 24px 48px rgba(0, 0, 0, 0.55);
+}
+.cf-modal-title { font-family: 'Bungee', var(--font-body); font-weight: 400; font-size: 1.3rem; color: #ff8da3; }
+.cf-modal-text { color: var(--cf-muted); margin: 12px 0 22px; line-height: 1.5; }
+.cf-modal-text strong { color: var(--cf-text); }
+.cf-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+.cf-modal-actions .cf-btn { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-coin.is-flipping { animation: none; }
+  .cf-coin.is-flipping .cf-coin-inner { animation-duration: 2.5s; }
+  .cf-floaters img { animation: none; }
+  .cf-page * { transition: none !important; }
+}

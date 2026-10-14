@@ -1,0 +1,48 @@
+<?php
+
+//THIS FILE WILL DELETE ALL CURRENT TABLES IN THE DATABASE
+//THEN RECREATE THEM AS SPECIFIED BELOW, USE WITH CAUTION
+
+echo "creating database tables, no changes to existing tables will be made\n";
+
+$config = require './config.php';
+
+$dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
+
+//userAuth
+$userAuthCmd = "CREATE TABLE IF NOT EXISTS userAuth (
+    email VARCHAR(100) PRIMARY KEY,
+    passwordHash CHAR(60),
+    uid CHAR(36),
+    authToken VARCHAR(64),
+    authExpire  VARCHAR(19),
+    resetToken VARCHAR(64),
+    resetExpire VARCHAR(19)
+)";
+
+if ($dbConn->query($userAuthCmd) === true){
+    echo "successfully created userAuth table\n";
+} else {
+    echo "error creating userAuth table\n";
+}
+
+$userDataCmd = "CREATE TABLE IF NOT EXISTS userData (
+    uid CHAR(36) PRIMARY KEY,
+    balance INT,
+    lifetimeGains INT,
+    username VARCHAR(100),
+    collectables JSON,
+    title VARCHAR(250),
+    avatar VARCHAR(250),
+    settings JSON
+)";
+
+if ($dbConn->query($userDataCmd) === true){
+    echo "successfully created userData table\n";
+} else {
+    echo "error creating userData table\n";
+}
+
+
+$dbConn->close();
+echo "reset complete\n";

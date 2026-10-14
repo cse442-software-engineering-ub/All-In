@@ -1,0 +1,74 @@
+/* Background layer of the Lucky Sevens page (SlotsBackdrop.jsx). The wall
+   picture comes in as --wall-bg, darkened so it stays in the background. */
+.ls-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(5, 3, 26, 0.8) 0%, rgba(5, 3, 26, 0.6) 45%, rgba(5, 3, 26, 0.5) 100%),
+    var(--wall-bg) center bottom / cover no-repeat;
+}
+
+.ls-lights {
+  position: absolute;
+  inset: 0;
+}
+
+.ls-col {
+  position: absolute;
+  top: 4%;
+  bottom: 2%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ls-col i {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 10px var(--c), 0 0 22px var(--c);
+  opacity: 0.22;
+  animation: ls-twinkle 3s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.37s);
+}
+
+@keyframes ls-twinkle {
+  50% { opacity: 0.5; }
+}
+
+/* while the reels spin a wave of light runs down every column */
+.ls-page.is-spinning .ls-col i {
+  animation: ls-chase 0.6s linear infinite;
+  animation-delay: calc(var(--i) * 0.05s - 1s);
+}
+
+@keyframes ls-chase {
+  0%, 70%, 100% { opacity: 0.18; transform: scale(0.85); }
+  15% { opacity: 1; transform: scale(1.25); }
+}
+
+/* on a win they all flash a few times */
+.ls-page.is-won .ls-col i {
+  animation: ls-flash 0.35s steps(1) 4;
+}
+
+@keyframes ls-flash {
+  0% { opacity: 1; transform: scale(1.2); }
+  50% { opacity: 0.15; transform: none; }
+}
+
+/* the columns only fit beside the machine on wide screens */
+@media (max-width: 999px) {
+  .ls-lights { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-col i,
+  .ls-page.is-spinning .ls-col i,
+  .ls-page.is-won .ls-col i { animation: none; opacity: 0.4; }
+}
