@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import * as api from '../api/coinflip.js'
+import { isInsufficientFunds } from '../api/client.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import BalanceDisplay from '../components/BalanceDisplay.jsx'
 import coinIcon from '../assets/games/coin-icon.svg'
@@ -112,7 +113,9 @@ export default function CoinFlip() {
     } catch (err) {
       await minFlip
       setPhase('idle')
-      if (api.isInsufficientFunds(err)) {
+      if (isInsufficientFunds(err)) {
+        // The page's balance was out of date; show the real one in the pop-up
+        await refreshBalance()
         setShowNsf(true)
         setMessage('Select a bet, then tap the coin to flip')
       } else {

@@ -1,0 +1,53 @@
+/* "Insufficient Funds" pop-up shared by every game. It brings its own
+   styles (and only uses the global --color-* tokens from App.css), so it
+   looks the same on any page that shows it. */
+
+.nsf-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  display: grid; place-items: center; padding: 20px;
+  background: rgba(5, 6, 20, 0.7);
+  backdrop-filter: blur(3px);
+}
+
+.nsf-modal {
+  box-sizing: border-box;
+  width: 100%; max-width: 380px;
+  background: radial-gradient(circle at 50% 0%, var(--color-background-light), var(--color-background) 80%);
+  border: 2px solid var(--color-accent);
+  border-radius: 22px; padding: 28px 24px;
+  text-align: center;
+  color: var(--color-text);
+  font-family: var(--font-body);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.2), 0 24px 48px rgba(0, 0, 0, 0.55);
+}
+
+.nsf-title { margin: 0; font-family: 'Bungee', var(--font-body); font-weight: 400; font-size: 1.3rem; color: #ff8da3; }
+.nsf-text { color: var(--color-text-muted); margin: 12px 0 22px; line-height: 1.5; }
+.nsf-text strong { color: var(--color-text); }
+.nsf-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* The same pill buttons as Coin Flip's (.cf-btn) */
+.nsf-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 100%;
+  padding: 12px 24px; border-radius: 999px; border: none;
+  font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer;
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
+}
+.nsf-btn:active { transform: scale(0.98); }
+.nsf-btn-gold {
+  background: linear-gradient(90deg, var(--color-accent), #ffd166);
+  color: #1a1200;
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+}
+.nsf-btn-gold:hover { filter: brightness(1.06); box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5); }
+.nsf-btn-ghost {
+  background: rgba(10, 14, 42, 0.6);
+  color: var(--color-text);
+  border: 1.5px solid var(--color-border);
+}
+.nsf-btn-ghost:hover { border-color: var(--color-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .nsf-btn { transition: none; }
+}

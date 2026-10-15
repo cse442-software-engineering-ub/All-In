@@ -371,29 +371,6 @@
   .cf-bet-chip { width: 70px; height: 70px; font-size: 1rem; }
 }
 
-/* ---------- Insufficient funds modal ---------- */
-.cf-modal-backdrop {
-  position: fixed; inset: 0; z-index: 50;
-  display: grid; place-items: center; padding: 20px;
-  background: rgba(5, 6, 20, 0.7);
-  backdrop-filter: blur(3px);
-}
-.cf-modal {
-  width: 100%; max-width: 380px;
-  background: radial-gradient(circle at 50% 0%, var(--color-background-light), var(--color-background) 80%);
-  border: 2px solid var(--cf-gold);
-  border-radius: 22px; padding: 28px 24px;
-  text-align: center;
-  color: var(--cf-text);
-  font-family: var(--font-body);
-  box-shadow: 0 0 40px rgba(240, 180, 41, 0.2), 0 24px 48px rgba(0, 0, 0, 0.55);
-}
-.cf-modal-title { font-family: 'Bungee', var(--font-body); font-weight: 400; font-size: 1.3rem; color: #ff8da3; }
-.cf-modal-text { color: var(--cf-muted); margin: 12px 0 22px; line-height: 1.5; }
-.cf-modal-text strong { color: var(--cf-text); }
-.cf-modal-actions { display: flex; flex-direction: column; gap: 10px; }
-.cf-modal-actions .cf-btn { width: 100%; }
-
 @media (prefers-reduced-motion: reduce) {
   .cf-coin.is-flipping { animation: none; }
   .cf-coin.is-flipping .cf-coin-inner { animation-duration: 2.5s; }
