@@ -6,7 +6,10 @@ const BalanceContext = createContext(null)
 
 // Loads the player's balance whenever login state changes (via AuthContext,
 // not a one-time localStorage read) and exposes refreshBalance() so game
-// pages can re-fetch it after a bet resolves.
+// pages can re-fetch it after a bet resolves. Both loaders return a promise
+// that settles once the new balance is in (it never rejects), so a page can
+// wait for the real balance before showing it, e.g. in the Insufficient
+// Funds pop-up.
 //
 // loadBalance() is for "a page just opened" loads (this provider mounting,
 // Home opening): if a request is already on its way it reuses it, so when
@@ -23,9 +26,9 @@ export function BalanceProvider({ children }) {
     if (!loggedIn) {
       setBalance(null)
       setError(false)
-      return
+      return Promise.resolve()
     }
-    if (reuse && inFlight.current) return
+    if (reuse && inFlight.current) return inFlight.current
 
     setError(false)
     const req = getBalance()
@@ -39,6 +42,7 @@ export function BalanceProvider({ children }) {
         if (inFlight.current === req) inFlight.current = null
       })
     inFlight.current = req
+    return req
   }, [loggedIn])
 
   const refreshBalance = useCallback(() => fetchBalance(false), [fetchBalance])
