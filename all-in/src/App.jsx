@@ -6,6 +6,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import LandingPage from './pages/LandingPage';
 import ProfilePage from './pages/ProfilePage';
+import StatisticsPage from './pages/StatisticsPage';
 import SettingsPage from './pages/SettingsPage';
 import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
@@ -39,6 +40,7 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/statistics" element={<StatisticsPage />} />
           <Route path="/home" element={<HomePage />} />
           <Route path="/games" element={<GameSelectionPage />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
