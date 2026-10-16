@@ -116,7 +116,7 @@ try {
     // lock the user's row so two simultaneous bets can't spend the same coins
     $dbConn->begin_transaction();
 
-    $balanceQuery = $dbConn->prepare('SELECT balance FROM userData WHERE uid = ? FOR UPDATE');
+    $balanceQuery = $dbConn->prepare('SELECT balance, gameHistory FROM userData WHERE uid = ? FOR UPDATE');
     $balanceQuery->bind_param('s', $uid);
     $balanceQuery->execute();
     $balanceRow = $balanceQuery->get_result()->fetch_assoc();
@@ -128,6 +128,15 @@ try {
         fail('user data not found', 404);
     }
     $balance = max(0, (int)($balanceRow['balance'] ?? 0));
+
+    // the player's past plays (card 113); NULL means none yet
+    $history = $balanceRow['gameHistory'] === null ? [] : json_decode($balanceRow['gameHistory'], true);
+    if (!is_array($history) || !array_is_list($history)) {
+        // stored history isn't a list: refuse rather than overwrite it
+        $dbConn->rollback();
+        $dbConn->close();
+        fail('database error', 500);
+    }
 
     if ($betAmount > $balance) {
         $dbConn->rollback();
@@ -149,11 +158,20 @@ try {
     // lifetimeGains counts winnings only (see Documents/databaseSchema.md)
     $gain = $won ? $betAmount : 0;
 
+    // one history entry per play, saved together with the balance (card 113)
+    $history[] = [
+        'game' => 'coinFlip',
+        'betAmount' => $betAmount,
+        'balanceChange' => $balanceChange,
+        'playedAt' => $now,
+    ];
+    $historyJson = json_encode($history);
+
     $update = $dbConn->prepare(
-        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ? WHERE uid = ?'
+        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ?, gameHistory = ? WHERE uid = ?'
     );
     $newBalance = $balance + $balanceChange;
-    $update->bind_param('iis', $newBalance, $gain, $uid);
+    $update->bind_param('iiss', $newBalance, $gain, $historyJson, $uid);
     $update->execute();
     $update->close();
 
