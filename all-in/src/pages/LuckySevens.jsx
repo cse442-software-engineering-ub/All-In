@@ -3,8 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { spinSlots } from '../api/slots.js'
-import { isInsufficientFunds } from '../api/client.js'
-import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import SlotReel from '../components/SlotReel.jsx'
 import SlotsBackdrop from '../components/SlotsBackdrop.jsx'
 import './LuckySevens.css'
@@ -41,7 +39,6 @@ export default function LuckySevens() {
   const [result, setResult] = useState(null) // { win, payout }
   const [message, setMessage] = useState('Pick a bet, then spin')
   const [leverPulled, setLeverPulled] = useState(false)
-  const [showNsf, setShowNsf] = useState(false) // Insufficient Funds pop-up
 
   async function handleSpin() {
     if (spinning) return
@@ -52,7 +49,7 @@ export default function LuckySevens() {
     // Quick check in the browser so we don't bother the server.
     // The server checks again; that's the check that actually matters.
     if (balance !== null && bet > balance) {
-      setShowNsf(true)
+      setMessage('Not enough chips for that bet.')
       return
     }
 
@@ -72,14 +69,7 @@ export default function LuckySevens() {
       await wait(start + SPIN_DURATION_MS - Date.now())
       setRolling([false, false, false])
       await wait(LAND_MS)
-      if (isInsufficientFunds(err)) {
-        // The page's balance was out of date; show the real one in the pop-up
-        await refreshBalance()
-        setMessage('Pick a bet, then spin')
-        setShowNsf(true)
-      } else {
-        setMessage(err.message)
-      }
+      setMessage(err.message)
       setSpinning(false)
       return
     }
@@ -95,7 +85,7 @@ export default function LuckySevens() {
     setResult({ win: res.win, payout: res.payout })
     setMessage(
       res.win
-        ? `You won ${res.payout.toLocaleString()} coins!`
+        ? `You won ${res.payout.toLocaleString()} chips!`
         : 'No match this time'
     )
     refreshBalance()
@@ -175,15 +165,6 @@ export default function LuckySevens() {
           </div>
         </div>
       </div>
-
-      {showNsf && (
-        <InsufficientFundsModal
-          bet={bet}
-          balance={balance}
-          onBackToLobby={() => navigate(LOBBY)}
-          onChangeBet={() => setShowNsf(false)}
-        />
-      )}
     </div>
   )
 }
