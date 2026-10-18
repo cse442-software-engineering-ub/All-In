@@ -10,6 +10,15 @@ export class ApiError extends Error {
   }
 }
 
+// errorMsg every game's PHP sends when the bet is bigger than the balance
+const INSUFFICIENT_FUNDS_MSG = 'insufficient funds'
+
+// True when a game request failed because the bet is bigger than the
+// balance. Shared by every game, so each shows the same pop-up.
+export function isInsufficientFunds(err) {
+  return err instanceof ApiError && err.message === INSUFFICIENT_FUNDS_MSG
+}
+
 // Sends a JSON request to a PHP endpoint and returns the parsed JSON.
 // Throws ApiError if the response isn't JSON or has success === false.
 export async function request(path, { method = 'GET', body } = {}) {

@@ -4,13 +4,6 @@ import { getAuthToken } from './auth.js'
 
 export { ApiError } from './client.js'
 
-// errorMsg the backend sends when the bet is bigger than the balance
-const INSUFFICIENT_FUNDS_MSG = 'insufficient funds'
-
-export function isInsufficientFunds(err) {
-  return err instanceof ApiError && err.message === INSUFFICIENT_FUNDS_MSG
-}
-
 // Returns { success: true, balanceChange, errorMsg: '' }
 // balanceChange is +betAmount on a win, -betAmount on a loss.
 // Throws ApiError with the backend's errorMsg (e.g. 'insufficient funds').
