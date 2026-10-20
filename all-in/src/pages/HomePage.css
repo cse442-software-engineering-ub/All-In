@@ -326,7 +326,7 @@
   height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   background: rgba(8, 11, 34, 0.92);
   backdrop-filter: blur(10px);
   border-top: 2px solid rgba(240, 180, 41, 0.55);
