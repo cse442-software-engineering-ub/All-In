@@ -20,6 +20,7 @@ $userAuthCmd = "CREATE TABLE IF NOT EXISTS userAuth (
     resetExpire VARCHAR(19)
 )";
 
+
 if ($dbConn->query($userAuthCmd) === true){
     echo "successfully created userAuth table\n";
 } else {
@@ -34,7 +35,8 @@ $userDataCmd = "CREATE TABLE IF NOT EXISTS userData (
     collectables JSON,
     title VARCHAR(250),
     avatar VARCHAR(250),
-    settings JSON
+    settings JSON,
+    gameHistory JSON
 )";
 
 if ($dbConn->query($userDataCmd) === true){

@@ -34,3 +34,4 @@ To access the data in this table, a users userID must first be taken from the us
 | title | VARCHAR(250) | user title |
 | avatar | VARCHAR(250) | file path to user selected avatar | 
 | settings | JSON | user settings saved in a JSON format |
+| gameHistory | JSON | the game history/stats for a user, format for each game defined in card 114 |
