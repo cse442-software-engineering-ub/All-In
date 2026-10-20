@@ -6,9 +6,11 @@ import { getLevelInfo } from '../utils/level';
 import './FriendsPage.css';
 
 // Friends page (the Friends Figma, with card 137's changes), opened from
-// Home's bottom bar and the Friends row on Settings. A search box finds any
-// player by part of their username, with Add for players who aren't friends
-// yet, and the friends list has a Remove button that asks first. Uses sample
+// Home's bottom bar and the Friends row on Settings. One search box: it
+// filters your friends list (and the friend requests list, once that card
+// adds it), and after pressing Add Friend (like Discord's) it searches every
+// player by part of their username instead, with Add for players who aren't
+// friends yet. Remove asks first. Uses sample
 // data from src/data/mockFriends.js, so Add and Remove only change the page
 // until it's reloaded; saving them to the account is a separate card.
 
@@ -77,6 +79,10 @@ export default function FriendsPage() {
   const { loggedIn } = useAuth();
   const [friends, setFriends] = useState(mockFriends);
   const [query, setQuery] = useState('');
+  // false: the box filters your lists. true (Add Friend pressed): it
+  // searches every player
+  const [adding, setAdding] = useState(false);
+  const searchRef = useRef(null);
   const [removing, setRemoving] = useState(null); // username waiting on the confirm box
   const [message, setMessage] = useState(null); // { id, text }
   const timer = useRef(null);
@@ -108,19 +114,39 @@ export default function FriendsPage() {
   };
 
   // any part of the username, in any case
+  const matches = (username, term) => username.toLowerCase().includes(term);
+
   const term = query.trim().toLowerCase();
-  const searching = term.length >= MIN_SEARCH;
-  const results = searching
-    ? ALL_PLAYERS.filter((p) => p.username.toLowerCase().includes(term))
-    : [];
+  const searching = adding && term.length >= MIN_SEARCH;
+  const results = searching ? ALL_PLAYERS.filter((p) => matches(p.username, term)) : [];
+
+  // In Add Friend mode the text is a player search, so the list shows everyone
+  const shownFriends = adding ? friends : friends.filter((f) => matches(f.username, term));
+
+  // Switching modes starts a new search in the same box
+  const toggleAdding = () => {
+    setAdding((open) => !open);
+    setQuery('');
+    searchRef.current?.focus();
+  };
 
   return (
     <div id="friends_page" className="fr">
-      <div className="fr-glow" aria-hidden="true" />
       <div className="fr-inner">
         <header className="fr-header">
           <Link id="friends_back" to="/home" className="fr-back">← Home</Link>
-          <h1 id="friends_heading" className="fr-title">Friends</h1>
+          <div className="fr-titlerow">
+            <h1 id="friends_heading" className="fr-title">Friends</h1>
+            <button
+              type="button"
+              id="friends_add_friend"
+              className={`fr-btn fr-btn-small fr-add-toggle${adding ? ' is-open' : ''}`}
+              aria-pressed={adding}
+              onClick={toggleAdding}
+            >
+              Add Friend
+            </button>
+          </div>
           <p className="fr-subtitle">Find players and keep track of your friends.</p>
         </header>
 
@@ -128,10 +154,11 @@ export default function FriendsPage() {
           <span className="fr-search-icon" aria-hidden="true">🔍</span>
           <input
             id="friends_search"
+            ref={searchRef}
             type="search"
             className="fr-search-input"
-            placeholder="Search players by username"
-            aria-label="Search players by username"
+            placeholder={adding ? 'Search players by username' : 'Search your friends'}
+            aria-label={adding ? 'Search players by username' : 'Search your friends'}
             autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -172,11 +199,13 @@ export default function FriendsPage() {
           <h2 id="friends_list_heading" className="fr-section-title">Your friends ({friends.length})</h2>
           {friends.length === 0 ? (
             <p id="friends_empty" className="fr-empty">
-              You have no friends yet. Search for a player above to add one.
+              You have no friends yet. Press Add Friend to find a player.
             </p>
+          ) : shownFriends.length === 0 ? (
+            <p id="friends_no_match" className="fr-empty">No friends match</p>
           ) : (
             <ul id="friends_list" className="fr-list">
-              {friends.map((f) => (
+              {shownFriends.map((f) => (
                 <li key={f.username} className="fr-row">
                   <Initial username={f.username} />
                   <PlayerInfo player={f} />

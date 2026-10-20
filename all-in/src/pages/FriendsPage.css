@@ -1,24 +1,28 @@
-/* Friends page (the Friends Figma, with card 137's changes). Same dark
-   surface and gold as the Statistics page, so the account pages match. */
+/* Friends page (the Friends Figma, with card 137's changes). Colors match
+   the Settings page: the login screen's --auth-* tokens from App.css, the
+   same navy glow, gold and pink, and the Baloo 2 font. */
 
 .fr {
-  --fr-bg: #0b0e14;
-  --fr-surface: #151a23;
-  --fr-line: rgba(255, 255, 255, 0.06);
-  --fr-frame: #293040;
-  --fr-gold: #f5bf4a;
-  --fr-name: #d4af37;
-  --fr-muted: #8a94a6;
-  --fr-dim: #616b7d;
-  --fr-danger: #e05c5c;
+  --fr-surface: var(--auth-card-bg);
+  --fr-field: rgba(10, 14, 42, 0.6);
+  --fr-line: var(--auth-border);
+  --fr-frame: var(--auth-border);
+  --fr-gold: var(--auth-accent-gold);
+  --fr-pink: var(--auth-accent-pink);
+  --fr-name: var(--auth-text);
+  --fr-muted: var(--auth-text-muted);
+  --fr-dim: var(--auth-text-muted);
+  --fr-danger: var(--auth-error);
+  --fr-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
 
   position: relative;
-  min-height: 100%;
+  /* fill the screen under the site header, like Settings fills it all */
+  min-height: calc(100vh - 63px);
   flex: 1;
   overflow: hidden;
-  background: var(--fr-bg);
-  color: #fafafa;
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: radial-gradient(circle at center, var(--auth-bg-light) 0%, var(--auth-bg) 70%);
+  color: var(--auth-text);
+  font-family: 'Baloo 2', system-ui, sans-serif;
   line-height: normal;
   text-align: left;
 }
@@ -29,17 +33,6 @@
 .fr :focus-visible {
   outline: 2px solid var(--fr-gold);
   outline-offset: 3px;
-}
-
-/* Soft gold light in the top-left corner */
-.fr-glow {
-  position: absolute;
-  left: -135px;
-  top: -180px;
-  width: 660px;
-  height: 660px;
-  background: radial-gradient(circle, rgba(245, 191, 74, 0.16) 0%, rgba(245, 191, 74, 0.06) 35%, transparent 65%);
-  pointer-events: none;
 }
 
 .fr-inner {
@@ -66,12 +59,36 @@
 }
 .fr-back:hover { text-decoration: underline; }
 
+.fr-titlerow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* gold-to-pink title, like Settings */
 .fr-title {
   margin: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: linear-gradient(90deg, var(--fr-gold), var(--fr-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Add Friend (like Discord's): gold, and outlined while its panel is open */
+.fr-add-toggle {
+  background: linear-gradient(90deg, var(--fr-gold), #ffd166);
+  color: #1a1200;
+  border: 1.5px solid transparent;
+}
+.fr-add-toggle:hover { filter: brightness(1.06); }
+.fr-add-toggle.is-open {
+  background: var(--fr-field);
   color: var(--fr-gold);
-  font-size: 30px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
+  border-color: var(--fr-gold);
 }
 
 .fr-subtitle { margin: 0; color: var(--fr-muted); font-size: 14px; }
@@ -85,7 +102,7 @@
   padding: 0 14px;
   border: 1px solid var(--fr-frame);
   border-radius: 12px;
-  background: var(--fr-surface);
+  background: var(--fr-field);
 }
 .fr-search:focus-within { border-color: var(--fr-gold); }
 
@@ -111,10 +128,10 @@
 
 .fr-section-title {
   margin: 0;
-  color: var(--fr-muted);
-  font-size: 13px;
+  font-size: 0.85rem;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 1px;
+  color: var(--fr-gold);
 }
 
 .fr-list {
@@ -134,6 +151,7 @@
   border: 1px solid var(--fr-line);
   border-radius: 14px;
   background: var(--fr-surface);
+  box-shadow: var(--fr-shadow);
 }
 
 .fr-initial {
@@ -210,7 +228,7 @@
 .fr-btn-gold { background: linear-gradient(90deg, var(--fr-gold), #ffd166); color: #1a1200; }
 .fr-btn-gold:hover { filter: brightness(1.06); }
 
-.fr-btn-ghost { background: transparent; color: #fafafa; border: 1.5px solid var(--fr-frame); }
+.fr-btn-ghost { background: var(--fr-field); color: var(--auth-text); border: 1.5px solid var(--fr-frame); }
 .fr-btn-ghost:hover { border-color: var(--fr-gold); }
 
 .fr-btn-danger { background: var(--fr-danger); color: #fff; }
@@ -228,8 +246,8 @@
   padding: 10px 18px;
   border: 1px solid rgba(245, 191, 74, 0.4);
   border-radius: 999px;
-  background: #1c2230;
-  color: #fafafa;
+  background: var(--auth-bg);
+  color: var(--fr-gold);
   font-size: 14px;
   font-weight: 600;
   opacity: 0;
@@ -258,13 +276,13 @@
   padding: 24px 20px;
   border: 1px solid var(--fr-frame);
   border-radius: 18px;
-  background: var(--fr-surface);
+  background: var(--auth-bg);
   text-align: center;
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
 }
 
 .fr-modal-text { margin: 0 0 20px; font-size: 16px; overflow-wrap: anywhere; }
-.fr-modal-text strong { color: var(--fr-name); }
+.fr-modal-text strong { color: var(--fr-gold); }
 
 .fr-modal-actions { display: flex; flex-direction: column; gap: 10px; }
 .fr-modal-actions .fr-btn { width: 100%; }
