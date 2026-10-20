@@ -1,44 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { mockFriends, mockOtherPlayers } from '../data/mockFriends';
+import { mockFriends, mockRequests } from '../data/mockFriends';
 import { getLevelInfo } from '../utils/level';
 import './FriendsPage.css';
 
-// Friends page (the Friends Figma, with card 137's changes), opened from
-// Home's bottom bar and the Friends row on Settings. One search box: it
-// filters your friends list (and the friend requests list, once that card
-// adds it), and after pressing Add Friend (like Discord's) it searches every
-// player by part of their username instead, with Add for players who aren't
-// friends yet. Remove asks first. Uses sample
-// data from src/data/mockFriends.js, so Add and Remove only change the page
-// until it's reloaded; saving them to the account is a separate card.
+// Friends page (card 137), opened from the Friends row on Settings. Three
+// tabs: All (your friends, each with Remove, which asks first), Pending
+// (requests sent to you, with Accept and Decline) and Add Friend (a username
+// box). Uses sample data from src/data/mockFriends.js until card 145
+// connects it, so changes last only until the page is opened again, and
+// Send Friend Request only checks for an empty box.
 
-const MIN_SEARCH = 2; // letters needed before the Players list shows
-const MESSAGE_MS = 2500; // how long "X added" / "X removed" stays
+const DEFAULT_AVATAR = 'avatars/default.png';
 
-const ALL_PLAYERS = [...mockFriends, ...mockOtherPlayers];
+const TABS = ['all', 'pending', 'add'];
 
-// Round picture with the first letter of the username
-function Initial({ username }) {
+// A to Z, ignoring capitals
+const byName = (a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase());
+const sorted = (players) => [...players].sort(byName);
+
+function PlayerRow({ player, className = '', children }) {
+  const src = import.meta.env.BASE_URL + (player.avatar || DEFAULT_AVATAR);
   return (
-    <span className="fr-initial" aria-hidden="true">
-      {username.charAt(0).toUpperCase()}
-    </span>
-  );
-}
-
-function PlayerInfo({ player }) {
-  return (
-    <span className="fr-info">
-      <span className="fr-name">{player.username}</span>
-      <span className="fr-level">Level {getLevelInfo(player.lifetimeGains).level}</span>
-    </span>
+    <li className={`fr-row ${className}`}>
+      <img className="fr-avatar" src={src} alt={`${player.username}'s avatar`} />
+      <span className="fr-info">
+        <span className="fr-name" title={player.username}>{player.username}</span>
+        <span className="fr-level">Level {getLevelInfo(player.lifetimeGains).level}</span>
+      </span>
+      <span className="fr-actions">{children}</span>
+    </li>
   );
 }
 
 // "Remove name from your friends?" with Remove and Cancel, so a mis-tap
-// doesn't delete a friend
+// doesn't delete a friend. Esc and clicking outside the box also cancel.
 function ConfirmRemove({ username, onConfirm, onCancel }) {
   const cancelRef = useRef(null);
 
@@ -77,156 +74,148 @@ function ConfirmRemove({ username, onConfirm, onCancel }) {
 
 export default function FriendsPage() {
   const { loggedIn } = useAuth();
-  const [friends, setFriends] = useState(mockFriends);
-  const [query, setQuery] = useState('');
-  // false: the box filters your lists. true (Add Friend pressed): it
-  // searches every player
-  const [adding, setAdding] = useState(false);
-  const searchRef = useRef(null);
+  const [tab, setTab] = useState('all');
+  const [friends, setFriends] = useState(() => sorted(mockFriends));
+  const [requests, setRequests] = useState(() => sorted(mockRequests));
   const [removing, setRemoving] = useState(null); // username waiting on the confirm box
-  const [message, setMessage] = useState(null); // { id, text }
-  const timer = useRef(null);
-
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const [message, setMessage] = useState(null); // { text, error }
+  const [addName, setAddName] = useState('');
 
   // Friends belong to an account; send logged-out visitors to log in
   if (!loggedIn) return <Navigate to="/login" replace />;
 
-  const isFriend = (username) => friends.some((f) => f.username === username);
-
-  const showMessage = (text) => {
-    clearTimeout(timer.current);
-    setMessage({ id: Date.now(), text });
-    timer.current = setTimeout(() => setMessage(null), MESSAGE_MS);
+  const switchTab = (next) => {
+    setTab(next);
+    setMessage(null);
   };
 
-  const addFriend = (player) => {
-    if (isFriend(player.username)) return;
-    setFriends((prev) => [...prev, player]);
-    showMessage(`${player.username} added`);
+  const accept = (player) => {
+    setRequests((prev) => prev.filter((r) => r.username !== player.username));
+    setFriends((prev) => sorted([...prev, player]));
+    setMessage({ text: `You are now friends with ${player.username}`, error: false });
+  };
+
+  const decline = (player) => {
+    setRequests((prev) => prev.filter((r) => r.username !== player.username));
+    setMessage({ text: `Declined ${player.username}'s request`, error: false });
   };
 
   const confirmRemove = () => {
     const username = removing;
     setFriends((prev) => prev.filter((f) => f.username !== username));
     setRemoving(null);
-    showMessage(`${username} removed`);
+    setMessage(null);
   };
 
-  // any part of the username, in any case
-  const matches = (username, term) => username.toLowerCase().includes(term);
+  // Until card 145 this only checks that a username was typed
+  const sendRequest = (e) => {
+    e.preventDefault();
+    if (addName.trim() === '') {
+      setMessage({ text: 'Type a username first', error: true });
+      return;
+    }
+    setMessage(null);
+  };
 
-  const term = query.trim().toLowerCase();
-  const searching = adding && term.length >= MIN_SEARCH;
-  const results = searching ? ALL_PLAYERS.filter((p) => matches(p.username, term)) : [];
-
-  // In Add Friend mode the text is a player search, so the list shows everyone
-  const shownFriends = adding ? friends : friends.filter((f) => matches(f.username, term));
-
-  // Switching modes starts a new search in the same box
-  const toggleAdding = () => {
-    setAdding((open) => !open);
-    setQuery('');
-    searchRef.current?.focus();
+  const tabLabel = {
+    all: 'All',
+    pending: requests.length > 0 ? `Pending (${requests.length})` : 'Pending',
+    add: 'Add Friend',
   };
 
   return (
     <div id="friends_page" className="fr">
       <div className="fr-inner">
-        <header className="fr-header">
-          <Link id="friends_back" to="/home" className="fr-back">← Home</Link>
-          <div className="fr-titlerow">
-            <h1 id="friends_heading" className="fr-title">Friends</h1>
-            <button
-              type="button"
-              id="friends_add_friend"
-              className={`fr-btn fr-btn-small fr-add-toggle${adding ? ' is-open' : ''}`}
-              aria-pressed={adding}
-              onClick={toggleAdding}
-            >
-              Add Friend
-            </button>
-          </div>
-          <p className="fr-subtitle">Find players and keep track of your friends.</p>
-        </header>
-
-        <div className="fr-search">
-          <span className="fr-search-icon" aria-hidden="true">🔍</span>
-          <input
-            id="friends_search"
-            ref={searchRef}
-            type="search"
-            className="fr-search-input"
-            placeholder={adding ? 'Search players by username' : 'Search your friends'}
-            aria-label={adding ? 'Search players by username' : 'Search your friends'}
-            autoComplete="off"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        <div className="fr-titlerow">
+          <Link id="friends_back" to="/settings" className="fr-back" aria-label="Back to Settings">←</Link>
+          <h1 id="friends_title" className="fr-title">Friends</h1>
         </div>
 
-        {searching && (
-          <section className="fr-section" aria-labelledby="friends_results_heading">
-            <h2 id="friends_results_heading" className="fr-section-title">Players</h2>
-            {results.length === 0 ? (
-              <p id="friends_no_results" className="fr-empty">No players found</p>
+        <div className="fr-tabs" role="tablist" aria-label="Friends">
+          {TABS.map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              id={`friends_tab_${t}`}
+              className={`fr-tab fr-tab--${t}`}
+              aria-selected={tab === t}
+              aria-controls={`friends_panel_${t}`}
+              onClick={() => switchTab(t)}
+            >
+              {tabLabel[t]}
+            </button>
+          ))}
+        </div>
+
+        <p
+          id="friends_message"
+          className={`fr-message${message?.error ? ' is-error' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          {message?.text}
+        </p>
+
+        {tab === 'all' && (
+          <section id="friends_panel_all" role="tabpanel" aria-labelledby="friends_tab_all">
+            {friends.length === 0 ? (
+              <p id="friends_empty" className="fr-empty">You have no friends yet.</p>
             ) : (
-              <ul id="friends_results" className="fr-list">
-                {results.map((p) => (
-                  <li key={p.username} className="fr-row">
-                    <Initial username={p.username} />
-                    <PlayerInfo player={p} />
-                    {isFriend(p.username) ? (
-                      <span className="fr-tag">Friend</span>
-                    ) : (
-                      <button
-                        type="button"
-                        id={`friends_add_${p.username}`}
-                        className="fr-btn fr-btn-gold fr-btn-small"
-                        onClick={() => addFriend(p)}
-                      >
-                        Add
-                      </button>
-                    )}
-                  </li>
+              <ul id="friends_list" className="fr-list">
+                {friends.map((f) => (
+                  <PlayerRow key={f.username} player={f}>
+                    <button type="button" className="fr-btn fr-btn-ghost fr-btn-small" onClick={() => setRemoving(f.username)}>
+                      Remove
+                    </button>
+                  </PlayerRow>
                 ))}
               </ul>
             )}
           </section>
         )}
 
-        <section className="fr-section" aria-labelledby="friends_list_heading">
-          <h2 id="friends_list_heading" className="fr-section-title">Your friends ({friends.length})</h2>
-          {friends.length === 0 ? (
-            <p id="friends_empty" className="fr-empty">
-              You have no friends yet. Press Add Friend to find a player.
-            </p>
-          ) : shownFriends.length === 0 ? (
-            <p id="friends_no_match" className="fr-empty">No friends match</p>
-          ) : (
-            <ul id="friends_list" className="fr-list">
-              {shownFriends.map((f) => (
-                <li key={f.username} className="fr-row">
-                  <Initial username={f.username} />
-                  <PlayerInfo player={f} />
-                  <button
-                    type="button"
-                    id={`friends_remove_${f.username}`}
-                    className="fr-btn fr-btn-ghost fr-btn-small"
-                    onClick={() => setRemoving(f.username)}
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+        {tab === 'pending' && (
+          <section id="friends_panel_pending" role="tabpanel" aria-labelledby="friends_tab_pending">
+            {requests.length === 0 ? (
+              <p id="requests_empty" className="fr-empty">No pending requests.</p>
+            ) : (
+              <ul id="requests_list" className="fr-list">
+                {requests.map((r) => (
+                  <PlayerRow key={r.username} player={r} className="fr-row--request">
+                    <button type="button" className="fr-btn fr-btn-gold fr-btn-small" onClick={() => accept(r)}>
+                      Accept
+                    </button>
+                    <button type="button" className="fr-btn fr-btn-ghost fr-btn-small" onClick={() => decline(r)}>
+                      Decline
+                    </button>
+                  </PlayerRow>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
-      <p id="friends_message" className={`fr-toast${message ? ' is-visible' : ''}`} role="status" aria-live="polite">
-        {message?.text}
-      </p>
+        {tab === 'add' && (
+          <section id="friends_panel_add" role="tabpanel" aria-labelledby="friends_tab_add">
+            <form className="fr-add" onSubmit={sendRequest}>
+              <input
+                id="friends_add_input"
+                type="text"
+                className="fr-add-input"
+                placeholder="Enter a username"
+                aria-label="Username"
+                autoComplete="off"
+                value={addName}
+                onChange={(e) => setAddName(e.target.value)}
+              />
+              <button type="submit" id="friends_add_send" className="fr-btn fr-btn-gold">
+                Send Friend Request
+              </button>
+            </form>
+          </section>
+        )}
+      </div>
 
       {removing && (
         <ConfirmRemove username={removing} onConfirm={confirmRemove} onCancel={() => setRemoving(null)} />

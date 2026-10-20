@@ -2,7 +2,6 @@ import { NavLink } from 'react-router-dom'
 
 const items = [
   { to: '/leaderboard', label: 'Leaderboard', icon: '🏆' },
-  { to: '/friends', label: 'Friends', icon: '👥' },
   { to: '/profile', label: 'Profile', icon: '👤' },
   { to: '/history', label: 'History', icon: '📊' },
   { to: '/settings', label: 'Settings', icon: '⚙️' },
