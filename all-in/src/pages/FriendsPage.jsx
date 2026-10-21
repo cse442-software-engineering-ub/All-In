@@ -1,24 +1,40 @@
-import { useEffect, useRef, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { mockFriends, mockRequests } from '../data/mockFriends';
+import { ApiError } from '../api/client';
+import {
+  getFriends,
+  getFriendRequests,
+  sendFriendRequest,
+  respondFriendRequest,
+  removeFriend,
+} from '../api/friends';
 import { getLevelInfo } from '../utils/level';
 import './FriendsPage.css';
 
 // Friends page (card 137), opened from the Friends row on Settings. Three
 // tabs: All (your friends, each with Remove, which asks first), Pending
 // (requests sent to you, with Accept and Decline) and Add Friend (a username
-// box). Uses sample data from src/data/mockFriends.js until card 145
-// connects it, so changes last only until the page is opened again, and
-// Send Friend Request only checks for an empty box.
+// box). Both lists load when the page opens and again whenever their tab is
+// pressed, and every action goes to the friends endpoints (src/api/friends.js).
+// A successful action changes the row on screen; a refused one shows the
+// server's message and reloads that list. "not logged in" logs the player out.
 
 const DEFAULT_AVATAR = 'avatars/default.png';
 
 const TABS = ['all', 'pending', 'add'];
 
-// A to Z, ignoring capitals
-const byName = (a, b) => a.username.toLowerCase().localeCompare(b.username.toLowerCase());
-const sorted = (players) => [...players].sort(byName);
+// A list from the server: 'loading' until the first reply, then 'loaded' or 'error'
+const NOT_LOADED = { status: 'loading', items: [] };
+
+// The server's errorMsg, or the page's own wording when it sent none (or
+// didn't send JSON at all)
+function refusalText(err, fallback) {
+  const msg = err instanceof ApiError ? err.data?.errorMsg : null;
+  return typeof msg === 'string' && msg.trim() !== '' ? msg : fallback;
+}
+
+const isLoggedOut = (err) => err instanceof ApiError && err.message === 'not logged in';
 
 function PlayerRow({ player, className = '', children }) {
   const src = import.meta.env.BASE_URL + (player.avatar || DEFAULT_AVATAR);
@@ -73,13 +89,58 @@ function ConfirmRemove({ username, onConfirm, onCancel }) {
 }
 
 export default function FriendsPage() {
-  const { loggedIn } = useAuth();
+  const { loggedIn, logout } = useAuth();
+  const navigate = useNavigate();
   const [tab, setTab] = useState('all');
-  const [friends, setFriends] = useState(() => sorted(mockFriends));
-  const [requests, setRequests] = useState(() => sorted(mockRequests));
+  const [friends, setFriends] = useState(NOT_LOADED);
+  const [requests, setRequests] = useState(NOT_LOADED);
   const [removing, setRemoving] = useState(null); // username waiting on the confirm box
   const [message, setMessage] = useState(null); // { text, error }
   const [addName, setAddName] = useState('');
+  const [busy, setBusy] = useState(false); // an action is waiting on the server
+
+  // Only the latest load of each list may update the page, so an older,
+  // slower reply can't replace a newer one
+  const friendsLoad = useRef(0);
+  const requestsLoad = useRef(0);
+
+  // Expired or missing login: drop the old token and sign in again
+  const goToLogin = useCallback(() => {
+    logout();
+    navigate('/login', { replace: true });
+  }, [logout, navigate]);
+
+  const loadList = useCallback((fetchList, field, setList, counter) => {
+    const id = ++counter.current;
+    fetchList()
+      .then((data) => {
+        if (id !== counter.current) return;
+        const items = data[field];
+        // rows keep the server's order
+        setList(Array.isArray(items) ? { status: 'loaded', items } : { status: 'error', items: [] });
+      })
+      .catch((err) => {
+        if (id !== counter.current) return;
+        if (isLoggedOut(err)) {
+          goToLogin();
+          return;
+        }
+        setList({ status: 'error', items: [] });
+      });
+  }, [goToLogin]);
+
+  const loadFriends = useCallback(
+    () => loadList(getFriends, 'friends', setFriends, friendsLoad), [loadList]);
+  const loadRequests = useCallback(
+    () => loadList(getFriendRequests, 'requests', setRequests, requestsLoad), [loadList]);
+
+  // both lists load when the page opens (the Pending tab shows the count)
+  useEffect(() => {
+    if (!loggedIn) return;
+    loadFriends();
+    loadRequests();
+    // run once when the page opens
+  }, []);
 
   // Friends belong to an account; send logged-out visitors to log in
   if (!loggedIn) return <Navigate to="/login" replace />;
@@ -87,39 +148,87 @@ export default function FriendsPage() {
   const switchTab = (next) => {
     setTab(next);
     setMessage(null);
+    if (next === 'all') loadFriends();
+    if (next === 'pending') loadRequests();
   };
 
-  const accept = (player) => {
-    setRequests((prev) => prev.filter((r) => r.username !== player.username));
-    setFriends((prev) => sorted([...prev, player]));
-    setMessage({ text: `You are now friends with ${player.username}`, error: false });
+  // Runs one action. On success onDone updates the page; on a refusal the
+  // server's message (or fallback) shows in red and reload, if given, asks
+  // for that list again.
+  const runAction = (call, onDone, fallback, reload) => {
+    setBusy(true);
+    call()
+      .then(onDone)
+      .catch((err) => {
+        if (isLoggedOut(err)) {
+          goToLogin();
+          return;
+        }
+        setMessage({ text: refusalText(err, fallback), error: true });
+        if (reload) reload();
+      })
+      .finally(() => setBusy(false));
   };
 
-  const decline = (player) => {
-    setRequests((prev) => prev.filter((r) => r.username !== player.username));
-    setMessage({ text: `Declined ${player.username}'s request`, error: false });
+  const withoutPlayer = (list, username) => ({
+    ...list,
+    items: list.items.filter((p) => p.username !== username),
+  });
+
+  const answer = (player, accept) => {
+    runAction(
+      () => respondFriendRequest(player.username, accept),
+      () => {
+        setRequests((prev) => withoutPlayer(prev, player.username));
+        if (accept) {
+          setFriends((prev) => (prev.status === 'loaded' ? { ...prev, items: [...prev.items, player] } : prev));
+        }
+        setMessage({
+          text: accept ? `You are now friends with ${player.username}` : 'Request declined',
+          error: false,
+        });
+      },
+      "Couldn't answer the request",
+      loadRequests,
+    );
   };
 
   const confirmRemove = () => {
     const username = removing;
-    setFriends((prev) => prev.filter((f) => f.username !== username));
     setRemoving(null);
-    setMessage(null);
+    runAction(
+      () => removeFriend(username),
+      () => {
+        setFriends((prev) => withoutPlayer(prev, username));
+        setMessage({ text: `${username} removed`, error: false });
+      },
+      'Friend not removed',
+      loadFriends,
+    );
   };
 
-  // Until card 145 this only checks that a username was typed
   const sendRequest = (e) => {
     e.preventDefault();
-    if (addName.trim() === '') {
+    const username = addName.trim();
+    if (username === '') {
       setMessage({ text: 'Type a username first', error: true });
       return;
     }
-    setMessage(null);
+    // the box keeps what was typed unless the request was sent
+    runAction(
+      () => sendFriendRequest(username),
+      () => {
+        setAddName('');
+        setMessage({ text: `Friend request sent to ${username}`, error: false });
+      },
+      'Request not sent',
+    );
   };
 
+  const pendingCount = requests.status === 'loaded' ? requests.items.length : 0;
   const tabLabel = {
     all: 'All',
-    pending: requests.length > 0 ? `Pending (${requests.length})` : 'Pending',
+    pending: pendingCount > 0 ? `Pending (${pendingCount})` : 'Pending',
     add: 'Add Friend',
   };
 
@@ -159,40 +268,61 @@ export default function FriendsPage() {
 
         {tab === 'all' && (
           <section id="friends_panel_all" role="tabpanel" aria-labelledby="friends_tab_all">
-            {friends.length === 0 ? (
+            {friends.status === 'error' && (
+              <p id="friends_load_error" className="fr-empty is-error">Couldn't load your friends</p>
+            )}
+            {friends.status === 'loaded' && (friends.items.length === 0 ? (
               <p id="friends_empty" className="fr-empty">You have no friends yet.</p>
             ) : (
               <ul id="friends_list" className="fr-list">
-                {friends.map((f) => (
-                  <PlayerRow key={f.username} player={f}>
-                    <button type="button" className="fr-btn fr-btn-ghost fr-btn-small" onClick={() => setRemoving(f.username)}>
+                {friends.items.map((f, i) => (
+                  <PlayerRow key={`${i}-${f.username}`} player={f}>
+                    <button
+                      type="button"
+                      className="fr-btn fr-btn-ghost fr-btn-small"
+                      disabled={busy}
+                      onClick={() => setRemoving(f.username)}
+                    >
                       Remove
                     </button>
                   </PlayerRow>
                 ))}
               </ul>
-            )}
+            ))}
           </section>
         )}
 
         {tab === 'pending' && (
           <section id="friends_panel_pending" role="tabpanel" aria-labelledby="friends_tab_pending">
-            {requests.length === 0 ? (
+            {requests.status === 'error' && (
+              <p id="friends_load_error" className="fr-empty is-error">Couldn't load your requests</p>
+            )}
+            {requests.status === 'loaded' && (requests.items.length === 0 ? (
               <p id="requests_empty" className="fr-empty">No pending requests.</p>
             ) : (
               <ul id="requests_list" className="fr-list">
-                {requests.map((r) => (
-                  <PlayerRow key={r.username} player={r} className="fr-row--request">
-                    <button type="button" className="fr-btn fr-btn-gold fr-btn-small" onClick={() => accept(r)}>
+                {requests.items.map((r, i) => (
+                  <PlayerRow key={`${i}-${r.username}`} player={r} className="fr-row--request">
+                    <button
+                      type="button"
+                      className="fr-btn fr-btn-gold fr-btn-small"
+                      disabled={busy}
+                      onClick={() => answer(r, true)}
+                    >
                       Accept
                     </button>
-                    <button type="button" className="fr-btn fr-btn-ghost fr-btn-small" onClick={() => decline(r)}>
+                    <button
+                      type="button"
+                      className="fr-btn fr-btn-ghost fr-btn-small"
+                      disabled={busy}
+                      onClick={() => answer(r, false)}
+                    >
                       Decline
                     </button>
                   </PlayerRow>
                 ))}
               </ul>
-            )}
+            ))}
           </section>
         )}
 
@@ -209,7 +339,7 @@ export default function FriendsPage() {
                 value={addName}
                 onChange={(e) => setAddName(e.target.value)}
               />
-              <button type="submit" id="friends_add_send" className="fr-btn fr-btn-gold">
+              <button type="submit" id="friends_add_send" className="fr-btn fr-btn-gold" disabled={busy}>
                 Send Friend Request
               </button>
             </form>

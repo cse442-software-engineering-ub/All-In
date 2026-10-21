@@ -194,6 +194,8 @@
   color: var(--fr-muted);
   text-align: center;
 }
+/* friends_load_error: a list that couldn't load, in the login page's red */
+.fr-empty.is-error { color: var(--auth-error); border-color: var(--auth-error); }
 
 /* ---------- Add Friend ---------- */
 
@@ -236,6 +238,8 @@
   transition: filter 0.15s ease, border-color 0.15s ease;
 }
 .fr-btn:active { transform: scale(0.98); }
+/* while an action waits on the server, so it can't be sent twice */
+.fr-btn:disabled { opacity: 0.55; cursor: default; transform: none; }
 .fr-btn-small { padding: 7px 14px; font-size: 0.9rem; }
 
 .fr-btn-gold { background: linear-gradient(90deg, var(--fr-gold), #ffd166); color: #1a1200; }
