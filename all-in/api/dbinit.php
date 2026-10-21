@@ -36,7 +36,9 @@ $userDataCmd = "CREATE TABLE IF NOT EXISTS userData (
     title VARCHAR(250),
     avatar VARCHAR(250),
     settings JSON,
-    gameHistory JSON
+    gameHistory JSON,
+    friends JSON,
+    friendRequests JSON
 )";
 
 if ($dbConn->query($userDataCmd) === true){
