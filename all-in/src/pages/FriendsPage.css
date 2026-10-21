@@ -1,0 +1,302 @@
+/* Friends page (card 137). Colors match the Settings page: the login
+   screen's --auth-* tokens from App.css, the same navy glow, gold and pink,
+   and the Baloo 2 font. */
+
+.fr {
+  --fr-surface: var(--auth-card-bg);
+  --fr-field: rgba(10, 14, 42, 0.6);
+  --fr-line: var(--auth-border);
+  --fr-gold: var(--auth-accent-gold);
+  --fr-pink: var(--auth-accent-pink);
+  --fr-muted: var(--auth-text-muted);
+  --fr-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+
+  position: relative;
+  /* fill the screen under the site header */
+  min-height: calc(100vh - 63px);
+  flex: 1;
+  background: radial-gradient(circle at center, var(--auth-bg-light) 0%, var(--auth-bg) 70%);
+  color: var(--auth-text);
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  line-height: normal;
+  text-align: left;
+}
+
+.fr *, .fr *::before, .fr *::after { box-sizing: border-box; }
+.fr * { line-height: inherit; }
+
+.fr :focus-visible {
+  outline: 2px solid var(--fr-gold);
+  outline-offset: 3px;
+}
+
+/* the page's content is at most 600px wide */
+.fr-inner {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- Title row: back arrow on the left, like Settings ---------- */
+
+.fr-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fr-back {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--fr-line);
+  border-radius: 10px;
+  background: var(--fr-surface);
+  color: var(--fr-gold);
+  font-size: 1.3rem;
+  text-decoration: none;
+}
+.fr-back:hover { border-color: var(--fr-gold); }
+
+.fr-title {
+  margin: 0;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: linear-gradient(90deg, var(--fr-gold), var(--fr-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ---------- Tabs: All, Pending (N), Add Friend ---------- */
+
+.fr-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.fr-tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--fr-line);
+  border-radius: 10px;
+  background: var(--fr-field);
+  color: var(--fr-muted);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.fr-tab:hover { color: var(--auth-text); border-color: var(--fr-gold); }
+.fr-tab[aria-selected='true'] {
+  border-color: var(--fr-gold);
+  background: rgba(240, 180, 41, 0.14);
+  color: var(--fr-gold);
+}
+
+/* Add Friend stands out, like Discord's */
+.fr-tab--add {
+  border-color: transparent;
+  background: linear-gradient(90deg, var(--fr-gold), #ffd166);
+  color: #1a1200;
+}
+.fr-tab--add:hover { color: #1a1200; filter: brightness(1.06); }
+.fr-tab--add[aria-selected='true'] {
+  border-color: var(--fr-gold);
+  background: var(--fr-field);
+  color: var(--fr-gold);
+}
+
+/* One line under the tabs; keeps its height while empty so nothing jumps */
+.fr-message {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--fr-gold);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* the same red as the login page's errors */
+.fr-message.is-error { color: var(--auth-error); }
+
+/* ---------- Lists ---------- */
+
+.fr-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fr-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--fr-line);
+  border-radius: 14px;
+  background: var(--fr-surface);
+  box-shadow: var(--fr-shadow);
+}
+
+.fr-avatar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--fr-gold);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--fr-field);
+}
+
+.fr-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* long names stop with "…" before the buttons */
+.fr-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fr-level { color: var(--fr-muted); font-size: 0.9rem; white-space: nowrap; }
+
+.fr-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.fr-empty {
+  margin: 0;
+  padding: 18px 16px;
+  border: 1px dashed var(--fr-line);
+  border-radius: 14px;
+  color: var(--fr-muted);
+  text-align: center;
+}
+/* friends_load_error: a list that couldn't load, in the login page's red */
+.fr-empty.is-error { color: var(--auth-error); border-color: var(--auth-error); }
+
+/* ---------- Add Friend ---------- */
+
+.fr-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fr-add-input {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--fr-line);
+  border-radius: 12px;
+  background: var(--fr-field);
+  color: var(--auth-text);
+  font: inherit;
+  font-size: 1rem;
+}
+.fr-add-input::placeholder { color: var(--fr-muted); }
+.fr .fr-add-input:focus-visible { outline: none; border-color: var(--fr-gold); }
+
+.fr-add .fr-btn { flex: 1 1 auto; }
+
+/* ---------- Buttons ---------- */
+
+.fr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 22px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+.fr-btn:active { transform: scale(0.98); }
+/* while an action waits on the server, so it can't be sent twice */
+.fr-btn:disabled { opacity: 0.55; cursor: default; transform: none; }
+.fr-btn-small { padding: 7px 14px; font-size: 0.9rem; }
+
+.fr-btn-gold { background: linear-gradient(90deg, var(--fr-gold), #ffd166); color: #1a1200; }
+.fr-btn-gold:hover { filter: brightness(1.06); }
+
+.fr-btn-ghost { background: var(--fr-field); color: var(--auth-text); border: 1.5px solid var(--fr-line); }
+.fr-btn-ghost:hover { border-color: var(--fr-gold); }
+
+.fr-btn-danger { background: var(--auth-error); color: #fff; }
+.fr-btn-danger:hover { filter: brightness(1.08); }
+
+/* ---------- Remove confirm box ---------- */
+
+.fr-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(5, 6, 20, 0.7);
+  backdrop-filter: blur(3px);
+}
+
+.fr-modal {
+  width: 100%;
+  max-width: 360px;
+  padding: 24px 20px;
+  border: 1px solid var(--fr-line);
+  border-radius: 18px;
+  background: var(--auth-bg);
+  text-align: center;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+}
+
+.fr-modal-text { margin: 0 0 20px; font-size: 1.05rem; overflow-wrap: anywhere; }
+.fr-modal-text strong { color: var(--fr-gold); }
+
+.fr-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+.fr-modal-actions .fr-btn { width: 100%; }
+
+/* Narrow phones: smaller tabs and buttons so everything fits */
+@media (max-width: 400px) {
+  .fr-tabs { gap: 6px; }
+  .fr-tab { padding: 8px 8px; font-size: 0.9rem; }
+  .fr-row { gap: 10px; padding: 10px; }
+  .fr-avatar { width: 38px; height: 38px; }
+  .fr-btn-small { padding: 6px 10px; font-size: 0.85rem; }
+}
+
+/* Very narrow phones (320px): Accept and Decline go under the name so the
+   name has room */
+@media (max-width: 360px) {
+  .fr-row--request { flex-wrap: wrap; }
+  .fr-row--request .fr-actions { width: 100%; justify-content: flex-end; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-btn, .fr-tab { transition: none; }
+}

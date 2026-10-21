@@ -26,3 +26,17 @@ Each task card names the file its test uses.
 | `balance_not_json.txt` | `getBalance.php`: a reply that isn't JSON | card 70 |
 | `balance_huge.json` | `getBalance.php`: the largest balance, 2147483647 | card 70 |
 | `save_settings_not_json.txt` | `api/settings/saveSettings.php`: a reply that isn't JSON | card 119 |
+| `friends_one.json` | `api/friends/getFriends.php`: one friend, ChipMaster99 (Level 3) | card 137 |
+| `friends_two.json` | `getFriends.php`: aceOfSpades (no picture), then ChipMaster99 | card 137 |
+| `friends_none.json` | `getFriends.php`: no friends | card 137 |
+| `friends_many.json` | `getFriends.php`: 12 friends, including a very long name | card 137 |
+| `friends_script.json` | `getFriends.php`: two names with HTML in them | card 137 |
+| `friends_error.json` | `getFriends.php` or `getFriendRequests.php`: a server error | card 137 |
+| `requests_one.json` | `api/friends/getFriendRequests.php`: one request, HighRoller | card 137 |
+| `requests_two.json` | `getFriendRequests.php`: HighRoller, then newbie42 | card 137 |
+| `requests_none.json` | `getFriendRequests.php`: no requests | card 137 |
+| `action_ok.json` | `sendFriendRequest.php`, `respondFriendRequest.php` or `removeFriend.php`: success | card 137 |
+| `send_already.json` | `api/friends/sendFriendRequest.php`: "Request already sent" | card 137 |
+| `refused_blank.json` | any friends action: refused with an empty errorMsg | card 137 |
+| `logged_out.json` | any friends endpoint: an expired or missing login | card 137 |
+| `not_json.txt` | any friends endpoint: a reply that isn't JSON | card 137 |

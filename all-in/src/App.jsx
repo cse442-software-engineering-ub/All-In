@@ -12,6 +12,7 @@ import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
 import GameSelectionPage from './pages/GameSelectionPage';
 import Placeholder from './pages/Placeholder';
+import FriendsPage from './pages/FriendsPage';
 import AppLayout from './layout/AppLayout.jsx';
 import { BalanceProvider } from './context/BalanceContext.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
@@ -41,6 +42,7 @@ function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/statistics" element={<StatisticsPage />} />
+          <Route path="/friends" element={<FriendsPage />} />
           <Route path="/home" element={<HomePage />} />
           <Route path="/games" element={<GameSelectionPage />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
@@ -51,7 +53,6 @@ function App() {
           <Route path="/history" element={<Placeholder title="History" />} />
           {/* Settings page links; pages not built yet */}
           <Route path="/terms" element={<Placeholder title="Terms & Privacy" back={BACK_TO_SETTINGS} />} />
-          <Route path="/friends" element={<Placeholder title="Friends" back={BACK_TO_SETTINGS} />} />
           <Route path="/responsible-play" element={<Placeholder title="Responsible Play" back={BACK_TO_SETTINGS} />} />
         </Route>
       </Routes>
