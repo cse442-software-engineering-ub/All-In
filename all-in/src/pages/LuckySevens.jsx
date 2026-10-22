@@ -7,6 +7,7 @@ import { isInsufficientFunds } from '../api/client.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import SlotReel from '../components/SlotReel.jsx'
 import SlotsBackdrop from '../components/SlotsBackdrop.jsx'
+import CollectibleToast from '../components/CollectibleToast.jsx'
 import './LuckySevens.css'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
@@ -42,6 +43,8 @@ export default function LuckySevens() {
   const [message, setMessage] = useState('Pick a bet, then spin')
   const [leverPulled, setLeverPulled] = useState(false)
   const [showNsf, setShowNsf] = useState(false) // Insufficient Funds pop-up
+  // { key, item } for the latest newCollectable from the server (card 128)
+  const [unlock, setUnlock] = useState(null)
 
   async function handleSpin() {
     if (spinning) return
@@ -98,6 +101,8 @@ export default function LuckySevens() {
         ? `You won ${res.payout.toLocaleString()} chips!`
         : 'No match this time'
     )
+    // shown once the reels have landed, with the win message
+    if (res.newCollectable != null) setUnlock({ key: Date.now(), item: res.newCollectable })
     refreshBalance()
     setSpinning(false)
   }
@@ -184,6 +189,8 @@ export default function LuckySevens() {
           onChangeBet={() => setShowNsf(false)}
         />
       )}
+
+      {unlock && <CollectibleToast key={unlock.key} itemId={unlock.item} />}
     </div>
   )
 }

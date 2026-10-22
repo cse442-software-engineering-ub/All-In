@@ -40,3 +40,7 @@ Each task card names the file its test uses.
 | `refused_blank.json` | any friends action: refused with an empty errorMsg | card 137 |
 | `logged_out.json` | any friends endpoint: an expired or missing login | card 137 |
 | `not_json.txt` | any friends endpoint: a reply that isn't JSON | card 137 |
+| `coinflip_unlock.json` | `api/gameLogic/coinFlipGame.php`: a 1-coin win that unlocks the Sports Medal (`newCollectable` 1) | card 128 |
+| `coinflip_no_unlock.json` | `coinFlipGame.php`: a 1-coin win, `newCollectable` null | card 128 |
+| `coinflip_unknown_item.json` | `coinFlipGame.php`: a 1-coin win with an item number the page doesn't know (99) | card 128 |
+| `slots_unlock.json` | `api/slotsGame.php`: three BELLs that unlock the Sports Medal | card 128 |
