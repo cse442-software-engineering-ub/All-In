@@ -6,6 +6,7 @@ import * as api from '../api/coinflip.js'
 import { isInsufficientFunds } from '../api/client.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import BalanceDisplay from '../components/BalanceDisplay.jsx'
+import CollectibleToast from '../components/CollectibleToast.jsx'
 import coinIcon from '../assets/games/coin-icon.svg'
 // theme.css styles the balance chip; AppLayout loads it, but this page
 // renders outside AppLayout
@@ -44,6 +45,8 @@ export default function CoinFlip() {
   const [outcome, setOutcome] = useState(null) // { result, won, bet }
   const [message, setMessage] = useState('Select a bet, then tap the coin to flip')
   const [showNsf, setShowNsf] = useState(false)
+  // { key, item } for the latest newCollectable from the server (card 128)
+  const [unlock, setUnlock] = useState(null)
 
   const flipping = phase === 'flipping'
   // Set the moment a flip starts, before React re-renders, so pressing the
@@ -110,6 +113,7 @@ export default function CoinFlip() {
           ? `You won ${bet.toLocaleString()} coins!`
           : `You lost ${bet.toLocaleString()} coins`
       )
+      if (res.newCollectable != null) setUnlock({ key: Date.now(), item: res.newCollectable })
     } catch (err) {
       await minFlip
       setPhase('idle')
@@ -266,6 +270,8 @@ export default function CoinFlip() {
           onChangeBet={() => setShowNsf(false)}
         />
       )}
+
+      {unlock && <CollectibleToast key={unlock.key} itemId={unlock.item} />}
     </div>
   )
 }
