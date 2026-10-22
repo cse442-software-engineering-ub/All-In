@@ -7,12 +7,15 @@
 //
 // Response (JSON):
 //   {"success": true|false, "reels": [string, string, string], "win": bool,
-//    "payout": <int>, "balanceChange": <int>, "newBalance": <int>, "errorMsg": <string>}
+//    "payout": <int>, "balanceChange": <int>, "newBalance": <int>, "errorMsg": <string>,
+//    "newCollectable": <int|null>}
 //
 //   balanceChange = payout - betAmount (same sign convention as
 //   gameLogic/coinFlipGame.php's balanceChange). newBalance is the balance
 //   after applying it. reels is [] when the request failed before a spin
-//   happened (bad bet/token, database unavailable).
+//   happened (bad bet/token, database unavailable). newCollectable is 1 (the
+//   Sports Medal) on the player's first win, when it is added to their
+//   collectables; null on every other reply (card 127).
 //
 // Accepts POST only. The server always picks the reels; the client never does.
 
@@ -25,8 +28,9 @@ const MAX_DB_INT = 2147483647; // max value of the INT balance column
 const SYMBOLS = ['7', 'BAR', 'BELL', 'CHERRY', 'STAR'];
 const SEVENS_PAYOUT_MULT = 10;
 const MATCH_PAYOUT_MULT = 3;
+const SPORTS_MEDAL = 1; // collectable id awarded on the first win (Profile's COLLECTIBLES)
 
-function respond(bool $success, array $reels, bool $win, int $payout, int $balanceChange, int $newBalance, string $errorMsg, int $status = 200): void
+function respond(bool $success, array $reels, bool $win, int $payout, int $balanceChange, int $newBalance, string $errorMsg, int $status = 200, ?int $newCollectable = null): void
 {
     http_response_code($status);
     echo json_encode([
@@ -36,7 +40,8 @@ function respond(bool $success, array $reels, bool $win, int $payout, int $balan
         'payout' => $payout,
         'balanceChange' => $balanceChange,
         'newBalance' => $newBalance,
-        'errorMsg' => $errorMsg
+        'errorMsg' => $errorMsg,
+        'newCollectable' => $newCollectable
     ]);
     exit;
 }
@@ -85,6 +90,7 @@ if ($betAmount > MAX_DB_INT) {
 // ---- database ----
 
 $config = require __DIR__ . '/config.php';
+require_once __DIR__ . '/gameLogic/gameHistory.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -114,7 +120,7 @@ try {
     // lock the user's row so two simultaneous spins can't spend the same coins
     $dbConn->begin_transaction();
 
-    $balanceQuery = $dbConn->prepare('SELECT balance, gameHistory FROM userData WHERE uid = ? FOR UPDATE');
+    $balanceQuery = $dbConn->prepare('SELECT balance, collectables FROM userData WHERE uid = ? FOR UPDATE');
     $balanceQuery->bind_param('s', $uid);
     $balanceQuery->execute();
     $balanceRow = $balanceQuery->get_result()->fetch_assoc();
@@ -127,10 +133,10 @@ try {
     }
     $balance = max(0, (int)($balanceRow['balance'] ?? 0));
 
-    // the player's past plays (card 113); NULL means none yet
-    $history = $balanceRow['gameHistory'] === null ? [] : json_decode($balanceRow['gameHistory'], true);
-    if (!is_array($history) || !array_is_list($history)) {
-        // stored history isn't a list: refuse rather than overwrite it
+    // the player's collector items (card 127); NULL means none yet
+    $collectables = $balanceRow['collectables'] === null ? [] : json_decode($balanceRow['collectables'], true);
+    if (!is_array($collectables) || !array_is_list($collectables)) {
+        // stored items aren't a list: refuse rather than overwrite them
         $dbConn->rollback();
         $dbConn->close();
         fail('database error', 500);
@@ -167,21 +173,23 @@ try {
     // lifetimeGains counts winnings only (see Documents/databaseSchema.md)
     $gain = $payout > 0 ? $payout : 0;
 
-    // one history entry per play, saved together with the balance (card 113)
-    $history[] = [
-        'game' => 'slots',
-        'betAmount' => $betAmount,
-        'balanceChange' => $balanceChange,
-        'playedAt' => $now,
-    ];
-    $historyJson = json_encode($history);
+    // the first win earns the Sports Medal, saved with the balance (card 127)
+    $newCollectable = null;
+    if ($win && !in_array(SPORTS_MEDAL, $collectables, true)) {
+        $collectables[] = SPORTS_MEDAL;
+        $newCollectable = SPORTS_MEDAL;
+    }
+    $collectablesJson = json_encode($collectables);
 
     $update = $dbConn->prepare(
-        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ?, gameHistory = ? WHERE uid = ?'
+        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ?, collectables = ? WHERE uid = ?'
     );
-    $update->bind_param('iiss', $newBalance, $gain, $historyJson, $uid);
+    $update->bind_param('iiss', $newBalance, $gain, $collectablesJson, $uid);
     $update->execute();
     $update->close();
+
+    // saved in the same transaction as the balance (gameLogic/gameHistory.php, card 113)
+    recordGamePlay($dbConn, $uid, 'slots', $betAmount, $balanceChange, $now);
 
     $dbConn->commit();
     $dbConn->close();
@@ -194,4 +202,4 @@ try {
     fail('database error', 500);
 }
 
-respond(true, $reels, $win, $payout, $balanceChange, $newBalance, '');
+respond(true, $reels, $win, $payout, $balanceChange, $newBalance, '', 200, $newCollectable);
