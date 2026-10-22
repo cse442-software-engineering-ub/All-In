@@ -7,10 +7,13 @@
 //    "authToken": <raw token returned by auth/login.php>}
 //
 // Response (JSON):
-//   {"success": true|false, "balanceChange": <int>, "errorMsg": <string>}
+//   {"success": true|false, "balanceChange": <int>, "errorMsg": <string>,
+//    "newCollectable": <int|null>}
 //
 //   balanceChange is +betAmount on a win, -betAmount on a loss, 0 on any error.
 //   The frontend can tell win/loss (and which side landed) from its sign.
+//   newCollectable is 1 (the Sports Medal) on the player's first win, when it
+//   is added to their collectables; null on every other reply (card 127).
 //
 // authToken is the raw UUID login.php hands the client; userAuth stores
 // sha256(authToken), so we hash before looking it up (same as getBalance.php
@@ -25,14 +28,16 @@ header('Content-Type: application/json');
 ini_set('display_errors', '0');
 
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
+const SPORTS_MEDAL = 1; // collectable id awarded on the first win (Profile's COLLECTIBLES)
 
-function respond(bool $success, int $balanceChange, string $errorMsg, int $status = 200): void
+function respond(bool $success, int $balanceChange, string $errorMsg, int $status = 200, ?int $newCollectable = null): void
 {
     http_response_code($status);
     echo json_encode([
         'success' => $success,
         'balanceChange' => $balanceChange,
-        'errorMsg' => $errorMsg
+        'errorMsg' => $errorMsg,
+        'newCollectable' => $newCollectable
     ]);
     exit;
 }
@@ -116,7 +121,7 @@ try {
     // lock the user's row so two simultaneous bets can't spend the same coins
     $dbConn->begin_transaction();
 
-    $balanceQuery = $dbConn->prepare('SELECT balance, gameHistory FROM userData WHERE uid = ? FOR UPDATE');
+    $balanceQuery = $dbConn->prepare('SELECT balance, gameHistory, collectables FROM userData WHERE uid = ? FOR UPDATE');
     $balanceQuery->bind_param('s', $uid);
     $balanceQuery->execute();
     $balanceRow = $balanceQuery->get_result()->fetch_assoc();
@@ -133,6 +138,15 @@ try {
     $history = $balanceRow['gameHistory'] === null ? [] : json_decode($balanceRow['gameHistory'], true);
     if (!is_array($history) || !array_is_list($history)) {
         // stored history isn't a list: refuse rather than overwrite it
+        $dbConn->rollback();
+        $dbConn->close();
+        fail('database error', 500);
+    }
+
+    // the player's collector items (card 127); NULL means none yet
+    $collectables = $balanceRow['collectables'] === null ? [] : json_decode($balanceRow['collectables'], true);
+    if (!is_array($collectables) || !array_is_list($collectables)) {
+        // stored items aren't a list: refuse rather than overwrite them
         $dbConn->rollback();
         $dbConn->close();
         fail('database error', 500);
@@ -167,11 +181,19 @@ try {
     ];
     $historyJson = json_encode($history);
 
+    // the first win earns the Sports Medal, saved with the balance (card 127)
+    $newCollectable = null;
+    if ($won && !in_array(SPORTS_MEDAL, $collectables, true)) {
+        $collectables[] = SPORTS_MEDAL;
+        $newCollectable = SPORTS_MEDAL;
+    }
+    $collectablesJson = json_encode($collectables);
+
     $update = $dbConn->prepare(
-        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ?, gameHistory = ? WHERE uid = ?'
+        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ?, gameHistory = ?, collectables = ? WHERE uid = ?'
     );
     $newBalance = $balance + $balanceChange;
-    $update->bind_param('iiss', $newBalance, $gain, $historyJson, $uid);
+    $update->bind_param('iisss', $newBalance, $gain, $historyJson, $collectablesJson, $uid);
     $update->execute();
     $update->close();
 
@@ -186,4 +208,4 @@ try {
     fail('database error', 500);
 }
 
-respond(true, $balanceChange, '');
+respond(true, $balanceChange, '', 200, $newCollectable);
