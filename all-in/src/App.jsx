@@ -20,6 +20,7 @@ import CoinFlip from './pages/CoinFlip.jsx';
 import './App.css';
 
 const BACK_TO_SETTINGS = { to: '/settings', label: 'Back to Settings' };
+const BACK_TO_PROFILE = { to: '/profile', label: 'Back to Profile' };
 
 function App() {
   return (
@@ -54,6 +55,16 @@ function App() {
           {/* Settings page links; pages not built yet */}
           <Route path="/terms" element={<Placeholder title="Terms & Privacy" back={BACK_TO_SETTINGS} />} />
           <Route path="/responsible-play" element={<Placeholder title="Responsible Play" back={BACK_TO_SETTINGS} />} />
+          {/* Profile's Account Settings links; pages not built yet */}
+          <Route path="/change-password" element={<Placeholder title="Change Password" back={BACK_TO_PROFILE} />} />
+          <Route path="/account-details" element={<Placeholder title="Account Details" back={BACK_TO_PROFILE} />} />
+          <Route path="/game-history" element={<Placeholder title="Game History" back={BACK_TO_PROFILE} />} />
+          <Route path="/email" element={<Placeholder title="Email Address" back={BACK_TO_PROFILE} />} />
+          {/* Any other address: a "work in progress" page instead of a blank screen */}
+          <Route
+            path="*"
+            element={<Placeholder title="Page not found" message="This page doesn't exist yet. It may still be in the works." />}
+          />
         </Route>
       </Routes>
     </AuthProvider>
