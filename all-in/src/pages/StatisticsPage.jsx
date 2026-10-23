@@ -1,14 +1,19 @@
-import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import mockStats from '../data/mockStats';
+import { getGameStats } from '../api/stats';
+import { summarizeGames } from '../utils/gameStats';
+import { GAME_ART } from '../data/gameArt';
 import './StatisticsPage.css';
 
-// Statistics page (Figma "All In — Statistics"), opened from Profile's
+// Statistics page in the casino theme, opened from Profile's
 // Account Settings. One row per game with wins, losses, win rate and net
 // coins; pressing a row opens that game's history right under it. Rows open
-// and close on their own, so several can be open at once. Uses sample data
-// from src/data/mockStats.js until a stats endpoint exists.
+// and close on their own, so several can be open at once. The plays come
+// from api/userStats/getGameStats.php (src/api/stats.js) and are grouped per
+// game by src/utils/gameStats.js.
+
+const LOAD_ERROR = "Couldn't load your statistics. Please try again.";
 
 // "+10 Coins", "-3,240 Coins" or "0 Coins"
 function formatCoins(amount) {
@@ -30,8 +35,8 @@ function tone(amount) {
 }
 
 // "Oct 14, 2026 · 9:45 PM"
-function formatPlayedAt(iso) {
-  const d = new Date(iso);
+function formatPlayedAt(d) {
+  if (!d) return 'Date unknown';
   const date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   return `${date} · ${time}`;
@@ -41,7 +46,7 @@ function GameRow({ game, open, onToggle }) {
   const rate = winRate(game.wins, game.losses);
   const t = tone(game.net);
   const panelId = `stats_history_${game.gameId}`;
-  const history = [...game.history].sort((a, b) => new Date(b.playedAt) - new Date(a.playedAt));
+  const { history } = game;
 
   return (
     <li className={`stats-game stats-game--${t}${open ? ' is-open' : ''}`}>
@@ -54,7 +59,10 @@ function GameRow({ game, open, onToggle }) {
         onClick={onToggle}
       >
         <span className="stats-strip" aria-hidden="true" />
-        <span className="stats-icon" aria-hidden="true">{game.icon}</span>
+        {/* The same game picture as the Game Selection card; emoji if there isn't one */}
+        <span className="stats-icon" aria-hidden="true">
+          {GAME_ART[game.gameId] ? <img src={GAME_ART[game.gameId]} alt="" /> : game.icon}
+        </span>
         <span className="stats-info">
           <span className="stats-name">{game.name}</span>
           <span className="stats-meta">{game.wins}W · {game.losses}L</span>
@@ -93,9 +101,44 @@ function GameRow({ game, open, onToggle }) {
 }
 
 export default function StatisticsPage() {
-  const { loggedIn } = useAuth();
+  const { loggedIn, logout } = useAuth();
+  const navigate = useNavigate();
   // ids of the games whose history is open
   const [openIds, setOpenIds] = useState(() => new Set());
+  // 'loading' until getGameStats.php answers, then 'loaded' or 'error'
+  const [status, setStatus] = useState('loading');
+  const [games, setGames] = useState([]);
+
+  // Asks getGameStats.php for the plays; the caller sets 'loading' first
+  const load = useCallback(() => {
+    let ignore = false;
+    getGameStats()
+      .then((data) => {
+        if (ignore) return;
+        setGames(summarizeGames(data.gameHistory));
+        setStatus('loaded');
+      })
+      .catch((err) => {
+        if (ignore) return;
+        // Expired or missing login: drop the old token and sign in again
+        if (err.message === 'not logged in') {
+          logout();
+          navigate('/login', { replace: true });
+          return;
+        }
+        setStatus('error');
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [logout, navigate]);
+
+  // One getGameStats.php request each time the page opens
+  useEffect(() => {
+    if (!loggedIn) return undefined;
+    return load();
+    // run once when the page opens
+  }, []);
 
   // Stats belong to an account; send logged-out visitors to log in
   if (!loggedIn) return <Navigate to="/login" replace />;
@@ -121,20 +164,45 @@ export default function StatisticsPage() {
           <div className="stats-divider" />
         </header>
 
-        <p className="stats-count">
-          {mockStats.length} {mockStats.length === 1 ? 'GAME' : 'GAMES'} TRACKED
-        </p>
+        {status === 'loading' && (
+          <p id="stats_loading" className="stats-status" role="status">Loading your statistics…</p>
+        )}
 
-        <ul id="stats_list" className="stats-list" aria-label="Games">
-          {mockStats.map((game) => (
-            <GameRow
-              key={game.gameId}
-              game={game}
-              open={openIds.has(game.gameId)}
-              onToggle={() => toggle(game.gameId)}
-            />
-          ))}
-        </ul>
+        {status === 'error' && (
+          <div className="stats-status stats-status--error" role="alert">
+            <p id="stats_error">{LOAD_ERROR}</p>
+            <button
+              id="stats_retry"
+              type="button"
+              className="stats-retry"
+              onClick={() => {
+                setStatus('loading');
+                load();
+              }}
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {status === 'loaded' && (
+          <>
+            <p className="stats-count">
+              {games.length} {games.length === 1 ? 'GAME' : 'GAMES'} TRACKED
+            </p>
+
+            <ul id="stats_list" className="stats-list" aria-label="Games">
+              {games.map((game) => (
+                <GameRow
+                  key={game.gameId}
+                  game={game}
+                  open={openIds.has(game.gameId)}
+                  onToggle={() => toggle(game.gameId)}
+                />
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </div>
   );
