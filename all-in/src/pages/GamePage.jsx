@@ -1,29 +1,30 @@
-import { useParams, Link } from 'react-router-dom'
-import './HomePage.css'
+import { useParams } from 'react-router-dom'
 import { games } from '../data/mockData.js'
+import Placeholder from './Placeholder.jsx'
 
-// Stub for each game. Real game results must come from PHP, not React.
+const BACK_TO_GAMES = { to: '/games', label: 'Back to games' }
+
+// Stub for each game that isn't built yet. Real game results must come from
+// PHP, not React.
 export default function GamePage() {
   const { gameId } = useParams()
   const game = games.find((g) => g.id === gameId)
 
   if (!game) {
     return (
-      <div className="home page">
-        <h1 className="page-title">Game not found</h1>
-        <Link to="/home" className="btn btn-gold btn-small">Back to home</Link>
-      </div>
+      <Placeholder
+        title="Game not found"
+        message="We couldn't find that game. Pick one from the game list."
+        back={BACK_TO_GAMES}
+      />
     )
   }
 
   return (
-    <div className="home page">
-      <div className={`game-hero game-tile--${game.theme}`}>
-        <span className="game-icon game-icon--big" aria-hidden="true">{game.icon}</span>
-      </div>
-      <h1 className="page-title">{game.name}</h1>
-      <p className="page-text">This game isn't built yet.</p>
-      <Link to="/home" className="btn btn-gold btn-small">Back to home</Link>
-    </div>
+    <Placeholder
+      title={game.name}
+      message={`${game.name} isn't built yet. We're working on it, so check back soon.`}
+      back={BACK_TO_GAMES}
+    />
   )
 }
