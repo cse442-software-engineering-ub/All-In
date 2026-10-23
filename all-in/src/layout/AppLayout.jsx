@@ -1,4 +1,4 @@
-import { Outlet } from 'react-router-dom'
+import { Link, Outlet } from 'react-router-dom'
 import { BalanceProvider } from '../context/BalanceContext.jsx'
 import BalanceDisplay from '../components/BalanceDisplay.jsx'
 import '../styles/theme.css'
@@ -11,7 +11,15 @@ export default function AppLayout() {
     <BalanceProvider>
       <div className="app-shell">
         <header className="app-header">
-          <span className="app-title">All In</span>
+          {/* Same logo and "ALL In" wordmark as the landing page; goes to
+              the landing page, which sends logged-in players on to Home */}
+          <Link to="/" className="app-brand" aria-label="All In home">
+            <img src={`${import.meta.env.BASE_URL}casinologo-removebg-preview.png`} alt="" className="app-brand-logo" />
+            <span className="app-brand-word" aria-hidden="true">
+              <span className="word-all">ALL</span>
+              <span className="word-in">In</span>
+            </span>
+          </Link>
           <BalanceDisplay />
         </header>
         <main className="app-main">

@@ -1,56 +1,86 @@
 import { createContext, useContext, useEffect, useState } from 'react';
+import {
+  getAuthToken,
+  setAuthToken as saveTokenCookie,
+  clearAuthToken,
+  moveOldTokenToCookie,
+} from '../api/auth';
 
-// How often to re-check localStorage for a token set from the console, in
-// dev only. A same-tab localStorage.setItem() never fires the 'storage'
-// event (that only fires in *other* tabs), so without this a console test
-// would need a full reload to take effect.
+// The login token is kept in a cookie (see src/api/auth.js). Cookies don't
+// announce changes the way localStorage does, so open tabs are kept in step
+// two ways: a BroadcastChannel message when this tab logs in or out, and a
+// fresh read of the cookie whenever a tab comes back into view (which also
+// notices the cookie expiring after 6 hours).
+const CHANNEL_NAME = 'allin-auth';
+
+// How often to re-read the cookie in dev only, so a token set from the
+// console (document.cookie = ...) takes effect without a reload.
 const DEV_POLL_MS = 1000;
+
+// Runs once when this file loads, before the first render reads the cookie
+moveOldTokenToCookie();
 
 const AuthContext = createContext(null);
 
+function openChannel() {
+  try {
+    return typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(CHANNEL_NAME);
+  } catch {
+    return null;
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [authToken, setAuthToken] = useState(
-    localStorage.getItem('authToken') || null
-  );
+  const [authToken, setAuthToken] = useState(() => getAuthToken());
+
+  // Re-read the cookie; keeps the same value (no re-render) if unchanged
+  const recheck = () => {
+    setAuthToken((current) => {
+      const next = getAuthToken();
+      return next === current ? current : next;
+    });
+  };
+
+  const tellOtherTabs = () => {
+    const channel = openChannel();
+    if (!channel) return;
+    channel.postMessage('changed');
+    channel.close();
+  };
 
   const login = (token) => {
-    localStorage.setItem('authToken', token);
-    setAuthToken(token);
+    saveTokenCookie(token);
+    setAuthToken(getAuthToken());
+    tellOtherTabs();
   };
 
   const logout = () => {
-    localStorage.removeItem('authToken');
+    clearAuthToken();
     setAuthToken(null);
+    tellOtherTabs();
   };
 
   // keep tabs in sync with each other
   useEffect(() => {
-    function onStorage(e) {
-      if (e.key === 'authToken' || e.key === null) {
-        setAuthToken(localStorage.getItem('authToken') || null);
-      }
-    }
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
+    const channel = openChannel();
+    if (channel) channel.onmessage = recheck;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') recheck();
+    };
+    window.addEventListener('focus', recheck);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      if (channel) channel.close();
+      window.removeEventListener('focus', recheck);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, []);
 
-  // dev-only: pick up a token set from this same tab's console (e.g.
-  // localStorage.setItem('authToken', 'test')), which 'storage' can't see
+  // dev-only: pick up a token set from this tab's console
   useEffect(() => {
-    if (!import.meta.env.DEV) return;
-
-    function recheck() {
-      setAuthToken((current) => {
-        const next = localStorage.getItem('authToken') || null;
-        return next === current ? current : next;
-      });
-    }
-    window.addEventListener('focus', recheck);
+    if (!import.meta.env.DEV) return undefined;
     const interval = setInterval(recheck, DEV_POLL_MS);
-    return () => {
-      window.removeEventListener('focus', recheck);
-      clearInterval(interval);
-    };
+    return () => clearInterval(interval);
   }, []);
 
   return (
