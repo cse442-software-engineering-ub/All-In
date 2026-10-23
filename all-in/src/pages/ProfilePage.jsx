@@ -94,6 +94,11 @@ function ProfilePage() {
             profile={profile}
             twoFactorOn={twoFactorOn}
             onToggleTwoFactor={() => setTwoFactorOn((on) => !on)}
+            onLogOut={() => {
+              // Drop the saved login and go to the landing page (Story 12)
+              logout();
+              navigate('/', { replace: true });
+            }}
           />
         )}
       </div>
@@ -104,7 +109,7 @@ function ProfilePage() {
 // Everything below the page heading, drawn from profile.php's data, inside
 // the gold frame: the player card on top, then Level and Collector Items on
 // the left and Account Settings on the right (stacked on phones).
-function ProfileDetails({ profile, twoFactorOn, onToggleTwoFactor }) {
+function ProfileDetails({ profile, twoFactorOn, onToggleTwoFactor, onLogOut }) {
   const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
   const title = profile.title || DEFAULT_TITLE;
   const avatarSrc = import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR);
@@ -199,7 +204,7 @@ function ProfileDetails({ profile, twoFactorOn, onToggleTwoFactor }) {
                 />
               </div>
             </div>
-            <button type="button" className="profile-logout">⎋ Log Out</button>
+            <button id="profile_logout" type="button" className="profile-logout" onClick={onLogOut}>⎋ Log Out</button>
           </section>
         </div>
       </div>

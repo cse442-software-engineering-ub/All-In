@@ -173,8 +173,9 @@ function SettingsPage() {
             {SOCIAL_LINKS.map((l) => <LinkRow key={l.id} {...l} />)}
           </Section>
 
-          {/* Log Out isn't part of card 81; it doesn't do anything yet */}
-          <button id="settings_logout" type="button" className="settings-logout">
+          {/* Log Out drops the saved login; the guard above then sends the
+              player to the landing page (Story 12) */}
+          <button id="settings_logout" type="button" className="settings-logout" onClick={logout}>
             <span aria-hidden="true">⎋</span> Log Out
           </button>
         </div>
