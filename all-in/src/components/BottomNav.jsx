@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import './BottomNav.css'
 
 const items = [
   { to: '/leaderboard', label: 'Leaderboard', icon: '🏆' },
