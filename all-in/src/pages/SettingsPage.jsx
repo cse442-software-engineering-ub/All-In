@@ -9,7 +9,9 @@ import './SettingsPage.css';
 
 // Settings page from the Figma design. The switches, slider and Theme
 // dropdown change the shared settings (SettingsProvider), which start from
-// src/data/mockSettings.js. Each change is saved to the account
+// src/data/mockSettings.js until SettingsLoader brings in the account's
+// saved Master Volume and Sound Effects; the controls are locked while that
+// loads. Each change is saved to the account
 // (api/settings/saveSettings.php) with a "Settings saved" / "Settings not
 // saved" pop-up (useSettingsSaver).
 // Element IDs (settings_*) are the ones the acceptance tests look for.
@@ -24,7 +26,7 @@ const SOCIAL_LINKS = [
 ];
 
 // A real <button>, so Space and Enter flip it too.
-function Toggle({ id, label, checked, onChange }) {
+function Toggle({ id, label, checked, disabled, onChange }) {
   return (
     <button
       type="button"
@@ -32,6 +34,7 @@ function Toggle({ id, label, checked, onChange }) {
       id={id}
       aria-label={label}
       aria-checked={checked}
+      disabled={disabled}
       className={`settings-toggle${checked ? ' is-on' : ''}`}
       onClick={() => onChange(!checked)}
     >
@@ -41,7 +44,7 @@ function Toggle({ id, label, checked, onChange }) {
 }
 
 function ToggleRow({ id, icon, label, settingKey, onSave }) {
-  const { settings } = useSettings();
+  const { settings, loading } = useSettings();
   return (
     <div className="settings-row">
       <span className="settings-icon" aria-hidden="true">{icon}</span>
@@ -50,6 +53,7 @@ function ToggleRow({ id, icon, label, settingKey, onSave }) {
         id={id}
         label={label}
         checked={settings[settingKey]}
+        disabled={loading}
         onChange={(value) => onSave(settingKey, value)}
       />
     </div>
@@ -77,7 +81,7 @@ function Section({ title, children }) {
 
 function SettingsPage() {
   const { loggedIn, logout } = useAuth();
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting, loading } = useSettings();
   // An expired login goes to the login page instead of the landing page
   const [sessionExpired, setSessionExpired] = useState(false);
   const { saveSetting, commitSetting, toast, toastVisible } = useSettingsSaver({
@@ -133,6 +137,7 @@ function SettingsPage() {
                   max="100"
                   step="1"
                   value={settings.masterVolume}
+                  disabled={loading}
                   onChange={(e) => updateSetting('masterVolume', Number(e.target.value))}
                   className="settings-slider"
                   style={{ '--fill': `${settings.masterVolume}%` }}
@@ -158,6 +163,7 @@ function SettingsPage() {
                 id="settings_theme"
                 className="settings-select"
                 value={settings.theme}
+                disabled={loading}
                 onChange={(e) => saveSetting('theme', e.target.value)}
               >
                 {THEMES.map((t) => <option key={t} value={t}>{t}</option>)}

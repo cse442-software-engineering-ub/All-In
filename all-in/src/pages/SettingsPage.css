@@ -250,6 +250,14 @@
   background: var(--auth-bg);
 }
 
+/* Locked while the saved settings load after a login */
+.settings-toggle:disabled,
+.settings-slider:disabled,
+.settings-select:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
 /* Log out */
 .settings-logout {
   width: 100%;
