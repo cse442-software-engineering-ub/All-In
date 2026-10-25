@@ -83,7 +83,8 @@ export default function HomePage() {
     username: profile.username,
     avatarUrl: import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR),
   }
-  const muted = settings.muteAll
+  // The speaker button turns Sound Effects off and on for this visit
+  const muted = !settings.soundEffects
 
   return (
     // home-bg paints the neon casino strip edge to edge (imported, so a
@@ -107,7 +108,7 @@ export default function HomePage() {
             <button
               type="button"
               className="icon-button"
-              onClick={() => updateSetting('muteAll', !muted)}
+              onClick={() => updateSetting('soundEffects', muted)}
               aria-pressed={!muted}
               aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
             >

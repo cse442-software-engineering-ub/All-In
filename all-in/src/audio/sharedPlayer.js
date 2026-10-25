@@ -16,12 +16,10 @@ export function applySettings(next) {
   updateMusicVolume();
 }
 
-// 0..1 volume for a channel ('sfx' or 'music') after Mute All, the
-// channel's switch and Master Volume are applied.
+// 0..1 volume for a channel ('sfx' or 'music'). Master Volume sets both;
+// Sound Effects turns only the effects off, so music follows Master Volume.
 export function channelVolume(channel) {
-  if (settings.muteAll) return 0;
   if (channel === 'sfx' && !settings.soundEffects) return 0;
-  if (channel === 'music' && !settings.music) return 0;
   return settings.masterVolume / 100;
 }
 
@@ -132,17 +130,15 @@ function updateMusicVolume() {
   if (music.gain) music.gain.gain.value = volume;
 }
 
-// Shows a notification. kind is 'general' or 'dailyBonus'.
-// Returns true if it was shown.
+// Shows a notification. kind is 'general' or 'dailyBonus'. There are no
+// notification settings, so it's always shown. Returns true.
 export function notify(message, kind = 'general') {
-  if (!settings.notifications) return false;
-  if (kind === 'dailyBonus' && !settings.dailyBonusReminders) return false;
   const notification = { id: Date.now() + Math.random(), message, kind };
   notificationListeners.forEach((listener) => listener(notification));
   return true;
 }
 
-// Used by <Notifications /> to display what notify() lets through.
+// Used by <Notifications /> to display what notify() sends.
 export function onNotification(listener) {
   notificationListeners.add(listener);
   return () => notificationListeners.delete(listener);

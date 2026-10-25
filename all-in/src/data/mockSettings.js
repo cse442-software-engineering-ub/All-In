@@ -1,18 +1,11 @@
-// The settings the app starts with until they are loaded from the player's
-// account (a separate task; see src/settings/settingsApi.js).
+// The settings the app starts with before a player logs in, and goes back to
+// on Log Out (SettingsLoader loads the account's own after a login).
 // Edit these and reload the page to start with different settings.
 //
-// Defaults:
-//   soundEffects: true, music: true, muteAll: false, masterVolume: 100,
-//   notifications: true, dailyBonusReminders: true, theme: 'Dark'
+// Defaults: masterVolume: 100, soundEffects: true
 const mockSettings = {
-  soundEffects: true,
-  music: true,
-  muteAll: false,
   masterVolume: 100, // 0-100 (percent)
-  notifications: true,
-  dailyBonusReminders: true,
-  theme: 'Dark', // 'Dark' or 'Light'
+  soundEffects: true,
 };
 
 export default mockSettings;
