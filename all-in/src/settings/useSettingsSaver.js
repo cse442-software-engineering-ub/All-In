@@ -18,10 +18,22 @@ const FADE_MS = 300; // must match the fade in SettingsPage.css
 // the same key has replaced while waiting is skipped (e.g. arrow-key presses
 // on the slider), and only the newest save decides what the control shows.
 export function useSettingsSaver({ onNotLoggedIn } = {}) {
-  const { settings, updateSetting } = useSettings();
+  const { settings, updateSetting, accountSettings } = useSettings();
 
   const stored = useRef({ ...settings }); // what the account last stored
   const requested = useRef({ ...settings }); // last value sent for each key
+
+  // Settings loaded at login while the page is open replace what it started
+  // with, so later saves build on them instead of the defaults. Only a new
+  // load counts: on opening the page, `settings` already includes any saves
+  // made since the login.
+  const seenAccountSettings = useRef(accountSettings);
+  useEffect(() => {
+    if (accountSettings === seenAccountSettings.current) return;
+    seenAccountSettings.current = accountSettings;
+    stored.current = { ...accountSettings };
+    requested.current = { ...accountSettings };
+  }, [accountSettings]);
   const counts = useRef({});
   const queue = useRef(Promise.resolve());
   const timers = useRef([]);

@@ -17,6 +17,7 @@ import AppLayout from './layout/AppLayout.jsx';
 import { BalanceProvider } from './context/BalanceContext.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
 import CoinFlip from './pages/CoinFlip.jsx';
+import SettingsLoader from './settings/SettingsLoader';
 import './App.css';
 
 const BACK_TO_SETTINGS = { to: '/settings', label: 'Back to Settings' };
@@ -25,6 +26,7 @@ const BACK_TO_PROFILE = { to: '/profile', label: 'Back to Profile' };
 function App() {
   return (
     <AuthProvider>
+      <SettingsLoader />
       <Routes>
         {/* Outside AppLayout so the site header (title, level, balance)
             doesn't show on the settings page */}

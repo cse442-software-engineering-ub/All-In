@@ -8,6 +8,12 @@ import { normalizeSettings } from './settingsSchema';
 export default function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(() => normalizeSettings(mockSettings));
   const settingsRef = useRef(settings);
+  // True while the logged-in player's saved settings are being loaded
+  // (SettingsLoader); the Settings page locks its controls until then.
+  const [loading, setLoading] = useState(false);
+  // The settings the account last gave the app (or the defaults after a log
+  // out); useSettingsSaver starts its saves from these.
+  const [accountSettings, setAccountSettings] = useState(null);
 
   // Layout effect so the theme and the shared player are updated before the
   // browser paints and before the next click, so changes apply right away.
@@ -25,10 +31,23 @@ export default function SettingsProvider({ children }) {
     setSettings(next);
   }, []);
 
+  // Swaps in a whole set of settings at once and ends the loading.
+  const replaceSettings = useCallback((raw) => {
+    const next = normalizeSettings(raw);
+    settingsRef.current = next;
+    applySettings(next);
+    setSettings(next);
+    setAccountSettings(next);
+    setLoading(false);
+  }, []);
+
   useEffect(() => {
     if (import.meta.env.DEV) return installDevTools(() => settingsRef.current, updateSetting);
   }, [updateSetting]);
 
-  const value = useMemo(() => ({ settings, updateSetting }), [settings, updateSetting]);
+  const value = useMemo(
+    () => ({ settings, updateSetting, loading, setLoading, accountSettings, replaceSettings }),
+    [settings, updateSetting, loading, accountSettings, replaceSettings],
+  );
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
