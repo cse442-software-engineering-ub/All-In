@@ -55,13 +55,11 @@ function App() {
           <Route path="/games/poker" element={<Poker />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
           <Route path="/games/:gameId" element={<GamePage />} />
-          {/* Home's bottom nav links; pages not built yet */}
+          {/* Home's bottom nav: Leaderboard isn't built yet */}
           <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
-          <Route path="/history" element={<Placeholder title="History" />} />
           {/* Profile's Account Settings links; pages not built yet */}
           <Route path="/change-password" element={<Placeholder title="Change Password" back={BACK_TO_PROFILE} />} />
           <Route path="/account-details" element={<Placeholder title="Account Details" back={BACK_TO_PROFILE} />} />
-          <Route path="/game-history" element={<Placeholder title="Game History" back={BACK_TO_PROFILE} />} />
           <Route path="/email" element={<Placeholder title="Email Address" back={BACK_TO_PROFILE} />} />
           {/* Any other address: a "work in progress" page instead of a blank screen */}
           <Route

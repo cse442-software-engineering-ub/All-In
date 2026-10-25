@@ -27,7 +27,6 @@ const COLLECTIBLES = [
 const SETTINGS_LINKS = [
   { icon: '🔑', label: 'Change Password', to: '/change-password' },
   { icon: '👤', label: 'Account Details', to: '/account-details' },
-  { icon: '📜', label: 'Game History', to: '/game-history' },
   { icon: '📊', label: 'Statistics', to: '/statistics' },
   { icon: '👥', label: 'Friends', to: '/friends' },
   { icon: '✉️', label: 'Email Address', to: '/email' },
