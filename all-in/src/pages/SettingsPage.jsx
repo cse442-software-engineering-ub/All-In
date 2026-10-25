@@ -18,8 +18,8 @@ import './SettingsPage.css';
 // Element IDs (settings_*) are the ones the acceptance tests look for.
 
 // Target pages aren't built yet, so these open "coming soon" pages.
-const SOCIAL_LINKS = [
-  { id: 'settings_friends', icon: '👥', label: 'Friends', to: '/friends' },
+// Friends is in Profile's Account Settings.
+const SAFETY_LINKS = [
   { id: 'settings_responsible_play', icon: '🛡️', label: 'Responsible Play', to: '/responsible-play' },
 ];
 
@@ -153,8 +153,8 @@ function SettingsPage() {
             </div>
           </Section>
 
-          <Section title={'Social & Safety'}>
-            {SOCIAL_LINKS.map((l) => <LinkRow key={l.id} {...l} />)}
+          <Section title="Safety">
+            {SAFETY_LINKS.map((l) => <LinkRow key={l.id} {...l} />)}
           </Section>
 
           {/* Log Out drops the saved login; the guard above then sends the
