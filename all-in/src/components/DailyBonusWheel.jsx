@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { JACKPOT, WHEEL_VALUES, formatChips, shortChips, spinDailyBonus } from '../api/dailyBonus.js'
+import { bonusTier } from '../utils/bonusTier.js'
+import BonusCelebration from './BonusCelebration.jsx'
 import './DailyBonusWheel.css'
 
 // The Daily Bonus Wheel pop-up (card 130), opened from the "Daily Bonus!"
@@ -15,8 +17,9 @@ import './DailyBonusWheel.css'
 // the result and the lights hold still.
 //
 // Element IDs (bonus_wheel_*) are what the task tests look for.
-// Card 153 adds the small/big celebration where the wheel stops (see
-// "celebration" below); .bonus-wheel-rim is the gold ring it flashes.
+// When the wheel stops, BonusCelebration (card 153) plays the small or big
+// win sound and animation for the prize (src/utils/bonusTier.js); a big win
+// also flashes .bonus-wheel-rim.
 
 const SPIN_MS = 5000 // keep in step with the transition in DailyBonusWheel.css
 const SLICE = 360 / WHEEL_VALUES.length
@@ -81,6 +84,10 @@ export default function DailyBonusWheel({ canSpin: canSpinProp, lastWin, onSpun,
   const closeRef = useRef(null)
   const wheelRef = useRef(null)
   const pointerRef = useRef(null)
+  const lineRef = useRef(null)
+  // { tier, lineY } while the celebration shows, then null
+  const [celebration, setCelebration] = useState(null)
+  const endCelebration = useCallback(() => setCelebration(null), [])
 
   useEffect(() => {
     (canSpin ? spinRef : closeRef).current?.focus()
@@ -133,7 +140,15 @@ export default function DailyBonusWheel({ canSpin: canSpinProp, lastWin, onSpun,
       setAmount(won)
       setRotation((r) => rotationFor(index, r, reduce ? 0 : EXTRA_TURNS))
       setPhase('spinning')
-      timer.current = setTimeout(() => setPhase('done'), reduce ? 0 : SPIN_MS)
+      timer.current = setTimeout(() => {
+        setPhase('done')
+        // card 153: celebrate once, centred on the "You won N chips!" line
+        const line = lineRef.current
+        setCelebration({
+          tier: bonusTier(won),
+          lineY: line ? line.offsetTop + line.offsetHeight / 2 : 0,
+        })
+      }, reduce ? 0 : SPIN_MS)
     } catch (err) {
       if (err.message === 'already spun today') {
         setPhase('used')
@@ -167,7 +182,7 @@ export default function DailyBonusWheel({ canSpin: canSpinProp, lastWin, onSpun,
     <div className="bonus-wheel-backdrop" role="presentation">
       <div
         id="bonus_wheel_dialog"
-        className={`bonus-wheel-modal is-${phase}`}
+        className={`bonus-wheel-modal is-${phase}${celebration?.tier === 'big' ? ' is-celebrating-big' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="bonus_wheel_title"
@@ -268,6 +283,7 @@ export default function DailyBonusWheel({ canSpin: canSpinProp, lastWin, onSpun,
         </div>
 
         <p
+          ref={lineRef}
           id="bonus_wheel_result"
           className={`bonus-wheel-line${won ? ' is-win' : ''}${phase === 'error' || phase === 'used' ? ' is-error' : ''}`}
           aria-live="polite"
@@ -275,7 +291,9 @@ export default function DailyBonusWheel({ canSpin: canSpinProp, lastWin, onSpun,
           {line}
         </p>
 
-        {/* celebration: card 153 renders it here when phase is 'done' */}
+        {celebration && (
+          <BonusCelebration tier={celebration.tier} lineY={celebration.lineY} onDone={endCelebration} />
+        )}
 
         <div className="bonus-wheel-actions">
           <button
