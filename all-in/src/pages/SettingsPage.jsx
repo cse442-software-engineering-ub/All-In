@@ -5,6 +5,7 @@ import { useSettings } from '../settings/SettingsContext';
 import { useSettingsSaver } from '../settings/useSettingsSaver';
 import { SOUNDS, playSound } from '../audio/sharedPlayer';
 import SaveToast from '../components/SaveToast';
+import BottomNav from '../components/BottomNav';
 import './SettingsPage.css';
 
 // Settings page from the Figma design, trimmed to the two settings: Master
@@ -16,12 +17,6 @@ import './SettingsPage.css';
 // (api/settings/saveSettings.php) with a "Settings saved" / "Settings not
 // saved" pop-up (useSettingsSaver).
 // Element IDs (settings_*) are the ones the acceptance tests look for.
-
-// Target pages aren't built yet, so these open "coming soon" pages.
-// Friends is in Profile's Account Settings.
-const SAFETY_LINKS = [
-  { id: 'settings_responsible_play', icon: '🛡️', label: 'Responsible Play', to: '/responsible-play' },
-];
 
 // A real <button>, so Space and Enter flip it too.
 function Toggle({ id, label, checked, disabled, onChange }) {
@@ -55,16 +50,6 @@ function ToggleRow({ id, icon, label, settingKey, onSave }) {
         onChange={(value) => onSave(settingKey, value)}
       />
     </div>
-  );
-}
-
-function LinkRow({ id, icon, label, to }) {
-  return (
-    <Link id={id} to={to} className="settings-row settings-link">
-      <span className="settings-icon" aria-hidden="true">{icon}</span>
-      <span className="settings-label">{label}</span>
-      <span className="settings-chevron" aria-hidden="true">›</span>
-    </Link>
   );
 }
 
@@ -120,7 +105,7 @@ function SettingsPage() {
           <Link id="settings_back" to="/home" className="settings-back" aria-label="Back to Home">←</Link>
           <div>
             <h1 id="settings_title">Settings</h1>
-            <p id="settings_subtitle">Sound and safety</p>
+            <p id="settings_subtitle">Sound</p>
           </div>
         </div>
 
@@ -153,10 +138,6 @@ function SettingsPage() {
             </div>
           </Section>
 
-          <Section title="Safety">
-            {SAFETY_LINKS.map((l) => <LinkRow key={l.id} {...l} />)}
-          </Section>
-
           {/* Log Out drops the saved login; the guard above then sends the
               player to the landing page (Story 12) */}
           <button id="settings_logout" type="button" className="settings-logout" onClick={logout}>
@@ -164,6 +145,7 @@ function SettingsPage() {
           </button>
         </div>
       </div>
+      <BottomNav />
     </div>
   );
 }

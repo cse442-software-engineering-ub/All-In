@@ -22,7 +22,6 @@ import Poker from './pages/Poker.jsx';
 import SettingsLoader from './settings/SettingsLoader';
 import './App.css';
 
-const BACK_TO_SETTINGS = { to: '/settings', label: 'Back to Settings' };
 const BACK_TO_PROFILE = { to: '/profile', label: 'Back to Profile' };
 
 function App() {
@@ -59,8 +58,6 @@ function App() {
           {/* Home's bottom nav links; pages not built yet */}
           <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
           <Route path="/history" element={<Placeholder title="History" />} />
-          {/* Settings page links; pages not built yet */}
-          <Route path="/responsible-play" element={<Placeholder title="Responsible Play" back={BACK_TO_SETTINGS} />} />
           {/* Profile's Account Settings links; pages not built yet */}
           <Route path="/change-password" element={<Placeholder title="Change Password" back={BACK_TO_PROFILE} />} />
           <Route path="/account-details" element={<Placeholder title="Account Details" back={BACK_TO_PROFILE} />} />

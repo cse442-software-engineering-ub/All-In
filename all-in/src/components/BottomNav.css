@@ -1,0 +1,60 @@
+/* The bar at the bottom of the screen (Home and Settings). A page can set
+   --nav-height and --max-width to fit it to its own layout; otherwise it's
+   72px tall (80px on desktop) and 480px wide. Colors come from the shared
+   casino tokens in App.css, so it looks the same on every page. */
+.bottom-nav {
+  --bn-height: var(--nav-height, 72px);
+
+  position: fixed;
+  bottom: 0; left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: var(--max-width, 480px);
+  height: calc(var(--bn-height) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: rgba(8, 11, 34, 0.92);
+  backdrop-filter: blur(10px);
+  border-top: 2px solid rgba(240, 180, 41, 0.55);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
+  font-family: var(--font-body);
+  line-height: 1.3;
+  z-index: 10;
+}
+.nav-item {
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+.nav-item:hover { color: var(--color-text); }
+.nav-item.is-active { color: var(--color-accent); }
+.nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 30%; right: 30%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--color-accent);
+  box-shadow: 0 0 10px var(--color-accent);
+}
+.nav-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; }
+.nav-icon { font-size: 1.35rem; }
+.nav-label { font-size: 0.85rem; font-weight: 600; }
+
+@media (max-width: 380px) {
+  .nav-label { font-size: 0.72rem; }
+}
+
+@media (min-width: 900px) {
+  .bottom-nav { --bn-height: var(--nav-height, 80px); }
+  .nav-icon { font-size: 1.6rem; }
+  .nav-label { font-size: 0.95rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item { transition: none; }
+}
