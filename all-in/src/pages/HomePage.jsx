@@ -3,7 +3,6 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getProfile } from '../api/profile.js'
 import { useBalance } from '../context/BalanceContext.jsx'
-import { useSettings } from '../settings/SettingsContext.js'
 import mockProfiles from '../data/mockProfiles.js'
 import { getLevelInfo } from '../utils/level.js'
 import HeroBanner from '../components/HeroBanner.jsx'
@@ -23,7 +22,6 @@ const DEFAULT_AVATAR = 'avatars/default.png'
 // the name and avatar still come from mock data (separate task).
 export default function HomePage() {
   const { loggedIn, logout } = useAuth()
-  const { settings, updateSetting } = useSettings()
   const { loadBalance } = useBalance()
 
   // Fresh balance each time Home opens. loadBalance() reuses a request that's
@@ -83,8 +81,6 @@ export default function HomePage() {
     username: profile.username,
     avatarUrl: import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR),
   }
-  // The speaker button turns Sound Effects off and on for this visit
-  const muted = !settings.soundEffects
 
   return (
     // home-bg paints the neon casino strip edge to edge (imported, so a
@@ -105,15 +101,6 @@ export default function HomePage() {
               {/* The star is drawn by CSS so the text stays exactly "Level N" */}
               <span id="home_level_badge" className="level-badge">Level {level ?? '—'}</span>
             </div>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => updateSetting('soundEffects', muted)}
-              aria-pressed={!muted}
-              aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-            >
-              {muted ? '🔇' : '🔊'}
-            </button>
           </div>
         </HeroBanner>
 
