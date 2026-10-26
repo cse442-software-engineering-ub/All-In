@@ -126,21 +126,6 @@
 /* Star drawn here, not in the markup, so the badge text stays "Level N" */
 .level-badge::before { content: '★'; }
 
-.icon-button {
-  /* Top-right corner of the banner, over the scene */
-  position: absolute;
-  z-index: 2;
-  top: 18px;
-  right: 18px;
-  width: 46px; height: 46px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  background: rgba(10, 14, 42, 0.75);
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.icon-button:hover { border-color: var(--gold); box-shadow: 0 0 14px rgba(240, 180, 41, 0.35); }
 .welcome-avatar { flex-shrink: 0; align-self: flex-start; border-radius: 50%; }
 
 /* ---------- Avatar ---------- */
@@ -374,12 +359,10 @@
 
   .hero-banner { margin: 28px 0 0; min-height: 340px; }
   .welcome { gap: 26px; padding: 40px 56px; }
-  .icon-button { top: 22px; right: 22px; }
   /* Avatar size is set inline for phones; go bigger here */
   .welcome .avatar { width: 96px !important; height: 96px !important; font-size: 2rem !important; }
   .welcome-text { font-size: 2.8rem; }
   .level-badge { padding: 7px 20px; font-size: 1.05rem; }
-  .icon-button { width: 54px; height: 54px; font-size: 1.3rem; }
 
   /* Recently Played and Daily Bonus side by side, games across the full width */
   .home-stack {
