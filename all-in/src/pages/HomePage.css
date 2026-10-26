@@ -179,31 +179,7 @@
 .recent-name { font-weight: 700; font-size: 1.1rem; }
 .recent-time { color: var(--text-muted); font-size: 0.9rem; }
 
-/* Daily bonus: green felt with a gold edge */
-.bonus {
-  justify-content: flex-start;
-  background: radial-gradient(circle at 20% 30%, #1d8a57, #0b4a2f 75%);
-  border: 2px solid var(--gold);
-  box-shadow: 0 0 24px rgba(240, 180, 41, 0.2), 0 10px 28px rgba(0, 0, 0, 0.35);
-}
-.bonus-text { flex: 1; min-width: 0; }
-.home .bonus .card-title { color: #fff6d6; }
-.bonus-sub { color: #d3f0e0; font-size: 0.95rem; margin-top: 2px; }
-.bonus-coins { position: relative; flex-shrink: 0; width: 52px; height: 52px; }
-.bonus-coins img {
-  position: absolute;
-  width: 34px;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
-}
-.bonus-coins img:nth-child(1) { left: 0; bottom: 0; }
-.bonus-coins img:nth-child(2) { left: 16px; bottom: 4px; }
-.bonus-coins img:nth-child(3) { left: 8px; bottom: 18px; animation: bonus-coin-bob 2.4s ease-in-out infinite; }
-@keyframes bonus-coin-bob {
-  0%, 100% { translate: 0 0; }
-  50%      { translate: 0 -5px; }
-}
-.bonus.is-claimed { filter: saturate(0.6); }
-.bonus.is-claimed .bonus-coins img:nth-child(3) { animation: none; }
+/* Daily bonus box: styled in components/DailyBonus.css (card 130) */
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -375,11 +351,6 @@
   .home .card-title { font-size: 1.25rem; }
   .recent-art, .recent-icon { width: 68px; height: 68px; }
   .recent-name { font-size: 1.3rem; }
-  .bonus-coins { width: 64px; height: 64px; }
-  .bonus-coins img { width: 42px; }
-  .bonus-coins img:nth-child(2) { left: 20px; }
-  .bonus-coins img:nth-child(3) { left: 10px; bottom: 22px; }
-  .bonus-sub { font-size: 1.05rem; }
 
   .home-games { grid-column: 1 / -1; }
   .home .section-title { font-size: 1.4rem; margin-bottom: 16px; }

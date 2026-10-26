@@ -1,0 +1,133 @@
+/* "Daily Bonus!" box on Home (card 130). Matches the Daily Bonus Wheel
+   pop-up: velvet, gold edge, marquee lights and a small turning wheel.
+   Builds on HomePage.css's .card (padding, radius, flex row). */
+
+.home .bonus-banner {
+  position: relative;
+  overflow: hidden;
+  justify-content: flex-start;
+  gap: 16px;
+  padding-top: 26px; padding-bottom: 26px; /* room for the light rows */
+  background:
+    radial-gradient(circle at 12% 50%, rgba(255, 45, 149, 0.22), transparent 45%),
+    radial-gradient(circle at 50% 0%, #4a1238, #22092e 60%, #12081f 100%);
+  border: 2px solid #f0b429;
+  box-shadow:
+    inset 0 0 0 4px #12081f,
+    inset 0 0 0 5px rgba(240, 180, 41, 0.45),
+    0 0 26px rgba(240, 180, 41, 0.25),
+    0 10px 28px rgba(0, 0, 0, 0.4);
+}
+
+/* Marquee lights along the top and bottom edges, chasing to the right */
+.bonus-banner::before,
+.bonus-banner::after {
+  content: '';
+  position: absolute; left: 14px; right: 14px; height: 6px;
+  background-image:
+    radial-gradient(circle, #fff6d6 0 2px, rgba(255, 209, 102, 0.6) 2.6px, transparent 3.4px),
+    radial-gradient(circle, #ff2d95 0 1.6px, transparent 2.6px);
+  background-size: 18px 6px, 18px 6px;
+  background-position: 0 0, 9px 0;
+  animation: bb-chase 1.2s linear infinite;
+  pointer-events: none;
+}
+.bonus-banner::before { top: 8px; }
+.bonus-banner::after { bottom: 8px; animation-direction: reverse; }
+
+/* ---------- mini wheel ---------- */
+.bonus-banner-wheel {
+  position: relative;
+  flex-shrink: 0;
+  width: 66px; height: 66px;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px rgba(240, 180, 41, 0.35));
+}
+.bonus-banner-wheel svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.bonus-banner-wheel-spin { animation: bb-turn 9s linear infinite; transform-origin: 0 0; }
+.bonus-banner-wheel-rim { fill: #f0b429; stroke: #a8700c; stroke-width: 2; }
+.bonus-banner-wheel path { stroke: #f0b429; stroke-width: 1; }
+.bonus-banner-wheel path.is-red { fill: #c4153a; }
+.bonus-banner-wheel path.is-black { fill: #1c1828; }
+.bonus-banner-wheel path.is-gold { fill: #ffd166; }
+.bonus-banner-wheel-hub { fill: #f0b429; stroke: #5c3d05; stroke-width: 2; }
+.bonus-banner-wheel .bonus-banner-wheel-pointer { fill: #ff2d55; stroke: #fff1b8; stroke-width: 1.5; }
+
+/* ---------- text ---------- */
+.bonus-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.bonus-banner-tag {
+  padding: 2px 10px; border-radius: 999px;
+  white-space: nowrap;
+  font-size: 0.68rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #1a1200;
+  background: linear-gradient(90deg, #f0b429, #ffd166);
+}
+.home .bonus-banner .bonus-banner-title {
+  margin-top: 6px;
+  font-size: 1.2rem;
+  color: #ffd166;
+  text-shadow: 0 0 6px rgba(255, 209, 102, 0.7), 0 0 14px rgba(255, 45, 149, 0.5), 0 2px 0 #7a0a1f;
+}
+.bonus-banner-sub { margin-top: 3px; color: #e6d6f5; font-size: 0.95rem; line-height: 1.35; }
+.bonus-banner-sub strong { color: #ffd166; font-weight: 800; }
+
+/* ---------- button ---------- */
+.bonus-banner-btn {
+  flex-shrink: 0;
+  padding: 12px 26px; border: none; border-radius: 999px;
+  font-family: 'Bungee', var(--font-body); font-weight: 400; font-size: 1.1rem; letter-spacing: 0.05em;
+  color: #3a1d00;
+  background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 4px 0 #8a5a06, 0 6px 18px rgba(240, 180, 41, 0.45);
+  cursor: pointer;
+  animation: bb-pulse 1.6s ease-in-out infinite;
+  transition: filter 0.15s ease, transform 0.1s ease;
+}
+.bonus-banner-btn:hover:not(:disabled) { filter: brightness(1.07); }
+.bonus-banner-btn:active:not(:disabled) { transform: translateY(2px); }
+.bonus-banner-btn:disabled { animation: none; cursor: default; }
+
+/* ---------- claimed: lights off, wheel still, quieter colours ---------- */
+.bonus-banner.is-claimed::before,
+.bonus-banner.is-claimed::after { animation: none; opacity: 0.35; }
+.bonus-banner.is-claimed .bonus-banner-wheel-spin { animation-play-state: paused; }
+.bonus-banner.is-claimed .bonus-banner-wheel { filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.55)) saturate(0.5); }
+.bonus-banner.is-claimed .bonus-banner-tag { background: #3d2f52; color: #c9b8e6; }
+.bonus-banner.is-claimed .bonus-banner-btn {
+  color: #b8a9cf;
+  background: #2b2140;
+  box-shadow: inset 0 0 0 1.5px #5c4a7a;
+}
+.bonus-banner:not(.is-claimed) .bonus-banner-btn:disabled { opacity: 0.75; } /* still loading */
+
+/* ---------- sizes ---------- */
+@media (max-width: 480px) {
+  .home .bonus-banner { gap: 12px; }
+  .bonus-banner-wheel { width: 56px; height: 56px; }
+  .bonus-banner-btn { padding: 10px 18px; font-size: 1rem; }
+  .bonus-banner-sub { font-size: 0.9rem; }
+}
+@media (max-width: 380px) {
+  /* button on its own row so the text isn't squeezed */
+  .home .bonus-banner { flex-wrap: wrap; }
+  .bonus-banner-text { flex-basis: calc(100% - 82px); }
+  .bonus-banner-btn { width: 100%; }
+}
+@media (min-width: 900px) {
+  .bonus-banner-wheel { width: 80px; height: 80px; }
+  .home .bonus-banner .bonus-banner-title { font-size: 1.35rem; }
+  .bonus-banner-sub { font-size: 1.05rem; }
+}
+
+@keyframes bb-chase { to { background-position: 18px 0, 27px 0; } }
+@keyframes bb-turn { to { transform: rotate(360deg); } }
+@keyframes bb-pulse {
+  0%, 100% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 4px 0 #8a5a06, 0 6px 18px rgba(240, 180, 41, 0.45); }
+  50% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 4px 0 #8a5a06, 0 6px 30px rgba(255, 209, 102, 0.9); }
+}
+
+/* HomePage.css already stops .home animations for reduced motion; the
+   light rows are pseudo-elements, so stop them here too */
+@media (prefers-reduced-motion: reduce) {
+  .bonus-banner::before, .bonus-banner::after,
+  .bonus-banner-wheel-spin, .bonus-banner-btn { animation: none; }
+}
