@@ -4,7 +4,7 @@ import { SOUNDS, attachMusicElement, detachMusicElement } from '../audio/sharedP
 // The site's background music (card 147, Story 24): one hidden, looping
 // <audio id="bg_music"> rendered once for the whole app (App.jsx), so it keeps
 // playing without restarting when the page changes. It goes through the shared
-// player, so the Music switch, Master Volume and Mute All set its volume.
+// player, so Master Volume sets its volume (Sound Effects doesn't affect it).
 //
 // Browsers block sound until the visitor interacts with the page, so the music
 // starts on the first click, tap or key press, never on load; asking earlier

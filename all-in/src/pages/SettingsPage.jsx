@@ -3,9 +3,8 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSettings } from '../settings/SettingsContext';
 import { useSettingsSaver } from '../settings/useSettingsSaver';
-import { playSound } from '../audio/sharedPlayer';
+import { SOUNDS, playSound } from '../audio/sharedPlayer';
 import SaveToast from '../components/SaveToast';
-import dingSound from '../assets/sounds/ding.mp3';
 import './SettingsPage.css';
 
 // Settings page from the Figma design, trimmed to the two settings: Master
@@ -106,7 +105,7 @@ function SettingsPage() {
   // the player hears straight away what the game sounds will be like.
   const saveSoundEffects = (key, value) => {
     saveSetting(key, value);
-    if (value) playSound(dingSound);
+    if (value) playSound(SOUNDS.ding);
   };
 
   // Logged-out visitors (including right after Log Out) go to the landing

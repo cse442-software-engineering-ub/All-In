@@ -95,8 +95,8 @@ export function playMusic(src) {
 }
 
 // Background music (card 147): <BackgroundMusic /> hands over its hidden
-// <audio id="bg_music"> element, so the Music switch, Master Volume and Mute
-// All set its volume like every other sound. Replaces any other music.
+// <audio id="bg_music"> element, so Master Volume sets its volume like every
+// other sound. Replaces any other music.
 export function attachMusicElement(el) {
   stopMusic();
   el.volume = channelVolume('music');
