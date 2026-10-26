@@ -35,3 +35,5 @@ To access the data in this table, a users userID must first be taken from the us
 | avatar | VARCHAR(250) | file path to user selected avatar | 
 | settings | JSON | user settings saved in a JSON format |
 | gameHistory | JSON | the game history/stats for a user, format for each game defined in card 114 |
+| lastDailySpin | DATE | New York date of the user's last Daily Bonus Wheel spin (e.g. 2026-10-26), NULL if never spun; the wheel unlocks again once the New York date is later. Added by api/migrations/add_daily_bonus_to_userData.sql (card 129) |
+| lastDailyWin | INT | chips won by that spin (10000 to 50000), NULL if never spun; lets the Home page show today's win after a reload (card 129) |
