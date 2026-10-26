@@ -1,0 +1,300 @@
+/* Poker page (card 148) in the same casino theme as Lucky Sevens: navy page,
+   gold title, a felt table holding the dealer's and the player's hands,
+   casino-chip bets and the gold Deal pill. The site header stays above it.
+   Cards shrink with the screen so all 5 of a hand fit in one row on a
+   390px phone without sideways scrolling. */
+
+.pk-page {
+  position: relative;
+  overflow-x: hidden;
+  /* fill the screen below the site header */
+  min-height: calc(100svh - 64px);
+  background: radial-gradient(circle, var(--color-background-light) 0%, var(--color-background) 70%);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.pk-page *,
+.pk-page *::before,
+.pk-page *::after {
+  box-sizing: border-box;
+}
+
+.pk-inner {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- Title (same as Lucky Sevens) ---------- */
+.pk-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.pk-back {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-card);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.pk-back:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 14px rgba(240, 180, 41, 0.35);
+}
+
+.pk-heading {
+  margin: 0;
+  padding-bottom: 0.08em;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 1px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 12px rgba(255, 45, 149, 0.35));
+}
+
+/* ---------- Table ---------- */
+.pk-table {
+  padding: 18px 14px 22px;
+  border: 3px solid var(--color-accent);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, #1f6b45 0%, #0f3d27 80%);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+.pk-hand + .pk-hand {
+  margin-top: 16px;
+}
+
+.pk-hand-label {
+  margin: 0 0 8px;
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.pk-hand-name {
+  color: #ffffff;
+  letter-spacing: 1px;
+}
+
+.pk-cards {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 72px));
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---------- Cards ---------- */
+.pk-card {
+  position: relative;
+  aspect-ratio: 5 / 7;
+  border-radius: 7px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* face down: a red patterned back with a white border, no text */
+.pk-card.is-down {
+  border: 3px solid #ffffff;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px),
+    #b3122e;
+}
+
+/* face up: white card, rank and suit in the corner, a big suit in the middle */
+.pk-card.is-up {
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: #111827;
+  animation: pk-deal 0.35s ease-out both;
+  animation-delay: var(--deal-delay, 0ms);
+}
+
+.pk-card.is-red {
+  color: #c0392b;
+}
+
+.pk-card-corner {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.pk-card-suit {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+@keyframes pk-deal {
+  from { opacity: 0; transform: translateY(-10px) rotateY(90deg); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- Message ---------- */
+.pk-message {
+  min-height: 1.6em;
+  margin: 16px 0 4px;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pk-message.is-win {
+  color: var(--color-success);
+  text-shadow: 0 0 12px rgba(74, 222, 128, 0.5);
+}
+
+.pk-message.is-loss {
+  color: #ffb3c2;
+}
+
+.pk-message.is-push {
+  color: #ffffff;
+}
+
+/* ---------- Bets (same casino chips as Lucky Sevens) ---------- */
+.pk-label {
+  margin: 14px 0 10px;
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.pk-bets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pk-chip {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--chip) 0 52%, transparent 53%),
+    repeating-conic-gradient(var(--chip) 0 22.5deg, #ffffff 22.5deg 45deg);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35) inset, 0 6px 14px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  font: 700 0.95rem var(--font-body);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.pk-chip::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+}
+
+.pk-chip:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+.pk-chip[aria-checked='true'] {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 0 0 3px var(--color-accent), 0 0 20px rgba(240, 180, 41, 0.7);
+}
+
+.pk-chip[aria-checked='false'] {
+  opacity: 0.8;
+}
+
+.pk-chip:disabled {
+  cursor: default;
+}
+
+/* ---------- Deal: same gold pill as Spin ---------- */
+.pk-deal {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 22px auto 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent), #ffd166);
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+  color: #1a1200;
+  font: 700 1.25rem var(--font-body);
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.pk-deal:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5);
+}
+
+.pk-deal:disabled {
+  filter: saturate(0.6) brightness(0.85);
+  cursor: default;
+}
+
+.pk-back:focus-visible,
+.pk-chip:focus-visible,
+.pk-deal:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1000px) {
+  .pk-inner { max-width: 760px; padding: 22px 0 40px; }
+  .pk-cards { grid-template-columns: repeat(5, 92px); gap: 12px; }
+  .pk-card-corner { font-size: 1rem; }
+  .pk-card-suit { font-size: 2.2rem; }
+  .pk-chip { width: 74px; height: 74px; font-size: 1rem; }
+  .pk-deal { max-width: 360px; font-size: 1.35rem; }
+}
+
+/* phones: smaller title and chips so the bets stay on one row */
+@media (max-width: 420px) {
+  .pk-heading { font-size: 1.5rem; }
+  .pk-table { padding: 14px 10px 18px; }
+  .pk-cards { gap: 6px; }
+  .pk-chip { width: 58px; height: 58px; font-size: 0.85rem; }
+  .pk-bets { gap: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-card.is-up { animation: none; }
+  .pk-chip,
+  .pk-deal { transition: none; }
+}
