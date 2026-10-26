@@ -9,7 +9,7 @@ import { getAuthToken } from './auth.js'
 // browser, nothing is saved and the balance doesn't change. A page reload
 // gives a fresh spin. When card 129 is done, set USE_MOCK to false and match
 // the field names below to what its PHP sends.
-const USE_MOCK = true
+const USE_MOCK = false
 
 // The wheel's slices in chips, clockwise from the top. The server must only
 // ever answer with one of these amounts. The biggest is the JACKPOT slice,
