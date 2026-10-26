@@ -4,10 +4,17 @@
 // Sources and licences: src/assets/audio/CREDITS.md.
 import casinoLounge from '../assets/audio/casino-lounge.mp3'
 import ding from '../assets/audio/ding.mp3'
+import bonusSmall from '../assets/audio/bonus-small.mp3'
+import bonusBig from '../assets/audio/bonus-big.mp3'
 
 export const SOUNDS = {
   // looping background music (card 146)
   casinoLounge,
   // played when Sound Effects is turned on in Settings (card 124)
   ding,
+  // Daily Bonus Wheel wins (card 152): a soft chime for a small win and a
+  // jackpot sound for a big win. Card 153 plays them when the wheel stops
+  // and decides which prizes count as big.
+  bonusSmall,
+  bonusBig,
 }
