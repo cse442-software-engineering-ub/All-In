@@ -8,9 +8,8 @@ import { useSettings } from './SettingsContext';
 import { normalizeSettings } from './settingsSchema';
 
 // Loads the player's saved settings (api/settings/getSettings.php) each time
-// they log in, or when the site opens already logged in. Only Master Volume
-// and Sound Effects come from the account; everything else keeps its
-// starting value. Log Out puts every setting back to the start.
+// they log in, or when the site opens already logged in: Master Volume and
+// Sound Effects. Log Out puts both back to the start.
 // If loading fails the player keeps the defaults and nothing is saved; an
 // expired login goes to the login page, like the other pages.
 // Renders nothing. Must sit inside AuthProvider and the router.

@@ -2,6 +2,9 @@
 // It reads the current settings each time, so a change applies right away.
 import { DEFAULT_SETTINGS } from '../settings/settingsSchema';
 
+// The app's audio files, from one place (src/audio/sounds.js)
+export { SOUNDS } from './sounds';
+
 let settings = { ...DEFAULT_SETTINGS };
 let audioCtx = null;
 let music = null; // { el } for a real file, or { gain, timer, nodes } for the test tune
@@ -13,12 +16,10 @@ export function applySettings(next) {
   updateMusicVolume();
 }
 
-// 0..1 volume for a channel ('sfx' or 'music') after Mute All, the
-// channel's switch and Master Volume are applied.
+// 0..1 volume for a channel ('sfx' or 'music'). Master Volume sets both;
+// Sound Effects turns only the effects off, so music follows Master Volume.
 export function channelVolume(channel) {
-  if (settings.muteAll) return 0;
   if (channel === 'sfx' && !settings.soundEffects) return 0;
-  if (channel === 'music' && !settings.music) return 0;
   return settings.masterVolume / 100;
 }
 
@@ -93,6 +94,23 @@ export function playMusic(src) {
   music = { gain, timer: setInterval(playBar, notes.length * step * 1000) };
 }
 
+// Background music (card 147): <BackgroundMusic /> hands over its hidden
+// <audio id="bg_music"> element, so Master Volume sets its volume like every
+// other sound. Replaces any other music.
+export function attachMusicElement(el) {
+  stopMusic();
+  el.volume = channelVolume('music');
+  music = { el };
+}
+
+// Lets go of that element when <BackgroundMusic /> goes away
+export function detachMusicElement(el) {
+  if (music && music.el === el) {
+    el.pause();
+    music = null;
+  }
+}
+
 export function stopMusic() {
   if (!music) return;
   if (music.el) music.el.pause();
@@ -112,17 +130,15 @@ function updateMusicVolume() {
   if (music.gain) music.gain.gain.value = volume;
 }
 
-// Shows a notification. kind is 'general' or 'dailyBonus'.
-// Returns true if it was shown.
+// Shows a notification. kind is 'general' or 'dailyBonus'. There are no
+// notification settings, so it's always shown. Returns true.
 export function notify(message, kind = 'general') {
-  if (!settings.notifications) return false;
-  if (kind === 'dailyBonus' && !settings.dailyBonusReminders) return false;
   const notification = { id: Date.now() + Math.random(), message, kind };
   notificationListeners.forEach((listener) => listener(notification));
   return true;
 }
 
-// Used by <Notifications /> to display what notify() lets through.
+// Used by <Notifications /> to display what notify() sends.
 export function onNotification(listener) {
   notificationListeners.add(listener);
   return () => notificationListeners.delete(listener);

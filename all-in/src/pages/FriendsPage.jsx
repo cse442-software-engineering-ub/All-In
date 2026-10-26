@@ -12,7 +12,7 @@ import {
 import { getLevelInfo } from '../utils/level';
 import './FriendsPage.css';
 
-// Friends page (card 137), opened from the Friends row on Settings. Three
+// Friends page (card 137), opened from the Friends row in Profile's Account Settings. Three
 // tabs: All (your friends, each with Remove, which asks first), Pending
 // (requests sent to you, with Accept and Decline) and Add Friend (a username
 // box). Both lists load when the page opens and again whenever their tab is
@@ -236,7 +236,7 @@ export default function FriendsPage() {
     <div id="friends_page" className="fr">
       <div className="fr-inner">
         <div className="fr-titlerow">
-          <Link id="friends_back" to="/settings" className="fr-back" aria-label="Back to Settings">←</Link>
+          <Link id="friends_back" to="/profile" className="fr-back" aria-label="Back to Profile">←</Link>
           <h1 id="friends_title" className="fr-title">Friends</h1>
         </div>
 
