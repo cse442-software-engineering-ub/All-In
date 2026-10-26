@@ -126,21 +126,6 @@
 /* Star drawn here, not in the markup, so the badge text stays "Level N" */
 .level-badge::before { content: '★'; }
 
-.icon-button {
-  /* Top-right corner of the banner, over the scene */
-  position: absolute;
-  z-index: 2;
-  top: 18px;
-  right: 18px;
-  width: 46px; height: 46px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  background: rgba(10, 14, 42, 0.75);
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.icon-button:hover { border-color: var(--gold); box-shadow: 0 0 14px rgba(240, 180, 41, 0.35); }
 .welcome-avatar { flex-shrink: 0; align-self: flex-start; border-radius: 50%; }
 
 /* ---------- Avatar ---------- */
@@ -292,43 +277,6 @@
 .game-tile--roulette  { background: radial-gradient(circle at 50% 50%, #c7412f, #4a120c 75%); }
 .game-tile--coin      { background: radial-gradient(circle at 50% 50%, #d9e05a, #5d6120 75%); }
 
-/* ---------- Bottom nav ---------- */
-.bottom-nav {
-  position: fixed;
-  bottom: 0; left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: var(--max-width);
-  height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  background: rgba(8, 11, 34, 0.92);
-  backdrop-filter: blur(10px);
-  border-top: 2px solid rgba(240, 180, 41, 0.55);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
-  z-index: 10;
-}
-.nav-item {
-  position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  color: var(--text-muted);
-  transition: color 0.15s ease;
-}
-.nav-item:hover { color: var(--text); }
-.nav-item.is-active { color: var(--gold); }
-.nav-item.is-active::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 30%; right: 30%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
-}
-.nav-icon { font-size: 1.35rem; }
-.nav-label { font-size: 0.85rem; font-weight: 600; }
-
 /* ---------- Generic pages (game and placeholder stubs) ---------- */
 .page { padding: 28px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .page-title { font-size: 1.6rem; font-weight: 700; }
@@ -348,7 +296,6 @@
   /* Title above the game so "Coin Flip" isn't squeezed into a thin column */
   .recent { flex-direction: column; align-items: flex-start; }
   .btn-large { width: 100%; }
-  .nav-label { font-size: 0.72rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -388,12 +335,10 @@
 
   .hero-banner { margin: 28px 0 0; min-height: 340px; }
   .welcome { gap: 26px; padding: 40px 56px; }
-  .icon-button { top: 22px; right: 22px; }
   /* Avatar size is set inline for phones; go bigger here */
   .welcome .avatar { width: 96px !important; height: 96px !important; font-size: 2rem !important; }
   .welcome-text { font-size: 2.8rem; }
   .level-badge { padding: 7px 20px; font-size: 1.05rem; }
-  .icon-button { width: 54px; height: 54px; font-size: 1.3rem; }
 
   /* Recently Played and Daily Bonus side by side, games across the full width */
   .home-stack {
@@ -419,7 +364,4 @@
     padding: 22px;
     font-size: 1.5rem;
   }
-
-  .nav-icon { font-size: 1.6rem; }
-  .nav-label { font-size: 0.95rem; }
 }

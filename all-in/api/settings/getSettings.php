@@ -2,7 +2,9 @@
 
 // expected input: POST request with a JSON body, {"authToken": ??}
 // replies:
-//   200 {"success":true,"settings":{...},"errorMsg":""}   defaults if never saved
+//   200 {"success":true,"settings":{"masterVolume":0-100,"soundEffects":true/false},"errorMsg":""}
+//         defaults if never saved; a missing or bad value comes back as its
+//         default, and old settings (music, theme, ...) are left out
 //   401 {"success":false,"errorMsg":"missing required fields"}   no authToken
 //   401 {"success":false,"errorMsg":"not logged in"}   bad or expired authToken
 
@@ -12,13 +14,8 @@ require_once './../auth/getUID.php';
 header('Content-Type: application/json');
 
 $DEFAULT_SETTINGS = [
-    "soundEffects"=>true,
-    "music"=>true,
     "masterVolume"=>100,
-    "muteAll"=>false,
-    "notifications"=>true,
-    "dailyBonusReminders"=>true,
-    "theme"=>"Dark"
+    "soundEffects"=>true
 ];
 
 
@@ -87,27 +84,29 @@ try{
 
     foreach ($query_result as $row){
 
-        $gotSettings = json_decode($row['settings']);
+        $gotSettings = $row['settings'] === null ? null : json_decode($row['settings'], true);
+        $settings = $DEFAULT_SETTINGS;
 
-        if ($gotSettings == null){
-            echo json_encode([
-                "success" => true,
-                "settings" =>$DEFAULT_SETTINGS,
-                "errorMsg" => ""
-            ]);
-            $query_result->close();
-            $dbConn->close();
-            exit;
-        } else {
-            echo json_encode([
-                "success" => true,
-                "settings" => $gotSettings,
-                "errorMsg"=>""
-            ]);
-            $query_result->close();
-            $dbConn->close();
-            exit;
+        // only the two settings are sent back; a saved value is used only
+        // when it's the right type, so old or broken data can't get through
+        if (is_array($gotSettings)){
+            $volume = $gotSettings['masterVolume'] ?? null;
+            if (is_int($volume) && $volume >= 0 && $volume <= 100){
+                $settings['masterVolume'] = $volume;
+            }
+            if (is_bool($gotSettings['soundEffects'] ?? null)){
+                $settings['soundEffects'] = $gotSettings['soundEffects'];
+            }
         }
+
+        echo json_encode([
+            "success" => true,
+            "settings" => $settings,
+            "errorMsg" => ""
+        ]);
+        $query_result->close();
+        $dbConn->close();
+        exit;
     }
 
     // logged in but no userData row

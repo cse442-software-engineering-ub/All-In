@@ -15,11 +15,16 @@ export default function SettingsProvider({ children }) {
   // out); useSettingsSaver starts its saves from these.
   const [accountSettings, setAccountSettings] = useState(null);
 
-  // Layout effect so the theme and the shared player are updated before the
-  // browser paints and before the next click, so changes apply right away.
+  // The site is always dark: drop the Light/Dark mark an older version put
+  // on <html>, so no light colors can come back.
+  useLayoutEffect(() => {
+    delete document.documentElement.dataset.theme;
+  }, []);
+
+  // Layout effect so the shared player is updated before the browser paints
+  // and before the next click, so changes apply right away.
   useLayoutEffect(() => {
     settingsRef.current = settings;
-    document.documentElement.dataset.theme = settings.theme.toLowerCase();
     applySettings(settings);
   }, [settings]);
 

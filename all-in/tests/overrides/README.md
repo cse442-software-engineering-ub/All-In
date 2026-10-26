@@ -21,7 +21,7 @@ Each task card names the file its test uses.
 | `coinflip_insufficient.json` | `coinFlipGame.php`: the bet is more than the balance | card 83 |
 | `coinflip_not_json.txt` | `coinFlipGame.php`: a reply that isn't JSON | card 83 |
 | `slots_insufficient.json` | `api/slotsGame.php`: the bet is more than the balance | card 117 |
-| `balance_zero.json` | `api/getBalance.php`: a balance of 0 | card 70 |
+| `balance_zero.json` | `api/getBalance.php`: a balance of 0 | cards 70, 148 |
 | `balance_error.json` | `getBalance.php`: a server error | card 70 |
 | `balance_not_json.txt` | `getBalance.php`: a reply that isn't JSON | card 70 |
 | `balance_huge.json` | `getBalance.php`: the largest balance, 2147483647 | card 70 |
@@ -44,3 +44,8 @@ Each task card names the file its test uses.
 | `coinflip_no_unlock.json` | `coinFlipGame.php`: a 1-coin win, `newCollectable` null | card 128 |
 | `coinflip_unknown_item.json` | `coinFlipGame.php`: a 1-coin win with an item number the page doesn't know (99) | card 128 |
 | `slots_unlock.json` | `api/slotsGame.php`: three BELLs that unlock the Sports Medal | card 128 |
+| `poker_win.json` | `api/gameLogic/pokerGame.php`: player Two Pair (K-K-8-8-3) beats dealer One Pair (Q-Q), +1000, newBalance 11000 | card 148 |
+| `poker_loss.json` | `pokerGame.php`: dealer Flush (hearts) beats player Straight (5 to 9), -1000, newBalance 9000 | card 148 |
+| `poker_push.json` | `pokerGame.php`: the same High Card hand (A-Q-9-7-3) for both, 0, newBalance 10000 | card 148 |
+| `poker_insufficient.json` | `pokerGame.php`: the bet is more than the balance (full error shape) | card 148 |
+| `poker_not_json.txt` | `pokerGame.php`: a reply that isn't JSON | card 148 |

@@ -6,8 +6,8 @@ import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
 import './StatisticsPage.css';
 
-// Statistics page in the casino theme, opened from Profile's
-// Account Settings. One row per game with wins, losses, win rate and net
+// Statistics page in the casino theme, opened from the bottom bar; its
+// back link goes to Home. One row per game with wins, losses, win rate and net
 // coins; pressing a row opens that game's history right under it. Rows open
 // and close on their own, so several can be open at once. The plays come
 // from api/userStats/getGameStats.php (src/api/stats.js) and are grouped per
@@ -157,7 +157,7 @@ export default function StatisticsPage() {
       <div className="stats-glow" aria-hidden="true" />
       <div className="stats-inner">
         <header className="stats-header">
-          <Link id="stats_back" to="/profile" className="stats-back">← Profile</Link>
+          <Link id="stats_back" to="/home" className="stats-back">← Home</Link>
           <p className="stats-eyebrow">ALL IN</p>
           <h1 id="stats_heading" className="stats-title">Statistics</h1>
           <p className="stats-subtitle">PERFORMANCE BY GAME</p>
