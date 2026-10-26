@@ -2,6 +2,9 @@
 // It reads the current settings each time, so a change applies right away.
 import { DEFAULT_SETTINGS } from '../settings/settingsSchema';
 
+// The app's audio files, from one place (src/audio/sounds.js)
+export { SOUNDS } from './sounds';
+
 let settings = { ...DEFAULT_SETTINGS };
 let audioCtx = null;
 let music = null; // { el } for a real file, or { gain, timer, nodes } for the test tune
