@@ -15,6 +15,12 @@ const CHIP_COLORS = ['#c0392b', '#1d4ed8', '#2f8a4f', '#111827']
 const LOBBY = '/games' // the game selection page
 const HAND_SIZE = 5
 const START_MESSAGE = 'Pick a bet, then deal'
+// Deal stays "Dealing..." at least this long: about when the last card has
+// turned over (Poker.css: 70ms apart, 350ms each). A fast server would
+// otherwise re-enable Deal before a double-click's second click lands.
+const MIN_DEAL_MS = 700
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)))
 
 const SUITS = {
   S: { symbol: '♠', name: 'Spades', red: false },
@@ -109,6 +115,7 @@ export default function Poker() {
       return
     }
 
+    const start = Date.now()
     dealLock.current = true
     setDealing(true)
     setRound(null) // cards go face down while the new hand is dealt
@@ -125,10 +132,10 @@ export default function Poker() {
       refreshBalance()
     } catch (err) {
       setMessage(err.message)
-    } finally {
-      dealLock.current = false
-      setDealing(false)
     }
+    await wait(start + MIN_DEAL_MS - Date.now())
+    dealLock.current = false
+    setDealing(false)
   }
 
   // Games are for signed-in players; send everyone else to log in first.
