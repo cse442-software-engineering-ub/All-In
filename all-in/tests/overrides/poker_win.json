@@ -1,0 +1,1 @@
+{"success": true, "playerHand": ["KS", "KH", "8D", "8C", "3S"], "dealerHand": ["QD", "QC", "9S", "6H", "2D"], "playerHandName": "Two Pair", "dealerHandName": "One Pair", "result": "win", "balanceChange": 1000, "newBalance": 11000, "errorMsg": ""}

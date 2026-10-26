@@ -1,7 +1,8 @@
 <?php
 
 // expected input: POST request with a JSON body,
-//   {"authToken": ??, "settings": {all seven settings}}
+//   {"authToken": ??, "settings": {"masterVolume": 0-100, "soundEffects": true/false}}
+//   any other keys in settings (old ones like music or theme) are ignored
 // replies:
 //   200 {"success":true,"errorMsg":""}
 //   401 {"success":false,"errorMsg":"missing required fields"}   no authToken
@@ -77,38 +78,23 @@ if (!is_array($newSettings)){
 $settingsJSON = $newSettings;
 
 if (!array_key_exists('soundEffects', $settingsJSON)
-||!array_key_exists('music', $settingsJSON)
-||!array_key_exists('masterVolume', $settingsJSON)
-||!array_key_exists('muteAll', $settingsJSON)
-||!array_key_exists('notifications', $settingsJSON)
-||!array_key_exists('dailyBonusReminders', $settingsJSON)
-||!array_key_exists('theme', $settingsJSON)){
+||!array_key_exists('masterVolume', $settingsJSON)){
     fail("missing required settings fields", 400);
 }
 
 // masterVolume must be a whole number: is_int rejects 40.5, "40" and true
 if (
     !is_bool($settingsJSON['soundEffects'])
-    || (!is_bool($settingsJSON['music']))
     || (!is_int($settingsJSON['masterVolume']))
     || (($settingsJSON['masterVolume'] < 0) || ($settingsJSON['masterVolume'] > 100))
-    || (!is_bool($settingsJSON['muteAll']))
-    || (!is_bool($settingsJSON['notifications']))
-    || (!is_bool($settingsJSON['dailyBonusReminders']))
-    || (!(($settingsJSON['theme'] === "Dark") || ($settingsJSON['theme'] === "Light")))
 ){
     fail("invalid settings changes", 400);
 }
 
-// only the seven settings are stored; any extra keys are dropped
+// only the two settings are stored; any extra keys are dropped
 $toSave = json_encode([
-    "soundEffects" => $settingsJSON['soundEffects'],
-    "music" => $settingsJSON['music'],
     "masterVolume" => $settingsJSON['masterVolume'],
-    "muteAll" => $settingsJSON['muteAll'],
-    "notifications" => $settingsJSON['notifications'],
-    "dailyBonusReminders" => $settingsJSON['dailyBonusReminders'],
-    "theme" => $settingsJSON['theme']
+    "soundEffects" => $settingsJSON['soundEffects']
 ]);
 
 
