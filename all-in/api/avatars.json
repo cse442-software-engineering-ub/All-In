@@ -1,0 +1,9 @@
+[
+  { "id": "default", "name": "Default", "image": "avatars/default.png", "unlockLevel": 1 },
+  { "id": "lucky_cat", "name": "Lucky Cat", "image": "avatars/lucky_cat.png", "unlockLevel": 1 },
+  { "id": "dice", "name": "Dice", "image": "avatars/dice.png", "unlockLevel": 1 },
+  { "id": "cherries", "name": "Cherries", "image": "avatars/cherries.png", "unlockLevel": 2 },
+  { "id": "ace_of_spades", "name": "Ace of Spades", "image": "avatars/ace_of_spades.png", "unlockLevel": 3 },
+  { "id": "crown", "name": "Crown", "image": "avatars/crown.png", "unlockLevel": 5 },
+  { "id": "diamond", "name": "Diamond", "image": "avatars/diamond.png", "unlockLevel": 8 }
+]
