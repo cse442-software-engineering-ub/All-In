@@ -1,0 +1,72 @@
+/* Daily Bonus Wheel celebration (card 153). Sits over the wheel pop-up
+   (.bonus-wheel-modal is position: relative) and never takes clicks. */
+
+.bonus-celebration {
+  position: absolute; inset: 0; z-index: 3;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* ---------- glow behind "You won N chips!" (first child) ---------- */
+.bonus-celebration-glow {
+  position: absolute; left: 50%; top: var(--line-y);
+  width: 320px; height: 120px;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 209, 102, 0.55), rgba(255, 209, 102, 0) 100%);
+  animation: bc-glow 0.6s ease-out both;
+}
+.bonus-celebration.is-big .bonus-celebration-glow {
+  top: 50%; width: 140%; height: 90%;
+  background: radial-gradient(closest-side, rgba(255, 209, 102, 0.4), rgba(255, 45, 149, 0.12) 60%, transparent 100%);
+  animation: bc-glow-big 0.9s ease-in-out 3 alternate both;
+}
+
+/* ---------- coins ---------- */
+.bonus-celebration-coin {
+  position: absolute;
+  width: 26px; height: 26px;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.5));
+}
+
+/* small: a few coins pop up and out from the result line, then fade */
+.bonus-celebration.is-small .bonus-celebration-coin {
+  left: 50%; top: var(--line-y);
+  translate: -50% -50%;
+  opacity: 0;
+  animation: bc-pop 1s cubic-bezier(0.2, 0.9, 0.3, 1) var(--delay) both;
+}
+
+/* big: coins rain down across the whole pop-up, spinning */
+.bonus-celebration.is-big .bonus-celebration-coin {
+  left: var(--x); top: -40px;
+  width: var(--size); height: var(--size);
+  animation: bc-fall 1.6s cubic-bezier(0.4, 0, 0.8, 1) var(--delay) both;
+}
+
+/* big: the wheel's gold rim flashes (class set on the pop-up by DailyBonusWheel.jsx) */
+.bonus-wheel-modal.is-celebrating-big .bonus-wheel-rim { animation: bc-rim 0.35s steps(1, end) 8; }
+
+@keyframes bc-glow { from { opacity: 0; scale: 0.6; } to { opacity: 1; scale: 1; } }
+@keyframes bc-glow-big { from { opacity: 0.35; } to { opacity: 1; } }
+@keyframes bc-pop {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  25% { opacity: 1; }
+  70% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 24px)) scale(0.9); }
+}
+@keyframes bc-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translateY(calc(100vh)) rotate(var(--spin)); opacity: 0; }
+}
+@keyframes bc-rim { 0% { stroke: #fff6d6; } 50% { stroke: url(#bw-gold); } }
+
+/* Reduced motion: no moving coins, no flashing rim; a still gold glow instead */
+@media (prefers-reduced-motion: reduce) {
+  .bonus-celebration .bonus-celebration-coin { display: none; }
+  .bonus-celebration .bonus-celebration-glow,
+  .bonus-celebration.is-big .bonus-celebration-glow { animation: none; opacity: 1; }
+  .bonus-wheel-modal.is-celebrating-big .bonus-wheel-rim { animation: none; }
+}
