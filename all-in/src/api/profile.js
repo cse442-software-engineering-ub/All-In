@@ -11,3 +11,24 @@ export function getProfile() {
   }
   return request('profile/profile.php', { method: 'POST', body: { authToken } })
 }
+
+// Returns the avatars a player can pick from (api/avatars.json): an array of
+// { id, name, image, unlockLevel }. image is relative to the site's base.
+export async function getAvatars() {
+  const list = await request('avatars.json')
+  if (!Array.isArray(list)) {
+    throw new ApiError('The server sent an invalid response.')
+  }
+  return list
+}
+
+// Saves the avatar with this id (from getAvatars) as the player's own.
+// Resolves with { success: true } only once setAvatar.php has stored it;
+// throws ApiError with the server's errorMsg otherwise.
+export function setAvatar(avatarId) {
+  const authToken = getAuthToken()
+  if (!authToken) {
+    return Promise.reject(new ApiError('not logged in', 401))
+  }
+  return request('profile/setAvatar.php', { method: 'POST', body: { authToken, avatar: avatarId } })
+}
