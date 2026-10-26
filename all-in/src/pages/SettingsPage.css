@@ -4,7 +4,6 @@
 .settings {
   /* Colors local to this page, so Light can change them without touching
      the login screen, which shares the --auth-* colors */
-  --settings-field-bg: rgba(10, 14, 42, 0.6);
   --settings-card-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
   --settings-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   --settings-gold-text: var(--auth-accent-gold);
@@ -133,7 +132,6 @@
 .settings-icon,
 .settings-toggle,
 .settings-volume,
-.settings-select,
 .settings-chevron {
   flex-shrink: 0;
 }
@@ -234,26 +232,9 @@
   box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
 }
 
-/* Theme dropdown */
-.settings-select {
-  padding: 6px 14px;
-  border: 1px solid var(--auth-border);
-  border-radius: 999px;
-  background: var(--settings-field-bg);
-  color: var(--auth-text);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.settings-select option {
-  background: var(--auth-bg);
-}
-
 /* Locked while the saved settings load after a login */
 .settings-toggle:disabled,
-.settings-slider:disabled,
-.settings-select:disabled {
+.settings-slider:disabled {
   opacity: 0.5;
   cursor: wait;
 }
@@ -283,7 +264,6 @@
 .settings-link:focus-visible,
 .settings-toggle:focus-visible,
 .settings-slider:focus-visible,
-.settings-select:focus-visible,
 .settings-logout:focus-visible {
   outline: 2px solid var(--settings-gold-text);
   outline-offset: 3px;
@@ -335,39 +315,6 @@
   color: var(--auth-error);
 }
 
-/* Light theme (Theme setting = Light): same layout, light colors.
-   Scoped to .settings so the login screen keeps its own colors. */
-:root[data-theme='light'] .settings {
-  --auth-bg: #eef0f8;
-  --auth-bg-light: #ffffff;
-  --auth-card-bg: rgba(255, 255, 255, 0.9);
-  --auth-text: #14183a;
-  --auth-text-muted: #4b5583;
-  --auth-accent-pink: #c2186d;
-  --auth-border: #d3d8ec;
-  --auth-error: #c62845;
-  --settings-gold-text: #9a6400;
-  --settings-toggle-off: #c3c8da;
-  --settings-field-bg: #e3e7f4;
-  --settings-card-shadow: 0 8px 28px rgba(20, 24, 58, 0.1);
-  --settings-box-shadow: 0 6px 18px rgba(20, 24, 58, 0.08);
-  color-scheme: light;
-}
-
-:root[data-theme='light'] .settings-titlerow h1 {
-  background: linear-gradient(90deg, #b07400, var(--auth-accent-pink));
-  -webkit-background-clip: text;
-  background-clip: text;
-}
-
-:root[data-theme='light'] .settings-toggle.is-on .settings-toggle-knob {
-  background: #ffffff;
-}
-
-:root[data-theme='light'] .settings-logout {
-  background: rgba(198, 40, 69, 0.06);
-}
-
 /* Phones: each section is its own box, Log Out below the last one */
 @media (max-width: 600px) {
   .settings { padding: 24px 16px 40px; }
@@ -406,7 +353,6 @@
   .settings-volume { gap: 6px; }
   .settings-slider { width: 64px; }
   .settings-volume-value { min-width: 2.8em; font-size: 0.9rem; }
-  .settings-select { padding: 5px 8px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

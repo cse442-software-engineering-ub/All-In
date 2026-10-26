@@ -60,7 +60,6 @@ function App() {
           <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
           <Route path="/history" element={<Placeholder title="History" />} />
           {/* Settings page links; pages not built yet */}
-          <Route path="/terms" element={<Placeholder title="Terms & Privacy" back={BACK_TO_SETTINGS} />} />
           <Route path="/responsible-play" element={<Placeholder title="Responsible Play" back={BACK_TO_SETTINGS} />} />
           {/* Profile's Account Settings links; pages not built yet */}
           <Route path="/change-password" element={<Placeholder title="Change Password" back={BACK_TO_PROFILE} />} />
