@@ -96,6 +96,23 @@ export function playMusic(src) {
   music = { gain, timer: setInterval(playBar, notes.length * step * 1000) };
 }
 
+// Background music (card 147): <BackgroundMusic /> hands over its hidden
+// <audio id="bg_music"> element, so the Music switch, Master Volume and Mute
+// All set its volume like every other sound. Replaces any other music.
+export function attachMusicElement(el) {
+  stopMusic();
+  el.volume = channelVolume('music');
+  music = { el };
+}
+
+// Lets go of that element when <BackgroundMusic /> goes away
+export function detachMusicElement(el) {
+  if (music && music.el === el) {
+    el.pause();
+    music = null;
+  }
+}
+
 export function stopMusic() {
   if (!music) return;
   if (music.el) music.el.pause();

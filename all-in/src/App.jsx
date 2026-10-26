@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import BackgroundMusic from './components/BackgroundMusic';
 import LoginPage from './pages/LoginPage';
 import CreateAccountPage from './pages/CreateAccountPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -26,6 +27,8 @@ const BACK_TO_PROFILE = { to: '/profile', label: 'Back to Profile' };
 function App() {
   return (
     <AuthProvider>
+      {/* One background music player for every page (card 147) */}
+      <BackgroundMusic />
       <SettingsLoader />
       <Routes>
         {/* Outside AppLayout so the site header (title, level, balance)
