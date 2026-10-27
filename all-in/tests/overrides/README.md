@@ -15,6 +15,7 @@ Each task card names the file its test uses.
 | `profile_error.json` | `profile.php`: a server error | cards 123, 92 |
 | `profile_logged_out.json` | `profile.php`: an expired or missing login | cards 123, 92 |
 | `profile_not_json.txt` | `profile.php`: a reply that isn't JSON | cards 123, 92 |
+| `set_avatar_not_json.txt` | `setAvatar.php`: a reply that isn't JSON | card 143 |
 | `home_null_gains.json` | `profile.php`: `lifetimeGains` is `null` (Home shows Level 1) | card 92 |
 | `coinflip_win.json` | `api/gameLogic/coinFlipGame.php`: a 1000-coin win | card 83 |
 | `coinflip_loss.json` | `coinFlipGame.php`: a 1000-coin loss | card 83 |
