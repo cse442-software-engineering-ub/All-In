@@ -1,1 +1,0 @@
-{"success": true, "playerHand": ["5S", "6H", "7D", "8C", "9S"], "dealerHand": ["2H", "7H", "10H", "JH", "KH"], "playerHandName": "Straight", "dealerHandName": "Flush", "result": "loss", "balanceChange": -1000, "newBalance": 9000, "errorMsg": ""}
