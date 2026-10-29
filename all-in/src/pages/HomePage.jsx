@@ -40,7 +40,13 @@ export default function HomePage() {
   // Asks profile.php for the level. Runs when Home opens, and again after a
   // Daily Bonus spin pays out, since the prize counts toward the level.
   const unmounted = useRef(false)
-  useEffect(() => () => { unmounted.current = true }, [])
+  // Reset on every mount: in dev, React's StrictMode mounts, unmounts and
+  // mounts Home again, and without the reset that test unmount would leave it
+  // marked as gone and every level reply would be dropped
+  useEffect(() => {
+    unmounted.current = false
+    return () => { unmounted.current = true }
+  }, [])
   const loadLevel = useCallback(() => {
     if (!loggedIn) return
     const ignore = () => unmounted.current
