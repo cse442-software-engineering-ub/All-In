@@ -20,7 +20,7 @@ function miniSlice(i) {
 // Daily Bonus Wheel pop-up; once today's spin is used the box says what was
 // won, the lights and wheel stop, and the button reads "Claimed". Whether the player can spin comes from
 // src/api/dailyBonus.js, which is a mock until card 129's PHP exists.
-export default function DailyBonus() {
+export default function DailyBonus({ onWin } = {}) {
   const { refreshBalance } = useBalance()
   // loading → ready (can spin) or claimed; a failed check counts as ready,
   // and the wheel reports the error if the spin fails too
@@ -44,11 +44,13 @@ export default function DailyBonus() {
   }, [])
 
   // The server took today's spin: amount won, or null if it was already used
+  // The prize also counts toward the level, so Home reloads it (onWin)
   const onSpun = useCallback((amount) => {
     if (amount !== null) setLastWin(amount)
     setStatus('claimed')
     refreshBalance()
-  }, [refreshBalance])
+    if (amount !== null) onWin?.()
+  }, [refreshBalance, onWin])
 
   // Back on Home, focus goes to the box's button (or the box once it's
   // "Claimed" and disabled), so keyboard players don't lose their place

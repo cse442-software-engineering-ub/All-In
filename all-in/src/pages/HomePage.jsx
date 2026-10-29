@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getProfile } from '../api/profile.js'
@@ -37,14 +37,23 @@ export default function HomePage() {
   // true once profile.php says the login expired
   const [sessionExpired, setSessionExpired] = useState(false)
 
-  // One profile.php request each time Home opens
+  // Asks profile.php for the level. Runs when Home opens, and again after a
+  // Daily Bonus spin pays out, since the prize counts toward the level.
+  const unmounted = useRef(false)
+  // Reset on every mount: in dev, React's StrictMode mounts, unmounts and
+  // mounts Home again, and without the reset that test unmount would leave it
+  // marked as gone and every level reply would be dropped
   useEffect(() => {
-    if (!loggedIn) return undefined
-    let ignore = false
+    unmounted.current = false
+    return () => { unmounted.current = true }
+  }, [])
+  const loadLevel = useCallback(() => {
+    if (!loggedIn) return
+    const ignore = () => unmounted.current
 
     getProfile()
       .then((data) => {
-        if (ignore) return
+        if (ignore()) return
         // Go by "success", not the HTTP status
         if (data.success !== true || !data.profile || typeof data.profile !== 'object') {
           setLevel(null)
@@ -54,7 +63,7 @@ export default function HomePage() {
         setLevel(getLevelInfo(data.profile.lifetimeGains).level)
       })
       .catch((err) => {
-        if (ignore) return
+        if (ignore()) return
         // Expired or missing login: drop the old token and sign in again.
         // The guard below sends them to /login; a navigate() here would lose
         // to its "/" redirect, since the router applies navigation later.
@@ -65,10 +74,11 @@ export default function HomePage() {
         }
         setLevel(null)
       })
+  }, [loggedIn, logout])
 
-    return () => {
-      ignore = true
-    }
+  // One profile.php request each time Home opens
+  useEffect(() => {
+    loadLevel()
     // run once when the page opens
   }, [])
 
@@ -106,7 +116,7 @@ export default function HomePage() {
 
         <div className="home-stack">
           <RecentlyPlayed recent={mockHome.recentlyPlayed} />
-          <DailyBonus />
+          <DailyBonus onWin={loadLevel} />
           <GameGrid />
           {/* Play Now opens the Game Selection page so players pick a game */}
           <Link id="home_play_button" to="/games" className="btn btn-gold btn-large">
