@@ -21,9 +21,10 @@
 //
 // One spin per New York day (a lastDailySpin later than today, from a clock
 // mix-up, also counts as used): the row is locked while it is checked and
-// updated, so two spins sent at once can't both pay out. The prize isn't
-// added to lifetimeGains (that counts game winnings, see
-// Documents/databaseSchema.md) or to game history.
+// updated, so two spins sent at once can't both pay out. The prize is also
+// added to lifetimeGains, the chips a player has gained (see
+// Documents/databaseSchema.md), so it counts toward their level like game
+// winnings do; it isn't added to game history, since it isn't a game.
 //
 // Accepts POST only, so opening the address in a browser can never spin.
 
@@ -82,10 +83,14 @@ try {
     }
     $newBalance = $balance + $amount;
 
+    // lifetimeGains (the level) grows by the prize too, capped at the INT
+    // limit so a very long-time player's spin can never fail on it
     $update = $dbConn->prepare(
-        'UPDATE userData SET balance = ?, lastDailySpin = ?, lastDailyWin = ? WHERE uid = ?'
+        'UPDATE userData SET balance = ?, lifetimeGains = LEAST(COALESCE(lifetimeGains, 0) + ?, ?),'
+        . ' lastDailySpin = ?, lastDailyWin = ? WHERE uid = ?'
     );
-    $update->bind_param('isis', $newBalance, $today, $amount, $uid);
+    $maxInt = MAX_DB_INT;
+    $update->bind_param('iiisis', $newBalance, $amount, $maxInt, $today, $amount, $uid);
     $update->execute();
     $update->close();
 
