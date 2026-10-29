@@ -28,7 +28,7 @@ To access the data in this table, a users userID must first be taken from the us
 |------|------|------------|
 | uid | CHAR(36) PRIMARY KEY | user ID, generated during account creation process |
 | balance | INT | account balance | 
-| lifetimeGains | INT | this will be the total chips gained by a user, ignoring losses. used to calculate level |
+| lifetimeGains | INT | this will be the total chips gained by a user, ignoring losses (game winnings and Daily Bonus Wheel prizes). used to calculate level |
 | username | VARCHAR(100) | unique username |
 | collectables | JSON | user collectables stored as JSON |
 | title | VARCHAR(250) | user title |
