@@ -4,9 +4,9 @@ $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
 
-// ini_set('display_errors', 1);
-// ini_set('display_startup_errors', 1);
-// error_reporting(E_ALL);
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
 header('Content-Type: application/json');
 
@@ -23,15 +23,14 @@ try {
     $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 
     $out_list = [];
-
+    
     $get_lobbies = $dbConn->prepare(
-        "SELECT lobby_id, entry_cost, lobby_name, in_waiting_room FROM playerLobbies"
+        "SELECT * FROM playerLobbies"
     );
     $get_lobbies->execute();
-    $all_lobbies = (($get_lobbies->get_result())->fetch_assoc());
+    $data = $get_lobbies->get_result();
 
-    foreach($all_lobbies as $lobby){
-
+    while($lobby = $data->fetch_assoc()){
         if ((bool)$lobby['in_waiting_room']){
             $new_entry = [
                 "lobby_id"=>$lobby['lobby_id'],
@@ -40,7 +39,6 @@ try {
             ];
             $out_list[] = $new_entry;
         }
-
     }
 
     echo json_encode([
@@ -48,6 +46,7 @@ try {
         "lobbies"=>$out_list
     ]);
 
-    }catch(mysqli_sql_exception $e){
+    
+}catch(mysqli_sql_exception $e){
     fail("database error" . $e, 500);
 }
