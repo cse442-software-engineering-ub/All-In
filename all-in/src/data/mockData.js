@@ -16,7 +16,7 @@ export const DAILY_BONUS_AMOUNT = 250
 export const games = [
   { id: 'slots', name: 'Slots', icon: '🎰', theme: 'slots', featured: true, path: '/games/lucky-sevens' },
   { id: 'poker', name: 'Poker', icon: '♠️', theme: 'poker', featured: true },
-  { id: 'blackjack', name: 'Blackjack', icon: '🃏', theme: 'blackjack', featured: true },
+  { id: 'blackjack', name: 'Blackjack', icon: '🃏', theme: 'blackjack', featured: true, path: '/games/blackjack' },
   { id: 'roulette', name: 'Roulette', icon: '🎡', theme: 'roulette', featured: true },
   { id: 'coin-flip', name: 'Coin Flip', icon: '🪙', theme: 'coin', featured: false, path: '/games/coin-flip' },
 ]

@@ -23,10 +23,17 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+:root {
+  /* height of the site header; pages slide up underneath it (see .app-main) */
+  --app-header-h: 76px;
+}
+
 .app-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  /* the casino navy behind every page, so the see-through header blends in */
+  background: rgb(10, 14, 42);
 }
 
 /* ---------- Site header ---------- */
@@ -35,20 +42,45 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(16px + env(safe-area-inset-top, 0px)) 20px 16px;
-  background: #07090c;
-  border-bottom: 1px solid var(--app-border);
+  box-sizing: border-box;
+  height: calc(var(--app-header-h) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 20px 0;
+  /* floats over the top of the page instead of pushing it down, so each
+     page's background runs all the way up behind it */
+  margin-bottom: calc(-1 * (var(--app-header-h) + env(safe-area-inset-top, 0px)));
+  /* see-through navy that blends into each page's background, with a soft
+     gold line underneath instead of a hard black bar */
+  background: linear-gradient(180deg, rgba(10, 14, 42, 0.8), rgba(10, 14, 42, 0.35));
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  border-image: linear-gradient(90deg, transparent, rgba(240, 180, 41, 0.45), rgba(255, 45, 149, 0.35), transparent) 1;
   position: sticky;
   top: 0;
   z-index: 10;
 }
-.app-title {
-  font-size: 1.3rem;
-  font-weight: 800;
-  flex-shrink: 1;
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-decoration: none;
+}
+.app-brand:focus-visible {
+  outline: 3px solid var(--color-accent, #f0b429);
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+.app-brand-logo {
+  width: 52px;
+  height: auto;
+  flex-shrink: 0;
+}
+/* .word-all / .word-in (App.css) give the landing page's script letters
+   and glow; this sets their size in the header */
+.app-brand-word {
+  font-size: 1.05rem;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -60,26 +92,49 @@ body {
   font-size: 1.05rem;
   color: var(--app-gold);
   flex-shrink: 0;
+  /* a gold-edged pill, so the coins read as part of the casino look */
+  padding: 4px 14px 4px 4px;
+  border: 1px solid rgba(240, 180, 41, 0.5);
+  border-radius: 999px;
+  background: rgba(20, 27, 77, 0.65);
+  box-shadow: 0 0 14px rgba(240, 180, 41, 0.12);
 }
 .app-balance-amount { white-space: nowrap; }
 .app-chip-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-  background:
-    radial-gradient(circle, #2b2f6b 0 38%, transparent 39%),
-    repeating-conic-gradient(#2f8a4f 0 30deg, #f2f2f2 30deg 45deg, #c0392b 45deg 75deg, #f2f2f2 75deg 90deg);
-  box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.25);
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px rgba(240, 180, 41, 0.45));
 }
 
 .app-main {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Every page's own background starts at the very top, behind the header,
+   and reaches the bottom of the screen, so the whole site reads as one
+   scene. A see-through top border makes room for the header without
+   changing the page's own padding; the background is painted under it. */
+.app-main > :first-child {
+  flex: 1 0 auto;
+  box-sizing: border-box;
+  border-top: calc(var(--app-header-h) + env(safe-area-inset-top, 0px)) solid transparent;
+  background-origin: border-box;
+}
+/* Profile covers the whole screen, header included, with its own heading */
+.app-main > .profile {
+  border-top: 0;
 }
 
 @media (max-width: 380px) {
+  :root { --app-header-h: 64px; }
   .app-header { padding-left: 14px; padding-right: 14px; }
-  .app-title { font-size: 1.1rem; }
+  .app-brand-logo { width: 42px; }
+  .app-brand-word { font-size: 0.9rem; }
   .app-balance { font-size: 0.95rem; }
   .app-chip-icon { width: 26px; height: 26px; }
 }

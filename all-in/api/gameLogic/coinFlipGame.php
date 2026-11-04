@@ -7,10 +7,13 @@
 //    "authToken": <raw token returned by auth/login.php>}
 //
 // Response (JSON):
-//   {"success": true|false, "balanceChange": <int>, "errorMsg": <string>}
+//   {"success": true|false, "balanceChange": <int>, "errorMsg": <string>,
+//    "newCollectable": <int|null>}
 //
 //   balanceChange is +betAmount on a win, -betAmount on a loss, 0 on any error.
 //   The frontend can tell win/loss (and which side landed) from its sign.
+//   newCollectable is 1 (the Sports Medal) on the player's first win, when it
+//   is added to their collectables; null on every other reply (card 127).
 //
 // authToken is the raw UUID login.php hands the client; userAuth stores
 // sha256(authToken), so we hash before looking it up (same as getBalance.php
@@ -25,14 +28,16 @@ header('Content-Type: application/json');
 ini_set('display_errors', '0');
 
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
+const SPORTS_MEDAL = 1; // collectable id awarded on the first win (Profile's COLLECTIBLES)
 
-function respond(bool $success, int $balanceChange, string $errorMsg, int $status = 200): void
+function respond(bool $success, int $balanceChange, string $errorMsg, int $status = 200, ?int $newCollectable = null): void
 {
     http_response_code($status);
     echo json_encode([
         'success' => $success,
         'balanceChange' => $balanceChange,
-        'errorMsg' => $errorMsg
+        'errorMsg' => $errorMsg,
+        'newCollectable' => $newCollectable
     ]);
     exit;
 }
@@ -87,6 +92,7 @@ if (!is_string($authToken) || trim($authToken) === '') {
 // ---- database ----
 
 $config = require __DIR__ . '/../config.php';
+require_once __DIR__ . '/gameHistory.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -116,7 +122,7 @@ try {
     // lock the user's row so two simultaneous bets can't spend the same coins
     $dbConn->begin_transaction();
 
-    $balanceQuery = $dbConn->prepare('SELECT balance FROM userData WHERE uid = ? FOR UPDATE');
+    $balanceQuery = $dbConn->prepare('SELECT balance, collectables FROM userData WHERE uid = ? FOR UPDATE');
     $balanceQuery->bind_param('s', $uid);
     $balanceQuery->execute();
     $balanceRow = $balanceQuery->get_result()->fetch_assoc();
@@ -128,6 +134,15 @@ try {
         fail('user data not found', 404);
     }
     $balance = max(0, (int)($balanceRow['balance'] ?? 0));
+
+    // the player's collector items (card 127); NULL means none yet
+    $collectables = $balanceRow['collectables'] === null ? [] : json_decode($balanceRow['collectables'], true);
+    if (!is_array($collectables) || !array_is_list($collectables)) {
+        // stored items aren't a list: refuse rather than overwrite them
+        $dbConn->rollback();
+        $dbConn->close();
+        fail('database error', 500);
+    }
 
     if ($betAmount > $balance) {
         $dbConn->rollback();
@@ -149,13 +164,24 @@ try {
     // lifetimeGains counts winnings only (see Documents/databaseSchema.md)
     $gain = $won ? $betAmount : 0;
 
+    // the first win earns the Sports Medal, saved with the balance (card 127)
+    $newCollectable = null;
+    if ($won && !in_array(SPORTS_MEDAL, $collectables, true)) {
+        $collectables[] = SPORTS_MEDAL;
+        $newCollectable = SPORTS_MEDAL;
+    }
+    $collectablesJson = json_encode($collectables);
+
     $update = $dbConn->prepare(
-        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ? WHERE uid = ?'
+        'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ?, collectables = ? WHERE uid = ?'
     );
     $newBalance = $balance + $balanceChange;
-    $update->bind_param('iis', $newBalance, $gain, $uid);
+    $update->bind_param('iiss', $newBalance, $gain, $collectablesJson, $uid);
     $update->execute();
     $update->close();
+
+    // saved in the same transaction as the balance (gameHistory.php, card 113)
+    recordGamePlay($dbConn, $uid, 'coinFlip', $betAmount, $balanceChange, $now);
 
     $dbConn->commit();
     $dbConn->close();
@@ -168,4 +194,4 @@ try {
     fail('database error', 500);
 }
 
-respond(true, $balanceChange, '');
+respond(true, $balanceChange, '', 200, $newCollectable);

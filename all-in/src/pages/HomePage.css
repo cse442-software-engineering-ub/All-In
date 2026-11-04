@@ -126,21 +126,6 @@
 /* Star drawn here, not in the markup, so the badge text stays "Level N" */
 .level-badge::before { content: '★'; }
 
-.icon-button {
-  /* Top-right corner of the banner, over the scene */
-  position: absolute;
-  z-index: 2;
-  top: 18px;
-  right: 18px;
-  width: 46px; height: 46px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  background: rgba(10, 14, 42, 0.75);
-  font-size: 1.15rem;
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.icon-button:hover { border-color: var(--gold); box-shadow: 0 0 14px rgba(240, 180, 41, 0.35); }
 .welcome-avatar { flex-shrink: 0; align-self: flex-start; border-radius: 50%; }
 
 /* ---------- Avatar ---------- */
@@ -194,31 +179,7 @@
 .recent-name { font-weight: 700; font-size: 1.1rem; }
 .recent-time { color: var(--text-muted); font-size: 0.9rem; }
 
-/* Daily bonus: green felt with a gold edge */
-.bonus {
-  justify-content: flex-start;
-  background: radial-gradient(circle at 20% 30%, #1d8a57, #0b4a2f 75%);
-  border: 2px solid var(--gold);
-  box-shadow: 0 0 24px rgba(240, 180, 41, 0.2), 0 10px 28px rgba(0, 0, 0, 0.35);
-}
-.bonus-text { flex: 1; min-width: 0; }
-.home .bonus .card-title { color: #fff6d6; }
-.bonus-sub { color: #d3f0e0; font-size: 0.95rem; margin-top: 2px; }
-.bonus-coins { position: relative; flex-shrink: 0; width: 52px; height: 52px; }
-.bonus-coins img {
-  position: absolute;
-  width: 34px;
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
-}
-.bonus-coins img:nth-child(1) { left: 0; bottom: 0; }
-.bonus-coins img:nth-child(2) { left: 16px; bottom: 4px; }
-.bonus-coins img:nth-child(3) { left: 8px; bottom: 18px; animation: bonus-coin-bob 2.4s ease-in-out infinite; }
-@keyframes bonus-coin-bob {
-  0%, 100% { translate: 0 0; }
-  50%      { translate: 0 -5px; }
-}
-.bonus.is-claimed { filter: saturate(0.6); }
-.bonus.is-claimed .bonus-coins img:nth-child(3) { animation: none; }
+/* Daily bonus box: styled in components/DailyBonus.css (card 130) */
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -316,43 +277,6 @@
 .game-tile--roulette  { background: radial-gradient(circle at 50% 50%, #c7412f, #4a120c 75%); }
 .game-tile--coin      { background: radial-gradient(circle at 50% 50%, #d9e05a, #5d6120 75%); }
 
-/* ---------- Bottom nav ---------- */
-.bottom-nav {
-  position: fixed;
-  bottom: 0; left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: var(--max-width);
-  height: calc(var(--nav-height) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  background: rgba(8, 11, 34, 0.92);
-  backdrop-filter: blur(10px);
-  border-top: 2px solid rgba(240, 180, 41, 0.55);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
-  z-index: 10;
-}
-.nav-item {
-  position: relative;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  color: var(--text-muted);
-  transition: color 0.15s ease;
-}
-.nav-item:hover { color: var(--text); }
-.nav-item.is-active { color: var(--gold); }
-.nav-item.is-active::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 30%; right: 30%;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: var(--gold);
-  box-shadow: 0 0 10px var(--gold);
-}
-.nav-icon { font-size: 1.35rem; }
-.nav-label { font-size: 0.85rem; font-weight: 600; }
-
 /* ---------- Generic pages (game and placeholder stubs) ---------- */
 .page { padding: 28px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .page-title { font-size: 1.6rem; font-weight: 700; }
@@ -372,7 +296,6 @@
   /* Title above the game so "Coin Flip" isn't squeezed into a thin column */
   .recent { flex-direction: column; align-items: flex-start; }
   .btn-large { width: 100%; }
-  .nav-label { font-size: 0.72rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -412,12 +335,10 @@
 
   .hero-banner { margin: 28px 0 0; min-height: 340px; }
   .welcome { gap: 26px; padding: 40px 56px; }
-  .icon-button { top: 22px; right: 22px; }
   /* Avatar size is set inline for phones; go bigger here */
   .welcome .avatar { width: 96px !important; height: 96px !important; font-size: 2rem !important; }
   .welcome-text { font-size: 2.8rem; }
   .level-badge { padding: 7px 20px; font-size: 1.05rem; }
-  .icon-button { width: 54px; height: 54px; font-size: 1.3rem; }
 
   /* Recently Played and Daily Bonus side by side, games across the full width */
   .home-stack {
@@ -430,11 +351,6 @@
   .home .card-title { font-size: 1.25rem; }
   .recent-art, .recent-icon { width: 68px; height: 68px; }
   .recent-name { font-size: 1.3rem; }
-  .bonus-coins { width: 64px; height: 64px; }
-  .bonus-coins img { width: 42px; }
-  .bonus-coins img:nth-child(2) { left: 20px; }
-  .bonus-coins img:nth-child(3) { left: 10px; bottom: 22px; }
-  .bonus-sub { font-size: 1.05rem; }
 
   .home-games { grid-column: 1 / -1; }
   .home .section-title { font-size: 1.4rem; margin-bottom: 16px; }
@@ -448,7 +364,4 @@
     padding: 22px;
     font-size: 1.5rem;
   }
-
-  .nav-icon { font-size: 1.6rem; }
-  .nav-label { font-size: 0.95rem; }
 }

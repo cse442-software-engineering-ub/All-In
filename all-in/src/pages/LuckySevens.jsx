@@ -3,8 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { spinSlots } from '../api/slots.js'
+import { isInsufficientFunds } from '../api/client.js'
+import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import SlotReel from '../components/SlotReel.jsx'
 import SlotsBackdrop from '../components/SlotsBackdrop.jsx'
+import CollectibleToast from '../components/CollectibleToast.jsx'
 import './LuckySevens.css'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
@@ -39,6 +42,9 @@ export default function LuckySevens() {
   const [result, setResult] = useState(null) // { win, payout }
   const [message, setMessage] = useState('Pick a bet, then spin')
   const [leverPulled, setLeverPulled] = useState(false)
+  const [showNsf, setShowNsf] = useState(false) // Insufficient Funds pop-up
+  // { key, item } for the latest newCollectable from the server (card 128)
+  const [unlock, setUnlock] = useState(null)
 
   async function handleSpin() {
     if (spinning) return
@@ -49,7 +55,7 @@ export default function LuckySevens() {
     // Quick check in the browser so we don't bother the server.
     // The server checks again; that's the check that actually matters.
     if (balance !== null && bet > balance) {
-      setMessage('Not enough chips for that bet.')
+      setShowNsf(true)
       return
     }
 
@@ -69,7 +75,14 @@ export default function LuckySevens() {
       await wait(start + SPIN_DURATION_MS - Date.now())
       setRolling([false, false, false])
       await wait(LAND_MS)
-      setMessage(err.message)
+      if (isInsufficientFunds(err)) {
+        // The page's balance was out of date; show the real one in the pop-up
+        await refreshBalance()
+        setMessage('Pick a bet, then spin')
+        setShowNsf(true)
+      } else {
+        setMessage(err.message)
+      }
       setSpinning(false)
       return
     }
@@ -88,6 +101,8 @@ export default function LuckySevens() {
         ? `You won ${res.payout.toLocaleString()} chips!`
         : 'No match this time'
     )
+    // shown once the reels have landed, with the win message
+    if (res.newCollectable != null) setUnlock({ key: Date.now(), item: res.newCollectable })
     refreshBalance()
     setSpinning(false)
   }
@@ -165,6 +180,17 @@ export default function LuckySevens() {
           </div>
         </div>
       </div>
+
+      {showNsf && (
+        <InsufficientFundsModal
+          bet={bet}
+          balance={balance}
+          onBackToLobby={() => navigate(LOBBY)}
+          onChangeBet={() => setShowNsf(false)}
+        />
+      )}
+
+      {unlock && <CollectibleToast key={unlock.key} itemId={unlock.item} />}
     </div>
   )
 }

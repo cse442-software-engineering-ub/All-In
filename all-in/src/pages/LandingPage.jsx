@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { games } from '../data/mockData.js';
+import { useAuth } from '../context/AuthContext';
 import slotsArt from '../assets/games/art/slots.svg';
 import pokerArt from '../assets/games/art/poker.svg';
 import blackjackArt from '../assets/games/art/blackjack.svg';
@@ -88,8 +89,10 @@ function LandingPage() {
   const logoRing = useRef(null);
   useOrbit(headingRing, { rx: 0.9, ry: 0.68, degPerSec: 9, depth: 0.2 });
   useOrbit(logoRing, { rx: 0.8, ry: 0.8, degPerSec: 7 });
+  const { loggedIn } = useAuth();
 
-  if (localStorage.getItem('authToken')) {
+  // Logged-in players skip the landing page
+  if (loggedIn) {
     return <Navigate to="/home" replace />;
   }
 
