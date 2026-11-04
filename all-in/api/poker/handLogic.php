@@ -95,7 +95,7 @@ function get_best_hand($all_possible){
     //takes a subset of a deck and determines the strongest poker hand
     // cards formatted as 2 of hearts = "2H", ace of clubs = "AC"
     //returns hand of 5 strongest cards, and its strength score
-
+   // echo "data: can see me?\n\n";
     if(!is_array($all_possible) || (count($all_possible) < 5) || (count($all_possible) > 7) ){
         return ([
             "success"=>false,
@@ -106,17 +106,17 @@ function get_best_hand($all_possible){
     $cards_numeric = [];
     
     foreach($all_possible as $card_string){
-        
+       // echo "data: conversion\n\n";
         $numeric = translate_card_to_num($card_string);
         $cards_numeric[] = $numeric;
     }
 
     $rank_list = $cards_numeric;
     $suit_list = $cards_numeric;
-
+   // echo "data: pre sort\n\n";
     usort($rank_list, fn($card1, $card2) => $card2->rank <=> $card1->rank);
     usort($suit_list, fn($card1, $card2) => $card2->suit <=> $card1->suit);
-    
+   // echo "data: after sort\n\n";
 
     $straight_cards = get_straight_list($rank_list);
     $flush_cards = get_flush_list($suit_list);
@@ -127,6 +127,7 @@ function get_best_hand($all_possible){
     // print_r(check_full_house($rank_list));
     // return;
 
+   // echo "data: at checks\n\n";
     //check for royal flush
     if (
         (count($flush_cards) >= 5) &&
@@ -219,13 +220,18 @@ function translate_card_to_num($card_string){
 
     //echo count($card_string) . "\n";
 
+   // echo "data: mk0\n\n";
     $rank = $card_string[0];
+   // echo "data: mk1\n\n";
     $rank_num = $ranks[$rank];
+   // echo "data: mk2\n\n";
     $suit = $card_string[1];
+   // echo "data: mk3\n\n";
     $suit_num = $suits[$suit];
+   // echo "data: mk4\n\n";
 
     $card = new card($suit_num, $rank_num);
-
+   // echo "data: end of tranlate\n\n";
     //echo $card->rank . "\n";
 
     return $card;

@@ -89,39 +89,44 @@ try {
     
     $order = [];
     $balances = [];
+    $active = [];
     foreach(array_keys(json_decode($query_data['lobby_members'], true)) as $member){
         $balances[$member] = 1000;
         $player_entry = [
             "id"=>$member,
             "folded"=>true,
             "hand"=> [],
-            "my_curr_bet"=>0
+            "my_curr_bet"=>0,
+            "balance"=>1000,
+            "made_move"=>false
         ];
         $order[$member] = $player_entry;
+        $active[] = $member;
         
     }
 
-    $hand_ongoing = false;
+    $true = true;
     $move_made = false;
-    $small_blind = 16;
+    $small_blind = 4;
     $bet_holder = 0;
     $pot = 0;
     $init_game_state = [
         "balances"=>$balances,
         "order"=>$order,
-        "hand_ongoing"=>$hand_ongoing,
         "deck"=>[],
         "shown_cards"=>[],
-        "small_blind_pos"=>"",
+        "small_blind_pos"=>$pot,
         "small_blind_val"=>$small_blind,
         "curr_bet"=>$bet_holder,
         "pot"=>$pot,
         "current_player"=>"",
         "current_moved"=> $move_made,
-        "hand_state"=>$pot
+        "hand_state"=>$pot,
+        "start_new_hand"=>$true,
+        "active"=> $active
         
     ];
-
+   
     $encoded_game_state = json_encode($init_game_state);
 
     $start_game = $dbConn->prepare(
