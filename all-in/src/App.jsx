@@ -14,6 +14,7 @@ import GamePage from './pages/GamePage';
 import GameSelectionPage from './pages/GameSelectionPage';
 import Placeholder from './pages/Placeholder';
 import FriendsPage from './pages/FriendsPage';
+import LobbyPage from './pages/LobbyPage';
 import AppLayout from './layout/AppLayout.jsx';
 import { BalanceProvider } from './context/BalanceContext.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
@@ -50,6 +51,7 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/statistics" element={<StatisticsPage />} />
           <Route path="/friends" element={<FriendsPage />} />
+          <Route path="/lobby" element={<LobbyPage />} />
           <Route path="/home" element={<HomePage />} />
           <Route path="/games" element={<GameSelectionPage />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
