@@ -90,7 +90,16 @@ try {
     $order = [];
     $balances = [];
     $active = [];
-    foreach(array_keys(json_decode($query_data['lobby_members'], true)) as $member){
+
+    $user_info = $dbConn->prepare(
+        "SELECT title, avatar, lifetimeGains FROM userData where uid = ?"
+    );
+    $all_members = json_decode($query_data['lobby_members'], true);
+    foreach(array_keys($all_members) as $member){
+        
+        $user_info->bind_param("s", $all_members[$member]['uid']);
+        $user_info->execute();
+        $data = ($user_info->get_result())->fetch_assoc();
         $balances[$member] = 1000;
         $player_entry = [
             "id"=>$member,
@@ -98,11 +107,18 @@ try {
             "hand"=> [],
             "my_curr_bet"=>0,
             "balance"=>1000,
-            "made_move"=>false
+            "made_move"=>false,
+            "title"=>$data['title'],
+            "avatar"=>$data['avatar'],
+            "lifetimeGains"=>$data['lifetimeGains']
         ];
         $order[$member] = $player_entry;
         $active[] = $member;
         
+    }
+
+    if(count($active) < 2){
+        fail("must have at least 2 lobby members", 401);
     }
 
     $true = true;
@@ -123,7 +139,9 @@ try {
         "current_moved"=> $move_made,
         "hand_state"=>$pot,
         "start_new_hand"=>$true,
-        "active"=> $active
+        "active"=> $active,
+        "last_hand_winner"=>"",
+        "showdown"=>$move_made
         
     ];
    

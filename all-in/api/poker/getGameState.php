@@ -115,9 +115,11 @@ try{
         $results = $get_game_info->get_result();
 
         if ($results->num_rows == 0){
-            echo json_encode([
+            $ot_send = json_encode([
                 "errorMsg"=>"lobby can no longer be found, closing game"
             ]);
+
+            echo "data: {$to_send}\n\n";
             full_flush();
             exit();
         }
@@ -171,6 +173,8 @@ try{
             $current_moved = $curr_game_state['current_moved']; //if the current player has moves
             $start_new_hand = $curr_game_state['start_new_hand']; //tells the host if they need to start a new hand
             $active = $curr_game_state['active'];
+            $last_wand_winner = $curr_game_state['last_hand_winner'];
+            $showdown = $curr_game_state['showdown'];
 
             
 
@@ -192,14 +196,16 @@ try{
             $big_blind_id = ($active[(($sm_blind_pos + 1) % count($active))]);
             //echo "data: mk-1\n\n";
             $update_data = false;
+            $short_pause = false;
             if($is_host){
-                   
+                
                 //check if host needs to start a new hand
 
                 if($start_new_hand){
                     $update_data = true;
                     //check through players to see if their balance is positive
                     //echo "data: mk1\n\n";
+                    $showdown = false;
                     $sm_blind_pos += 1;
                     $new_active = [];
                     foreach($active as $active_player){
@@ -417,10 +423,11 @@ try{
                                     $all_hands[] = $this_entry;
                                 }
                                 $winner = compare_hands($all_hands);
+                                $showdown = true;
 
                                 $order[$winner]['balance'] += $pot;
                                 $start_new_hand = true;
-
+                                $short_pause = true;
                             }
                         }
                         $current_player = $next;
@@ -453,6 +460,8 @@ try{
                 $curr_game_state['current_moved'] = $current_moved ; 
                 $curr_game_state['start_new_hand'] = $start_new_hand;
                 $curr_game_state['active'] = $active;
+                $curr_game_state['last_hand_winner'] = $last_wand_winner;
+                $curr_game_state['showdown'] = $showdown;
 
                 $encoded_game_state = json_encode($curr_game_state);
                 $update_game_state->bind_param("ss", $encoded_game_state, $lobby_id);
@@ -472,15 +481,28 @@ try{
 
                 $player_state = [
                     "username"=>($lobby_members[$player])["username"],
+                    "title"=>$order[$player]['title'],
+                    "avatar"=>$order[$player]['avatar'],
+                    "lifetimeGains"=>$order[$player]['lifetimeGains'],
                     "folded"=>$order[$player]["folded"],
                     "balance"=>$order[$player]['balance'],
                     "bet"=>$order[$player]['my_curr_bet'],
-
                 ];
+                if($showdown){
+                    $player_state["cards"] = $order[$player]['hand'];
+                }
+
                 $player_states[] = $player_state;
                 //echo "data: done with player {$player}\n\n";
             }
             //echo "data: after ml\n\n";
+
+            $full_cards = array_merge($shown_cards, $my_cards);
+            $best_hand = get_best_hand($full_cards);
+            $tmp = json_encode($best_hand);
+            $strength = $best_hand['hand_strength'] ?? 0;
+            // echo "data: {$strength}\n\n";
+            $hand_name = get_hand_name($strength);
 
             $raw_to_send = [
                 "player_states"=>$player_states,
@@ -490,7 +512,11 @@ try{
                 "bet_needed"=>$curr_bet,
                 "my_bet" => $order[$my_player_id]['my_curr_bet'],
                 "big_blind"=>$lobby_members[$big_blind_id]['username'],
-                "small_blind"=>$lobby_members[$small_blind_id]['username']
+                "small_blind"=>$lobby_members[$small_blind_id]['username'],
+                "pot_value"=>$pot,
+                "small_blind"=>$sm_blind_val,
+                "big_blind"=>($sm_blind_val * 2),
+                "my_hand_name"=>$hand_name
             ];
 
             $raw_to_send['my_cards'] = $my_cards;
@@ -501,6 +527,11 @@ try{
             echo "data: {$to_send}\n\n";
             full_flush();
 
+        }
+
+        if($short_pause){
+            sleep(8);
+            $short_pause = false;
         }
 
         sleep(2);

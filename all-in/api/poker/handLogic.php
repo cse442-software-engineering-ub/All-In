@@ -77,6 +77,33 @@ class card
 
 
 //use rsort to go from high to low
+function get_hand_name($hand_strength){
+
+    switch(intdiv($hand_strength, 100)){
+        case 1:
+            return "high card";
+        case 2:
+            return "one pair";
+        case 3:
+            return "two pair";
+        case 4:
+            return "three of a kind";
+        case 5:
+            return "straight";
+        case 6:
+            return "flush";
+        case 7:
+            return "full house";
+        case 8:
+            return "four of a kind";
+        case 9:
+            return "straight flush";
+        case 10:
+            return "royal flush";
+        default:
+            return "no hand";
+    }
+}
 
 function compare_hands($all_hands){
     //hands to be passed in as a list of:
