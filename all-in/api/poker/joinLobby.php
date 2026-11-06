@@ -5,9 +5,9 @@ $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 header('Content-Type: application/json');
 
@@ -69,14 +69,13 @@ try{
     $lobby_result = $lobby_check->get_result();
     $does_lobby_exist = ($lobby_result)->num_rows;
     $lobby_data = ($lobby_result)->fetch_assoc();
-    $time_stamps = json_decode($lobby_data['heartbeat_timestamps'], true);
-
+    
     if ($does_lobby_exist == 0){
         $lobby_check->close();
         $dbConn->close();
         fail("lobby not found", 401);
     }
-
+    $time_stamps = json_decode($lobby_data['heartbeat_timestamps'], true);
     if ((bool)$lobby_data['in_waiting_room'] == false){
         $lobby_check->close();
         $dbConn->close();
@@ -120,13 +119,13 @@ try{
     }
 
 
-    foreach ($curr_lobby_members as $member){
-        if ($member['uid'] == $uid){
+    foreach (array_keys($curr_lobby_members) as $member){
+        if ($curr_lobby_members[$member]['uid'] == $uid){
             $lobby_check->close();
             $dbConn->close();
             echo json_encode([
                 "success"=>true,
-                "playerId"=>$member['player_id']
+                "playerId"=>$member
             ]);
             exit;
         }

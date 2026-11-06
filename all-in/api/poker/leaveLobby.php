@@ -5,9 +5,9 @@ $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 header('Content-Type: application/json');
 
@@ -78,12 +78,12 @@ try{
     unset($time_stamps[$player_id]);
 
     $remove_member_cmd = $dbConn->prepare(
-        "UPDATE playerLobbies SET lobby_members = ?, heartbeat_timestamps = ? WHERE lobby_id = ?"
+        "UPDATE playerLobbies SET lobby_members = ? WHERE lobby_id = ?"
     );
     $encoded_new_members = json_encode($curr_members);
     $encoded_time_stamps = json_encode($time_stamps);
 
-    $remove_member_cmd->bind_param("sss", $encoded_new_members, $time_stamps, $lobby_id);
+    $remove_member_cmd->bind_param("ss", $encoded_new_members, $lobby_id);
     $remove_member_cmd->execute();
 
     echo json_encode([
