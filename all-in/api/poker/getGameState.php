@@ -115,7 +115,7 @@ try{
         $results = $get_game_info->get_result();
 
         if ($results->num_rows == 0){
-            $ot_send = json_encode([
+            $to_send = json_encode([
                 "errorMsg"=>"lobby can no longer be found, closing game"
             ]);
 
