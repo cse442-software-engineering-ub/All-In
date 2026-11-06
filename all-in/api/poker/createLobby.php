@@ -43,7 +43,9 @@ $auth_token = $data['authToken'];
 $game_password = $data['gamePassword'];
 $entry_cost = $data['entryCost'];
 
-if ($entry_cost < 100){
+
+
+if ($entry_cost < 100 || !is_int($entry_cost)){
     fail("buy in must be at lest 100", 401);
 }
 
