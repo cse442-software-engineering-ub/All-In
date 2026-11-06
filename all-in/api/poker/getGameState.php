@@ -424,7 +424,7 @@ try{
                                 }
                                 $winner = compare_hands($all_hands);
                                 $showdown = true;
-
+                                $last_wand_winner = $lobby_usernames[$winner];
                                 $order[$winner]['balance'] += $pot;
                                 $start_new_hand = true;
                                 $short_pause = true;
@@ -514,9 +514,10 @@ try{
                 "big_blind"=>$lobby_members[$big_blind_id]['username'],
                 "small_blind"=>$lobby_members[$small_blind_id]['username'],
                 "pot_value"=>$pot,
-                "small_blind"=>$sm_blind_val,
-                "big_blind"=>($sm_blind_val * 2),
-                "my_hand_name"=>$hand_name
+                "small_blind_val"=>$sm_blind_val,
+                "big_blind_val"=>($sm_blind_val * 2),
+                "my_hand_name"=>$hand_name,
+                "last_hand_winner"=> $last_wand_winner
             ];
 
             $raw_to_send['my_cards'] = $my_cards;
