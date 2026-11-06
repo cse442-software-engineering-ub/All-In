@@ -1,26 +1,28 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { MAX_PLAYERS, mockLobbies } from '../data/mockLobbies';
+import {
+  MAX_PLAYERS,
+  createLobby,
+  getLobbies,
+  getMyLobby,
+  isLoggedOut,
+  joinLobby,
+  lobbyErrorText,
+  saveCurrentLobby,
+} from '../api/poker';
 import './PokerLobbiesPage.css';
 
-// Poker Lobbies (#/lobbies, card 163), opened from the Poker card on "Choose
-// your game". A table of lobbies (host, entry cost, players out of 4, a lock
-// when it needs a password) with a Join button on each row, or a disabled
-// "Full" one. Join asks for the password; Host Game asks for a password and
-// an entry cost. Both then open the Lobby page (#/lobby). The lobbies are the
-// sample in src/data/mockLobbies.js; no server requests are made yet.
+// Poker Lobbies (#/lobbies, cards 163 and 165), opened from the Poker card on
+// "Choose your game". A table of open lobbies from api/poker/getLobbies.php,
+// asked for again every 2 seconds, with a Join button on each row (a disabled
+// "Full" one once 4 players are in). Join sends the password to
+// joinLobby.php; Host Game sends a password and an entry cost to
+// createLobby.php. Both then open the Lobby page (#/lobby) with the lobby_id
+// and player_id the server returned. "not logged in" logs the player out.
 
 const LOBBY = '/lobby';
-
-function LockIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-      <rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor" />
-      <path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" strokeWidth="2.2" />
-    </svg>
-  );
-}
+const REFRESH_MS = 2000;
 
 // A centred box over the dimmed page. Esc and clicking outside close it.
 function Dialog({ id, title, onCancel, onSubmit, children }) {
@@ -49,27 +51,36 @@ function Dialog({ id, title, onCancel, onSubmit, children }) {
   );
 }
 
-// Join: the lobby's password (left blank for an open lobby)
-function JoinBox({ lobby, onJoin, onCancel }) {
+// Join: the lobby's password (left blank for a lobby without one)
+function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   const submit = () => {
-    if (lobby.password !== null && password !== lobby.password) {
-      setError('Wrong password');
-      return;
-    }
-    onJoin();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    joinLobby({ lobbyId: lobby.id, gamePassword: password })
+      .then((joined) => onJoined({ ...joined, isHost: false }))
+      .catch((err) => {
+        if (isLoggedOut(err)) {
+          onLoggedOut();
+          return;
+        }
+        setError(lobbyErrorText(err, "Couldn't join the lobby"));
+        setBusy(false);
+      });
   };
 
   return (
     <Dialog id="lobbies_join_box" title="Join Lobby" onCancel={onCancel} onSubmit={submit}>
       <p className="pl-modal-sub" title={lobby.host}>Host: <strong>{lobby.host}</strong></p>
       <label className="pl-field-label" htmlFor="lobbies_join_password">
-        Password{lobby.password === null && ' (leave blank, this lobby is open)'}
+        Password (leave blank if the lobby has none)
       </label>
       <input
         id="lobbies_join_password"
@@ -82,7 +93,9 @@ function JoinBox({ lobby, onJoin, onCancel }) {
       />
       <p id="lobbies_join_error" className="pl-field-error" role="alert">{error}</p>
       <div className="pl-modal-actions">
-        <button type="submit" id="lobbies_join_go" className="pl-btn pl-btn-gold">Join</button>
+        <button type="submit" id="lobbies_join_go" className="pl-btn pl-btn-gold" disabled={busy}>
+          {busy ? 'Joining…' : 'Join'}
+        </button>
         <button type="button" id="lobbies_join_cancel" className="pl-btn pl-btn-ghost" onClick={onCancel}>Cancel</button>
       </div>
     </Dialog>
@@ -90,26 +103,45 @@ function JoinBox({ lobby, onJoin, onCancel }) {
 }
 
 // Host Game: an optional password and the entry cost every player pays
-function HostBox({ onCreate, onCancel }) {
+function HostBox({ onCreated, onLoggedOut, onCancel }) {
   const [password, setPassword] = useState('');
   const [cost, setCost] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
   const submit = () => {
+    if (busy) return;
     const text = cost.trim();
     if (text === '') {
       setError('Enter an entry cost');
       return;
     }
-    const amount = Number(text);
-    if (!/^\d+$/.test(text) || amount <= 0) {
+    if (!/^\d+$/.test(text) || Number(text) <= 0) {
       setError('Entry cost must be a whole number above 0');
       return;
     }
-    onCreate();
+    setBusy(true);
+    setError('');
+    createLobby({ gamePassword: password, entryCost: Number(text) })
+      .then((created) => onCreated({ ...created, isHost: true }))
+      .catch((err) => {
+        if (isLoggedOut(err)) {
+          onLoggedOut();
+          return;
+        }
+        // Already hosting one (e.g. after a reload): go back to it
+        if (err.message === 'you already have a lobby, cannot make new one') {
+          getMyLobby()
+            .then((mine) => onCreated({ ...mine, isHost: true }))
+            .catch(() => { setError(lobbyErrorText(err, "Couldn't create the lobby")); setBusy(false); });
+          return;
+        }
+        setError(lobbyErrorText(err, "Couldn't create the lobby"));
+        setBusy(false);
+      });
   };
 
   return (
@@ -135,7 +167,9 @@ function HostBox({ onCreate, onCancel }) {
       />
       <p id="lobbies_host_error" className="pl-field-error" role="alert">{error}</p>
       <div className="pl-modal-actions">
-        <button type="submit" id="lobbies_host_create" className="pl-btn pl-btn-gold">Create</button>
+        <button type="submit" id="lobbies_host_create" className="pl-btn pl-btn-gold" disabled={busy}>
+          {busy ? 'Creating…' : 'Create'}
+        </button>
         <button type="button" id="lobbies_host_cancel" className="pl-btn pl-btn-ghost" onClick={onCancel}>Cancel</button>
       </div>
     </Dialog>
@@ -143,16 +177,53 @@ function HostBox({ onCreate, onCancel }) {
 }
 
 export default function PokerLobbiesPage() {
-  const { loggedIn } = useAuth();
+  const { loggedIn, logout } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [joining, setJoining] = useState(null); // the lobby whose Join box is open
   const [hosting, setHosting] = useState(false);
+  // 'loading' until the first reply; a failed refresh keeps the last list
+  const [lobbies, setLobbies] = useState({ status: 'loading', items: [] });
+
+  // Expired or missing login: drop the old token; the guard below then
+  // opens the login page
+  const goToLogin = useCallback(() => logout(), [logout]);
+
+  // getLobbies now and every 2 seconds. A new request waits for the last one.
+  useEffect(() => {
+    if (!loggedIn) return undefined;
+    let stopped = false;
+    let waiting = false;
+    const load = () => {
+      if (waiting) return;
+      waiting = true;
+      getLobbies()
+        .then((items) => { if (!stopped) setLobbies({ status: 'loaded', items }); })
+        .catch((err) => {
+          if (stopped) return;
+          if (isLoggedOut(err)) {
+            goToLogin();
+            return;
+          }
+          setLobbies((prev) => (prev.status === 'loaded' ? prev : { status: 'error', items: [] }));
+        })
+        .finally(() => { waiting = false; });
+    };
+    load();
+    const timer = setInterval(load, REFRESH_MS);
+    return () => { stopped = true; clearInterval(timer); };
+  }, [loggedIn, goToLogin]);
 
   // Poker is for signed-in players; send everyone else to log in first
   if (!loggedIn) return <Navigate to="/login" replace />;
 
+  const enterLobby = (lobby) => {
+    saveCurrentLobby(lobby);
+    navigate(LOBBY);
+  };
+
   const query = search.trim().toLowerCase();
+  const shown = lobbies.items.filter((l) => query === '' || l.host.toLowerCase().includes(query));
 
   return (
     <div id="lobbies_page" className="pl">
@@ -185,37 +256,31 @@ export default function PokerLobbiesPage() {
                   <th scope="col" className="pl-col-name">Host</th>
                   <th scope="col" className="pl-col-entry">Entry</th>
                   <th scope="col" className="pl-col-players">Players</th>
-                  <th scope="col" className="pl-col-lock"><span className="pl-sr">Password</span><LockIcon /></th>
                   <th scope="col" className="pl-col-action"><span className="pl-sr">Join</span></th>
                 </tr>
               </thead>
               <tbody>
-                {mockLobbies.map((lobby, i) => {
-                  // rows are numbered from 1 in the sample's order, and keep
-                  // their number while the search hides others
-                  const n = i + 1;
-                  if (query !== '' && !lobby.host.toLowerCase().includes(query)) return null;
+                {shown.map((lobby, i) => {
+                  const n = i + 1; // rows are numbered from 1, top to bottom
+                  const full = lobby.players !== null && lobby.players >= MAX_PLAYERS;
                   return (
-                    <tr key={lobby.id} id={`lobbies_row_${n}`} className={lobby.joinable ? '' : 'is-closed'}>
+                    <tr key={lobby.id} id={`lobbies_row_${n}`} className={full ? 'is-closed' : ''}>
                       <td className="pl-col-name">
                         <span id={`lobbies_row_${n}_name`} className="pl-name" title={lobby.host}>{lobby.host}</span>
                         {/* on narrow phones the Entry column is hidden and shown here instead */}
                         <span className="pl-entry-under">Entry {lobby.entryCost.toLocaleString()}</span>
                       </td>
                       <td className="pl-col-entry">{lobby.entryCost.toLocaleString()}</td>
-                      <td className="pl-col-players">{lobby.players}/{MAX_PLAYERS}</td>
-                      <td className="pl-col-lock">
-                        {lobby.password !== null && <span title="Needs a password"><LockIcon /></span>}
-                      </td>
+                      <td className="pl-col-players">{lobby.players ?? '—'}/{MAX_PLAYERS}</td>
                       <td className="pl-col-action">
                         <button
                           type="button"
                           id={`lobbies_row_${n}_join`}
-                          className={`pl-btn pl-btn-small ${lobby.joinable ? 'pl-btn-gold' : 'pl-btn-ghost'}`}
-                          disabled={!lobby.joinable}
+                          className={`pl-btn pl-btn-small ${full ? 'pl-btn-ghost' : 'pl-btn-gold'}`}
+                          disabled={full}
                           onClick={() => setJoining(lobby)}
                         >
-                          {lobby.joinable ? 'Join' : 'Full'}
+                          {full ? 'Full' : 'Join'}
                         </button>
                       </td>
                     </tr>
@@ -223,6 +288,13 @@ export default function PokerLobbiesPage() {
                 })}
               </tbody>
             </table>
+            {lobbies.status === 'loading' && <p id="lobbies_loading" className="pl-empty">Loading lobbies…</p>}
+            {lobbies.status === 'error' && <p id="lobbies_load_error" className="pl-empty is-error">Couldn't load the lobbies. Trying again…</p>}
+            {lobbies.status === 'loaded' && shown.length === 0 && (
+              <p id="lobbies_empty" className="pl-empty">
+                {lobbies.items.length === 0 ? 'No open lobbies yet. Host one!' : 'No lobbies match your search.'}
+              </p>
+            )}
           </div>
 
           <div className="pl-footer">
@@ -234,10 +306,10 @@ export default function PokerLobbiesPage() {
       </div>
 
       {joining && (
-        <JoinBox lobby={joining} onJoin={() => navigate(LOBBY)} onCancel={() => setJoining(null)} />
+        <JoinBox lobby={joining} onJoined={enterLobby} onLoggedOut={goToLogin} onCancel={() => setJoining(null)} />
       )}
       {hosting && (
-        <HostBox onCreate={() => navigate(LOBBY)} onCancel={() => setHosting(false)} />
+        <HostBox onCreated={enterLobby} onLoggedOut={goToLogin} onCancel={() => setHosting(false)} />
       )}
     </div>
   );

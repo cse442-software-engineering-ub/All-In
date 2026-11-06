@@ -1,4 +1,4 @@
-/* Lobby page (card 164), in the site's casino look: the --auth-* tokens from
+/* Lobby page (cards 164 and 165), in the site's casino look: the --auth-* tokens from
    App.css, navy glow, gold and pink, Baloo 2 (same as Poker Lobbies). */
 
 .lb {
@@ -56,6 +56,18 @@
   box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
+/* "The host closed the lobby", shown for 3 seconds before going back */
+.lb-closed {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--auth-error);
+  border-radius: 12px;
+  background: rgba(255, 92, 122, 0.12);
+  color: var(--auth-error);
+  font-weight: 700;
+  text-align: center;
+}
+
 .lb-summary { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .lb-fact { margin: 0; color: var(--lb-muted); font-size: 1.05rem; }
 .lb-fact strong { color: var(--lb-gold); }
@@ -81,7 +93,6 @@
 
 .lb-table .lb-col-seat { width: 64px; }
 .lb-table .lb-col-player { text-align: left; }
-.lb-table .lb-col-level { width: 100px; }
 
 .lb-table tbody tr { background: var(--lb-row); }
 .lb-table tbody tr:nth-child(even) { background: rgba(10, 14, 42, 0.25); }
@@ -91,15 +102,6 @@
 .lb-waiting { font-style: italic; }
 
 .lb-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.lb-avatar {
-  flex-shrink: 0;
-  width: 34px;
-  height: 34px;
-  border: 2px solid var(--lb-gold);
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--lb-field);
-}
 .lb-username { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
 .lb-host-tag {
   flex-shrink: 0;
@@ -148,7 +150,6 @@
   .lb-table th, .lb-table td { padding: 9px 6px; font-size: 0.9rem; }
   .lb-table thead th { font-size: 0.72rem; letter-spacing: 0.03em; }
   .lb-table .lb-col-seat { width: 44px; }
-  .lb-table .lb-col-level { width: 72px; }
   .lb-host-tag { display: none; }
   .lb-footer { flex-direction: column-reverse; }
   .lb-footer .lb-btn { width: 100%; }
