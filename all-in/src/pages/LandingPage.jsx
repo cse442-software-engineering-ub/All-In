@@ -165,10 +165,6 @@ function LandingPage() {
           </div>
         </div>
       </main>
-
-      <footer className="landing-footer">
-        <Link to="/terms">Terms &amp; Privacy</Link>
-      </footer>
     </div>
   );
 }

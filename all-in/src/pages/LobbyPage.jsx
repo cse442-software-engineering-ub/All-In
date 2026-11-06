@@ -5,11 +5,12 @@ import './LobbyPage.css';
 
 // Lobby (#/lobby, card 164): the lobby you created or joined on Poker
 // Lobbies. Shows the host, "Players: N/4" and a table of the 4 seats (empty
-// ones wait for a player), a disabled "Poker coming soon" button and "Leave
-// Lobby" back to Poker Lobbies (#/lobbies). The lobby is the sample in
-// src/data/mockLobby.js; no server requests are made yet.
+// ones wait for a player), "Start Game" to the Poker table (#/poker, card
+// 169) and "Leave Lobby" back to Poker Lobbies (#/lobbies). The lobby is the
+// sample in src/data/mockLobby.js; no server requests are made yet.
 
 const POKER_LOBBIES = '/lobbies';
+const POKER_TABLE = '/poker';
 
 export default function LobbyPage() {
   const { loggedIn } = useAuth();
@@ -73,8 +74,8 @@ export default function LobbyPage() {
             <button type="button" id="lobby_leave" className="lb-btn lb-btn-ghost" onClick={() => navigate(POKER_LOBBIES)}>
               Leave Lobby
             </button>
-            <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled>
-              Poker coming soon
+            <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" onClick={() => navigate(POKER_TABLE)}>
+              Start Game
             </button>
           </div>
         </section>
