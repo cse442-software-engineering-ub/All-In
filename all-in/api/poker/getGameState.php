@@ -338,7 +338,7 @@ try{
 
                         if($order[$current_player]['folded'] == true){
                             //if the current player folded remove them from active
-                            unset($active[$current_player]);
+                            unset($active[array_search($current_player, $active)]);
                             $active = array_values($active);
                         }else{
                             $raise_to = $order[$current_player]['my_curr_bet'];
@@ -424,7 +424,7 @@ try{
                                 }
                                 $winner = compare_hands($all_hands);
                                 $showdown = true;
-                                $last_wand_winner = $lobby_usernames[$winner];
+                                $last_wand_winner = $lobby_members[$winner]['username'];
                                 $order[$winner]['balance'] += $pot;
                                 $start_new_hand = true;
                                 $short_pause = true;
