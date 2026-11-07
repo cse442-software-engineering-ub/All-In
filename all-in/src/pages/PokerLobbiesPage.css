@@ -1,4 +1,4 @@
-/* Poker Lobbies page (card 163), in the site's casino look: the --auth-*
+/* Poker Lobbies page (cards 163 and 165), in the site's casino look: the --auth-*
    tokens from App.css, navy glow, gold and pink, Baloo 2. */
 
 .pl {
@@ -75,6 +75,21 @@
   box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
+/* "You're in X's lobby" with Back to lobby and Leave it */
+.pl-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--pl-gold);
+  border-radius: 12px;
+  background: rgba(240, 180, 41, 0.1);
+}
+.pl-current strong { color: var(--pl-gold); }
+.pl-current-actions { display: flex; gap: 8px; }
+
 .pl-toolbar { display: flex; justify-content: flex-end; }
 
 .pl-search { display: flex; align-items: center; gap: 10px; flex: 0 1 380px; min-width: 0; }
@@ -133,7 +148,6 @@
 .pl-table .pl-col-name { text-align: left; }
 .pl-table .pl-col-entry { width: 110px; }
 .pl-table .pl-col-players { width: 100px; }
-.pl-table .pl-col-lock { width: 48px; }
 .pl-table .pl-col-action { width: 110px; }
 
 /* a long host name stops with "…" before the other columns */
@@ -150,10 +164,12 @@
 .pl-table tbody tr:last-child td { border-bottom: 0; }
 .pl-table tbody tr.is-closed { color: var(--pl-muted); }
 
-.pl-col-lock svg { display: block; margin: 0 auto; color: var(--pl-gold); }
-.pl-table tbody tr.is-closed .pl-col-lock svg { color: var(--pl-muted); }
 
 .pl-entry-under { display: none; }
+
+/* Loading, no lobbies, or the list couldn't load (keeps trying) */
+.pl-empty { margin: 0; padding: 18px 16px; color: var(--pl-muted); text-align: center; }
+.pl-empty.is-error { color: var(--auth-error); }
 
 .pl-sr {
   position: absolute;
@@ -251,7 +267,6 @@
   .pl-table .pl-col-entry { display: none; }
   .pl-entry-under { display: block; color: var(--pl-muted); font-size: 0.8rem; }
   .pl-table .pl-col-players { width: 64px; }
-  .pl-table .pl-col-lock { width: 28px; padding-left: 0; padding-right: 0; }
   .pl-table .pl-col-action { width: 76px; padding-left: 4px; }
   .pl-btn-small { min-width: 0; width: 100%; padding: 6px 8px; font-size: 0.85rem; }
 }
