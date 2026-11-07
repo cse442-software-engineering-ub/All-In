@@ -5,8 +5,8 @@ import { getAuthToken } from './auth.js'
 // and the Lobby page (card 165). Each answers { "success": ..., "errorMsg" }
 // and throws ApiError('not logged in') when the login is missing or expired.
 
-// Most players a lobby holds on these pages, host included
-export const MAX_PLAYERS = 4
+// Most players a lobby holds, host included (createLobby.php's max_size)
+export const MAX_PLAYERS = 5
 
 function post(path, fields = {}) {
   const authToken = getAuthToken()
@@ -89,6 +89,20 @@ export function loadCurrentLobby() {
   }
 }
 
+// Leaves the lobby this tab is in: deleteLobby for the host, leaveLobby for
+// anyone else. The saved lobby is forgotten either way, since it may already
+// be gone; only "not logged in" is passed on.
+export async function leaveCurrentLobby({ lobbyId, playerId, isHost }) {
+  try {
+    if (isHost) await deleteLobby({ lobbyId })
+    else await leaveLobby({ lobbyId, playerId })
+  } catch (err) {
+    if (isLoggedOut(err)) throw err
+  } finally {
+    clearCurrentLobby()
+  }
+}
+
 export function clearCurrentLobby() {
   try {
     sessionStorage.removeItem(SAVED_KEY)
@@ -109,9 +123,11 @@ const MESSAGES = {
   'you already have a lobby, cannot make new one': 'You already have a lobby',
 }
 
+// Only messages listed above are shown; anything else (a database error
+// with its details, a PHP warning) shows the page's own fallback instead
 export function lobbyErrorText(err, fallback) {
   const msg = err instanceof ApiError ? err.message : ''
-  return MESSAGES[msg] ?? (msg && msg !== 'The server sent an invalid response.' ? msg : fallback)
+  return MESSAGES[msg] ?? fallback
 }
 
 export const isLoggedOut = (err) => err instanceof ApiError && err.message === 'not logged in'

@@ -3,11 +3,14 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
   MAX_PLAYERS,
+  clearCurrentLobby,
   createLobby,
   getLobbies,
   getMyLobby,
   isLoggedOut,
   joinLobby,
+  leaveCurrentLobby,
+  loadCurrentLobby,
   lobbyErrorText,
   saveCurrentLobby,
 } from '../api/poker';
@@ -16,10 +19,12 @@ import './PokerLobbiesPage.css';
 // Poker Lobbies (#/lobbies, cards 163 and 165), opened from the Poker card on
 // "Choose your game". A table of open lobbies from api/poker/getLobbies.php,
 // asked for again every 2 seconds, with a Join button on each row (a disabled
-// "Full" one once 4 players are in). Join sends the password to
+// "Full" one once 5 players are in). Join sends the password to
 // joinLobby.php; Host Game sends a password and an entry cost to
 // createLobby.php. Both then open the Lobby page (#/lobby) with the lobby_id
-// and player_id the server returned. "not logged in" logs the player out.
+// and player_id the server returned. A player already in a lobby sees it at
+// the top with "Back to lobby" and "Leave it", and can't join or host another
+// until they leave. "not logged in" logs the player out.
 
 const LOBBY = '/lobby';
 const REFRESH_MS = 2000;
@@ -71,7 +76,7 @@ function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
           onLoggedOut();
           return;
         }
-        setError(lobbyErrorText(err, "Couldn't join the lobby"));
+        setError(lobbyErrorText(err, "Couldn't join the lobby. Try again."));
         setBusy(false);
       });
   };
@@ -136,10 +141,10 @@ function HostBox({ onCreated, onLoggedOut, onCancel }) {
         if (err.message === 'you already have a lobby, cannot make new one') {
           getMyLobby()
             .then((mine) => onCreated({ ...mine, isHost: true }))
-            .catch(() => { setError(lobbyErrorText(err, "Couldn't create the lobby")); setBusy(false); });
+            .catch(() => { setError(lobbyErrorText(err, "Couldn't create the lobby. Try again.")); setBusy(false); });
           return;
         }
-        setError(lobbyErrorText(err, "Couldn't create the lobby"));
+        setError(lobbyErrorText(err, "Couldn't create the lobby. Try again."));
         setBusy(false);
       });
   };
@@ -184,6 +189,9 @@ export default function PokerLobbiesPage() {
   const [hosting, setHosting] = useState(false);
   // 'loading' until the first reply; a failed refresh keeps the last list
   const [lobbies, setLobbies] = useState({ status: 'loading', items: [] });
+  // The lobby this tab is already in ({ lobbyId, playerId, isHost }), if any
+  const [current, setCurrent] = useState(loadCurrentLobby);
+  const [leavingCurrent, setLeavingCurrent] = useState(false);
 
   // Expired or missing login: drop the old token; the guard below then
   // opens the login page
@@ -214,8 +222,26 @@ export default function PokerLobbiesPage() {
     return () => { stopped = true; clearInterval(timer); };
   }, [loggedIn, goToLogin]);
 
+  // A saved lobby that is no longer listed is gone, so forget it
+  const currentRow = current ? lobbies.items.find((l) => l.id === current.lobbyId) : null;
+  useEffect(() => {
+    if (current && lobbies.status === 'loaded' && !currentRow) {
+      clearCurrentLobby();
+      setCurrent(null);
+    }
+  }, [current, currentRow, lobbies.status]);
+
   // Poker is for signed-in players; send everyone else to log in first
   if (!loggedIn) return <Navigate to="/login" replace />;
+
+  const leaveCurrent = () => {
+    if (leavingCurrent) return;
+    setLeavingCurrent(true);
+    leaveCurrentLobby(current)
+      .then(() => setCurrent(null))
+      .catch((err) => { if (isLoggedOut(err)) goToLogin(); })
+      .finally(() => setLeavingCurrent(false));
+  };
 
   const enterLobby = (lobby) => {
     saveCurrentLobby(lobby);
@@ -234,6 +260,23 @@ export default function PokerLobbiesPage() {
         </div>
 
         <section className="pl-panel" aria-labelledby="lobbies_title">
+          {current && (
+            <div id="lobbies_current" className="pl-current" role="status">
+              <span>
+                You're in {currentRow ? <strong>{currentRow.host}'s lobby</strong> : 'a lobby'}.
+                {' '}Leave it before joining or hosting another.
+              </span>
+              <span className="pl-current-actions">
+                <button type="button" id="lobbies_current_back" className="pl-btn pl-btn-small pl-btn-gold" onClick={() => navigate(LOBBY)}>
+                  Back to lobby
+                </button>
+                <button type="button" id="lobbies_current_leave" className="pl-btn pl-btn-small pl-btn-ghost" disabled={leavingCurrent} onClick={leaveCurrent}>
+                  {leavingCurrent ? 'Leaving…' : 'Leave it'}
+                </button>
+              </span>
+            </div>
+          )}
+
           <div className="pl-toolbar">
             <label className="pl-search">
               <span className="pl-search-label">Search</span>
@@ -277,7 +320,7 @@ export default function PokerLobbiesPage() {
                           type="button"
                           id={`lobbies_row_${n}_join`}
                           className={`pl-btn pl-btn-small ${full ? 'pl-btn-ghost' : 'pl-btn-gold'}`}
-                          disabled={full}
+                          disabled={full || Boolean(current)}
                           onClick={() => setJoining(lobby)}
                         >
                           {full ? 'Full' : 'Join'}
@@ -298,7 +341,7 @@ export default function PokerLobbiesPage() {
           </div>
 
           <div className="pl-footer">
-            <button type="button" id="lobbies_host_game" className="pl-btn pl-btn-gold" onClick={() => setHosting(true)}>
+            <button type="button" id="lobbies_host_game" className="pl-btn pl-btn-gold" disabled={Boolean(current)} onClick={() => setHosting(true)}>
               Host Game
             </button>
           </div>

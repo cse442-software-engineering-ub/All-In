@@ -75,6 +75,21 @@
   box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
 }
 
+/* "You're in X's lobby" with Back to lobby and Leave it */
+.pl-current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--pl-gold);
+  border-radius: 12px;
+  background: rgba(240, 180, 41, 0.1);
+}
+.pl-current strong { color: var(--pl-gold); }
+.pl-current-actions { display: flex; gap: 8px; }
+
 .pl-toolbar { display: flex; justify-content: flex-end; }
 
 .pl-search { display: flex; align-items: center; gap: 10px; flex: 0 1 380px; min-width: 0; }

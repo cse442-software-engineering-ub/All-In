@@ -4,10 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import {
   MAX_PLAYERS,
   clearCurrentLobby,
-  deleteLobby,
   getLobbies,
   isLoggedOut,
-  leaveLobby,
+  leaveCurrentLobby,
   loadCurrentLobby,
 } from '../api/poker';
 import './LobbyPage.css';
@@ -19,7 +18,8 @@ import './LobbyPage.css';
 // Lobby" sends deleteLobby.php for the host and leaveLobby.php for anyone
 // else, then goes back to Poker Lobbies. When the lobby is no longer in the
 // list, "The host closed the lobby" shows for 3 seconds before going back.
-// "Start Game" opens the Poker table (#/poker, card 169).
+// Only the host sees "Start Game", which opens the Poker table (#/poker,
+// card 169); everyone else waits for the host.
 
 const POKER_LOBBIES = '/lobbies';
 const POKER_TABLE = '/poker';
@@ -81,25 +81,18 @@ export default function LobbyPage() {
     if (leavingRef.current) return;
     leavingRef.current = true;
     setLeaving(true);
-    const { lobbyId, playerId, isHost } = saved;
-    const call = isHost ? deleteLobby({ lobbyId }) : leaveLobby({ lobbyId, playerId });
-    call
-      .then(() => { clearCurrentLobby(); navigate(POKER_LOBBIES); })
-      .catch((err) => {
-        if (isLoggedOut(err)) {
-          goToLogin();
-          return;
-        }
-        // The lobby may already be gone; either way the player is done here
-        clearCurrentLobby();
-        navigate(POKER_LOBBIES);
-      });
+    // leaveCurrentLobby forgets the lobby even if the server refused (it may
+    // already be gone); only an expired login stops the player going back
+    leaveCurrentLobby(saved)
+      .then(() => navigate(POKER_LOBBIES))
+      .catch((err) => { if (isLoggedOut(err)) goToLogin(); });
   };
 
   const host = lobby?.host;
   // Until the first reply, the host knows they are alone
   const count = lobby?.players ?? (saved.isHost ? 1 : null);
-  const seats = Array.from({ length: MAX_PLAYERS }, (_, i) => (count !== null && i < count ? i : null));
+  // Never fewer seats than players, even if the server let an extra one in
+  const seats = Array.from({ length: Math.max(MAX_PLAYERS, count ?? 0) }, (_, i) => (count !== null && i < count ? i : null));
 
   return (
     <div id="lobby_page" className="lb">
@@ -153,9 +146,13 @@ export default function LobbyPage() {
             <button type="button" id="lobby_leave" className="lb-btn lb-btn-ghost" disabled={leaving || closed} onClick={leave}>
               {leaving ? 'Leaving…' : 'Leave Lobby'}
             </button>
-            <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled={leaving || closed} onClick={() => navigate(POKER_TABLE)}>
-              Start Game
-            </button>
+            {saved.isHost ? (
+              <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled={leaving || closed} onClick={() => navigate(POKER_TABLE)}>
+                Start Game
+              </button>
+            ) : (
+              <p id="lobby_waiting" className="lb-waiting-host">Waiting for the host to start…</p>
+            )}
           </div>
         </section>
       </div>

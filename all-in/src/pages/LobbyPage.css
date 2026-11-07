@@ -118,6 +118,9 @@
 
 .lb-footer { display: flex; justify-content: flex-end; gap: 10px; }
 
+/* Shown to players instead of Start Game */
+.lb-waiting-host { margin: 0; align-self: center; color: var(--lb-muted); font-style: italic; }
+
 .lb-btn {
   display: inline-flex;
   align-items: center;
