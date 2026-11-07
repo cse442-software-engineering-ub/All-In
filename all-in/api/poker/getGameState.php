@@ -556,7 +556,7 @@ try{
         if($all_in){
             $all_in = false;
         }else{
-            sleep(.25);
+            usleep(250000);
         }
         
     }
