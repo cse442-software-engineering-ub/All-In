@@ -109,6 +109,8 @@ try{
 
     $running = true;
     $my_cards = [];
+    $all_in = false;
+    $update_db = false;
 
     while ($running){
         $get_game_info->execute();
@@ -195,20 +197,21 @@ try{
             $small_blind_id = ($active[($sm_blind_pos % count($active))]);
             $big_blind_id = ($active[(($sm_blind_pos + 1) % count($active))]);
             //echo "data: mk-1\n\n";
-            $update_data = false;
+            $update_db = false;
             $short_pause = false;
             if($is_host){
                 
                 //check if host needs to start a new hand
 
                 if($start_new_hand){
-                    $update_data = true;
+                    $update_db = true;
                     //check through players to see if their balance is positive
                     //echo "data: mk1\n\n";
                     $showdown = false;
                     $sm_blind_pos += 1;
                     $new_active = [];
-                    foreach($active as $active_player){
+                    $pot = 0;
+                    foreach(array_keys($order) as $active_player){
                         $tmp = $order[$active_player]['balance'];
                         //echo "data: b={$active_player}\n\n";
                         if($order[$active_player]['balance'] != 0){
@@ -327,12 +330,13 @@ try{
                         //echo "data: short circuit\n\n";
                         $current_moved = true;
                         $order[$current_player]['made_move'] = true;
+                        $all_in = true;
                     }else{
                         //echo "data: player is null\n\n";
                     }
 
                     if($current_moved){
-                        $update_data = true;
+                        $update_db = true;
                         //handle fold or call/raise from current player
                         $next = get_next_player($current_player, $active, $order);
 
@@ -340,6 +344,7 @@ try{
                             //if the current player folded remove them from active
                             unset($active[array_search($current_player, $active)]);
                             $active = array_values($active);
+                            $pot += $order[$current_player]['my_curr_bet'];
                         }else{
                             $raise_to = $order[$current_player]['my_curr_bet'];
                             $curr_bet = max($curr_bet, $raise_to);
@@ -348,95 +353,101 @@ try{
 
                         //check if there is only one player left after a potential fold
 
-                        //check if all players are either folded or have bet == curr_bet
-                        //if so, advance hand to either flop, turn, river, or evaluation
-                        //if not, advance to next player
-                        $can_advance = true;
+                        if(count($active) == 1){
+                            $start_new_hand = true;
+                            $order[$active[0]]['balance'] += $pot;
+                        }else{
 
-                        foreach($active as $player){
-                            if(!$order[$player]['folded'] && 
-                            ((($order[$player]['my_curr_bet'] != $curr_bet || $order[$player]['balance'] == 0) && $order[$player]['my_curr_bet'] != $order[$player]['balance']) || 
-                            !$order[$player]['made_move'])){
-                                $can_advance = false;
+                            //check if all players are either folded or have bet == curr_bet
+                            //if so, advance hand to either flop, turn, river, or evaluation
+                            //if not, advance to next player
+                            $can_advance = true;
+
+                            foreach($active as $player){
+                                if(!$order[$player]['folded'] && 
+                                ((($order[$player]['my_curr_bet'] != $curr_bet || $order[$player]['balance'] == 0) && $order[$player]['my_curr_bet'] != $order[$player]['balance']) || 
+                                !$order[$player]['made_move'])){
+                                    $can_advance = false;
+                                }
                             }
-                        }
 
-                        if($can_advance){
-                            $tmp = count($shown_cards);
-                            //echo "data: size of shown{$tmp}\n\n";
-                            if(count($shown_cards) == 0){
-                                array_shift($deck);
-                                $shown_cards[] = array_shift($deck);
-                                $shown_cards[] = array_shift($deck);
-                                $shown_cards[] = array_shift($deck);
-                                $curr_bet = 0;
+                            if($can_advance){
+                                $tmp = count($shown_cards);
+                                //echo "data: size of shown{$tmp}\n\n";
+                                if(count($shown_cards) == 0){
+                                    array_shift($deck);
+                                    $shown_cards[] = array_shift($deck);
+                                    $shown_cards[] = array_shift($deck);
+                                    $shown_cards[] = array_shift($deck);
+                                    $curr_bet = 0;
 
-                                foreach(array_keys($order) as $player){
-                                    $amount = $order[$player]['my_curr_bet'];
-                                    $order[$player]['my_curr_bet'] = 0;
-                                    $pot += $amount;
-                                    $order[$player]['balance'] =  $order[$player]['balance'] - $amount;
-                                    $order[$player]['made_move'] = false;
+                                    foreach(array_keys($order) as $player){
+                                        if($order[$player]['folded'] == false){
+                                            $amount = $order[$player]['my_curr_bet'];
+                                            $order[$player]['my_curr_bet'] = 0;
+                                            $pot += $amount;
+                                            $order[$player]['balance'] =  $order[$player]['balance'] - $amount;
+                                            $order[$player]['made_move'] = false;
+                                        }
+                                    }
+
+                                }elseif(count($shown_cards) == 3){
+                                    array_shift($deck);
+                                    $shown_cards[] = array_shift($deck);
+                                    $curr_bet = 0;
+
+                                    foreach(array_keys($order) as $player){
+                                        $amount = $order[$player]['my_curr_bet'];
+                                        $order[$player]['my_curr_bet'] = 0;
+                                        $pot += $amount;
+                                        $order[$player]['balance'] =  $order[$player]['balance'] - $amount;
+                                        $order[$player]['made_move'] = false;
+                                    }
+                                }elseif(count($shown_cards) == 4){
+                                    array_shift($deck);
+                                    $shown_cards[] = array_shift($deck);
+                                    $curr_bet = 0;
+
+                                    foreach(array_keys($order) as $player){
+                                        $amount = $order[$player]['my_curr_bet'];
+                                        $order[$player]['my_curr_bet'] = 0;
+                                        $pot += $amount;
+                                        $order[$player]['balance'] =  $order[$player]['balance'] - $amount;
+                                        $order[$player]['made_move'] = false;
+                                    }
+                                }elseif(count($shown_cards) == 5){
+                                    //echo "data: should be decalring a winner\n\n";
+                                    foreach(array_keys($order) as $player){
+                                        if($order[$player]['folded'] == false){
+                                            $amount = $order[$player]['my_curr_bet'];
+                                            $order[$player]['my_curr_bet'] = 0;
+                                            $pot += $amount;
+                                            $order[$player]['balance'] =  $order[$player]['balance'] - $amount;
+                                            $order[$player]['made_move'] = false;
+                                        }
+                                    }
+
+                                    $all_hands = [];
+                                    foreach($active as $player){
+                                        $all_cards = array_merge($order[$player]['hand'], $shown_cards);
+                                        $this_entry = [
+                                            "player_id"=>$player,
+                                            "hand_strength"=> get_best_hand($all_cards)['hand_strength']
+                                        ];
+                                        $all_hands[] = $this_entry;
+                                    }
+                                    $winner = compare_hands($all_hands);
+                                    $showdown = true;
+                                    $last_wand_winner = $lobby_members[$winner]['username'];
+                                    $order[$winner]['balance'] += $pot;
+                                    $start_new_hand = true;
+                                    $short_pause = true;
                                 }
-
-                            }elseif(count($shown_cards) == 3){
-                                array_shift($deck);
-                                $shown_cards[] = array_shift($deck);
-                                $curr_bet = 0;
-
-                                foreach(array_keys($order) as $player){
-                                    $amount = $order[$player]['my_curr_bet'];
-                                    $order[$player]['my_curr_bet'] = 0;
-                                    $pot += $amount;
-                                    $order[$player]['balance'] =  $order[$player]['balance'] - $amount;
-                                    $order[$player]['made_move'] = false;
-                                }
-                            }elseif(count($shown_cards) == 4){
-                                array_shift($deck);
-                                $shown_cards[] = array_shift($deck);
-                                $curr_bet = 0;
-
-                                foreach(array_keys($order) as $player){
-                                    $amount = $order[$player]['my_curr_bet'];
-                                    $order[$player]['my_curr_bet'] = 0;
-                                    $pot += $amount;
-                                    $order[$player]['balance'] =  $order[$player]['balance'] - $amount;
-                                    $order[$player]['made_move'] = false;
-                                }
-                            }elseif(count($shown_cards) == 5){
-                                //echo "data: should be decalring a winner\n\n";
-                                foreach(array_keys($order) as $player){
-                                    $amount = $order[$player]['my_curr_bet'];
-                                    $order[$player]['my_curr_bet'] = 0;
-                                    $pot += $amount;
-                                    $order[$player]['balance'] -= $amount;
-                                    $order[$player]['made_move'] = false;
-                                }
-
-                                $all_hands = [];
-                                foreach($active as $player){
-                                    $all_cards = array_merge($order[$player]['hand'], $shown_cards);
-                                    $this_entry = [
-                                        "player_id"=>$player,
-                                        "hand_strength"=> get_best_hand($all_cards)['hand_strength']
-                                    ];
-                                    $all_hands[] = $this_entry;
-                                }
-                                $winner = compare_hands($all_hands);
-                                $showdown = true;
-                                $last_wand_winner = $lobby_members[$winner]['username'];
-                                $order[$winner]['balance'] += $pot;
-                                $start_new_hand = true;
-                                $short_pause = true;
                             }
+                            $current_player = $next;
+                            $current_moved = false;
                         }
-                        $current_player = $next;
-                        $current_moved = false;
-                    
-                        
-
                     }
-
                     //check if there is only one player left, if so they win the hand
 
                     //if there is more than one player left get next player
@@ -447,25 +458,29 @@ try{
                     // if they did raise, don't advance hand state
                 }
 
-                $curr_game_state['balances'] = $balances;
-                $curr_game_state['order'] = $order;
-                $curr_game_state['hand_state'] = $hand_state; 
-                $curr_game_state['deck'] = $deck; 
-                $curr_game_state['shown_cards'] = $shown_cards;
-                $curr_game_state['small_blind_pos'] = $sm_blind_pos;
-                $curr_game_state['small_blind_val'] = $sm_blind_val;
-                $curr_game_state['curr_bet'] = $curr_bet; 
-                $curr_game_state['pot'] = $pot; 
-                $curr_game_state['current_player'] = $current_player; 
-                $curr_game_state['current_moved'] = $current_moved ; 
-                $curr_game_state['start_new_hand'] = $start_new_hand;
-                $curr_game_state['active'] = $active;
-                $curr_game_state['last_hand_winner'] = $last_wand_winner;
-                $curr_game_state['showdown'] = $showdown;
+                if ($update_db){
+                    $curr_game_state['balances'] = $balances;
+                    $curr_game_state['order'] = $order;
+                    $curr_game_state['hand_state'] = $hand_state; 
+                    $curr_game_state['deck'] = $deck; 
+                    $curr_game_state['shown_cards'] = $shown_cards;
+                    $curr_game_state['small_blind_pos'] = $sm_blind_pos;
+                    $curr_game_state['small_blind_val'] = $sm_blind_val;
+                    $curr_game_state['curr_bet'] = $curr_bet; 
+                    $curr_game_state['pot'] = $pot; 
+                    $curr_game_state['current_player'] = $current_player; 
+                    $curr_game_state['current_moved'] = $current_moved ; 
+                    $curr_game_state['start_new_hand'] = $start_new_hand;
+                    $curr_game_state['active'] = $active;
+                    $curr_game_state['last_hand_winner'] = $last_wand_winner;
+                    $curr_game_state['showdown'] = $showdown;
 
-                $encoded_game_state = json_encode($curr_game_state);
-                $update_game_state->bind_param("ss", $encoded_game_state, $lobby_id);
-                $update_game_state->execute();    
+                    $encoded_game_state = json_encode($curr_game_state);
+                    $update_game_state->bind_param("ss", $encoded_game_state, $lobby_id);
+                    $update_game_state->execute();   
+
+                    $update_db = false;
+                } 
             }
 
             // $tmp = json_encode($order);
@@ -504,11 +519,13 @@ try{
             // echo "data: {$strength}\n\n";
             $hand_name = get_hand_name($strength);
 
+            $curr_turn_name = $lobby_members[$current_player]['username'] ?? "None";
+
             $raw_to_send = [
                 "player_states"=>$player_states,
                 "my_cards"=>$my_cards,
                 "shown_cards"=>$shown_cards,
-                "current_turn"=>$lobby_members[$current_player]['username'],
+                "current_turn"=>$curr_turn_name,
                 "bet_needed"=>$curr_bet,
                 "my_bet" => $order[$my_player_id]['my_curr_bet'],
                 "big_blind"=>$lobby_members[$big_blind_id]['username'],
@@ -517,7 +534,8 @@ try{
                 "small_blind_val"=>$sm_blind_val,
                 "big_blind_val"=>($sm_blind_val * 2),
                 "my_hand_name"=>$hand_name,
-                "last_hand_winner"=> $last_wand_winner
+                "last_hand_winner"=> $last_wand_winner,
+                "showdown"=>$showdown
             ];
 
             $raw_to_send['my_cards'] = $my_cards;
@@ -531,11 +549,16 @@ try{
         }
 
         if($short_pause){
-            sleep(8);
+            sleep(5);
             $short_pause = false;
         }
 
-        sleep(2);
+        if($all_in){
+            $all_in = false;
+        }else{
+            sleep(.25);
+        }
+        
     }
 
 }catch(mysqli_sql_exception $e){

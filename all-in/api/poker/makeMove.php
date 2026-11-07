@@ -82,11 +82,11 @@ try {
         //     fail("invalid bet amount", 401);
         // }
 
-        if($bet < $order[$player_id]['my_curr_bet']){
+        if($bet < $order[$player_id]['my_curr_bet'] && $bet != $order[$player_id]['balance']){
             fail("you cannot decrease your bet", 401);
         }
 
-        if ($bet < $min_bet){
+        if ($bet < $min_bet && $bet != $order[$player_id]['balance']){
             fail("you cannot bet less than {$min_bet}", 401);
         }
 
