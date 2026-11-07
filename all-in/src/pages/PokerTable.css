@@ -1,0 +1,603 @@
+/* Poker table page (card 169), in the site's casino look: plain navy with a
+   soft gold glow behind a green oval table, gold and pink accents, Baloo 2
+   text and Bungee headings. Seat badges are styled like the Profile page
+   (ringed avatar, gold title, Bungee name, pink LEVEL pill). */
+
+.pk {
+  position: relative;
+  min-height: calc(100vh - 63px);
+  flex: 1;
+  overflow-x: hidden;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 38%, rgba(240, 180, 41, 0.1) 0%, rgba(240, 180, 41, 0) 70%),
+    radial-gradient(circle at 50% 40%, var(--color-background-light) 0%, var(--color-background) 75%);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.pk *, .pk *::before, .pk *::after { box-sizing: border-box; }
+.pk :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.pk-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 18px 16px 40px;
+}
+
+/* ---------- Title row ---------- */
+.pk-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 10px;
+}
+
+.pk-back {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-card);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.pk-back:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 14px rgba(240, 180, 41, 0.35);
+}
+
+.pk-heading {
+  margin: 0;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 2rem;
+  font-weight: 400;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.pk-blinds {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+/* ---------- Table ---------- */
+.pk-table {
+  position: relative;
+  margin: 40px 70px 0;
+  aspect-ratio: 2.3 / 1;
+  border: 10px solid #5a2e12;
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, #1f6b45 0%, #0f3d27 80%);
+  box-shadow: 0 0 0 3px var(--color-accent), 0 0 0 7px rgba(0, 0, 0, 0.35), 0 14px 40px rgba(0, 0, 0, 0.6);
+}
+
+.pk-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.pk-stage {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.75rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.pk-banner {
+  max-width: 90%;
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: var(--color-success);
+  color: #06301a;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+}
+
+.pk-community {
+  display: flex;
+  gap: 6px;
+}
+
+.pk-pot {
+  padding: 2px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.4);
+  color: var(--color-accent);
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+/* ---------- Cards ---------- */
+.pk-card {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  aspect-ratio: 5 / 7;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #111827;
+  font-weight: 700;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.pk-card.is-red { color: #c0392b; }
+
+.pk-card-corner {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  font-size: 0.78rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.pk-card-suit { font-size: 1.5rem; }
+
+.pk-card.is-down {
+  border: 3px solid #ffffff;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px),
+    #b3122e;
+}
+
+.pk-card.is-empty {
+  background: transparent;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  box-shadow: none;
+}
+
+.pk-card.is-best { outline: 3px solid var(--color-accent); outline-offset: 1px; }
+.pk-card.is-dim { opacity: 0.45; }
+
+.pk-community .pk-card { width: 66px; }
+.pk-community .pk-card-suit { font-size: 1.9rem; }
+.pk-community .pk-card-corner { font-size: 0.9rem; }
+
+/* ---------- Seats ---------- */
+.pk-seat {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 180px;
+}
+
+.pk-plate {
+  width: 100%;
+  padding: 6px 8px;
+  border: 2px solid var(--color-border);
+  border-radius: 12px;
+  background: rgba(10, 14, 42, 0.92);
+}
+
+.pk-status {
+  min-height: 1em;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  letter-spacing: 1px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.pk-seat.is-turn .pk-plate {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 18px rgba(240, 180, 41, 0.7);
+}
+
+.pk-seat.is-turn .pk-status { color: var(--color-accent); }
+.pk-seat.is-folded { opacity: 0.45; }
+.pk-seat.is-out { opacity: 0.3; filter: grayscale(1); }
+
+.pk-seat.is-winner .pk-plate {
+  border-color: var(--color-success);
+  box-shadow: 0 0 22px rgba(74, 222, 128, 0.8);
+}
+
+.pk-hole { display: flex; gap: 3px; }
+.pk-hole .pk-card { width: 34px; }
+.pk-hole .pk-card-suit { font-size: 1rem; }
+.pk-hole .pk-card-corner { font-size: 0.6rem; }
+
+.pk-bet {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.pk-bet i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #c0392b 0 45%, transparent 46%),
+    repeating-conic-gradient(#c0392b 0 30deg, #ffffff 30deg 60deg);
+}
+
+.pk-mybet {
+  position: absolute;
+  left: 50%;
+  top: 78%;
+  transform: translate(-50%, -50%);
+}
+
+/* ---------- Player badge (like the Profile page) ---------- */
+.pk-who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pk-avatar {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+
+.pk-avatar::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(var(--color-accent), var(--color-accent-pink), #7dd3fc, var(--color-accent));
+}
+
+.pk-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 50%;
+  background: var(--color-background);
+}
+
+.pk-avatar img {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 2px;
+  border-radius: 50%;
+}
+
+.pk-tags {
+  position: absolute;
+  z-index: 2;
+  right: -8px;
+  bottom: -6px;
+  display: flex;
+  gap: 2px;
+}
+
+.pk-tag {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.pk-tag.is-sb { background: #1d4ed8; }
+.pk-tag.is-bb { background: #c0392b; }
+
+.pk-who-text { flex: 1; min-width: 0; }
+
+.pk-ptitle {
+  color: var(--color-accent);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* Long usernames are cut with "…" (full name on hover) */
+.pk-name {
+  overflow: hidden;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 12px rgba(255, 45, 149, 0.5);
+}
+
+.pk-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.pk-level {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--color-accent-pink);
+  box-shadow: 0 0 10px rgba(255, 45, 149, 0.5);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 16px;
+}
+
+.pk-chips {
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* ---------- Your cards and your box ---------- */
+.pk-mycards {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: -70px 0 16px;
+}
+
+.pk-mycards .pk-card { width: 84px; }
+.pk-mycards .pk-card-suit { font-size: 2.1rem; }
+.pk-mycards .pk-card-corner { font-size: 1rem; }
+
+.pk-you {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-card);
+}
+
+.pk-yourinfo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 140px;
+}
+
+.pk-handname {
+  min-height: 1.2em;
+  color: var(--color-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.pk-yourinfo .pk-avatar { width: 64px; height: 64px; }
+.pk-yourinfo .pk-ptitle { font-size: 0.7rem; }
+.pk-yourinfo .pk-name { max-width: 180px; font-size: 1.15rem; }
+.pk-yourinfo .pk-level { font-size: 0.7rem; line-height: 18px; }
+.pk-yourinfo .pk-chips { font-size: 0.95rem; }
+
+.pk-actions {
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pk-message {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.pk-message.is-turn { color: var(--color-accent); font-weight: 700; }
+
+.pk-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pk-btn {
+  padding: 10px 6px;
+  border: 0;
+  border-radius: 999px;
+  color: #ffffff;
+  font: 700 1rem var(--font-body);
+  cursor: pointer;
+}
+
+.pk-btn.is-fold { background: #3a4166; }
+.pk-btn.is-call { background: #2f8a4f; }
+.pk-btn.is-raise { background: linear-gradient(90deg, var(--color-accent), #ffd36b); color: #1a1405; }
+.pk-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+/* ---------- Raise dropdown ---------- */
+.pk-raise-row { display: flex; gap: 8px; }
+.pk-raise-row .pk-btn { flex: 1 1 0; }
+
+.pk-dd { position: relative; flex: 1 1 0; min-width: 0; }
+
+.pk-dd-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 14px;
+  overflow: hidden;
+  border: 1px solid var(--color-accent);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font: 700 1rem var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pk-dd-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.pk-dd-btn.is-bad { border-color: var(--color-error); }
+
+/* Opens upward, since the box sits near the bottom of the page */
+.pk-dd-menu {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--color-accent);
+  border-radius: 12px;
+  background: #0f1438;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+
+.pk-dd-title {
+  padding: 4px 8px 6px;
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.pk-dd-opt {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #ffffff;
+  font: 600 1rem var(--font-body);
+  cursor: pointer;
+}
+
+.pk-dd-opt:hover { background: rgba(240, 180, 41, 0.15); }
+.pk-dd-opt b { color: var(--color-accent); }
+
+.pk-dd-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+}
+
+.pk-dd-custom input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  font: 700 1rem var(--font-body);
+}
+
+.pk-raise-error {
+  min-height: 1.2em;
+  margin: 6px 0 0;
+  color: var(--color-error);
+  font-size: 0.85rem;
+}
+
+/* ---------- Game over box ---------- */
+.pk-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.pk-overlay-box {
+  max-width: 360px;
+  margin: 16px;
+  padding: 22px;
+  border: 2px solid var(--color-accent);
+  border-radius: 16px;
+  background: var(--color-background);
+  text-align: center;
+}
+
+.pk-overlay-box h2 {
+  margin: 0 0 6px;
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  color: var(--color-accent);
+}
+
+.pk-overlay-box p { margin: 6px 0 14px; color: var(--color-text-muted); }
+
+/* ---------- Phone ---------- */
+@media (max-width: 640px) {
+  .pk-heading { font-size: 1.5rem; }
+  /* the top seats stack taller on a phone, so leave room above the table */
+  .pk-table { margin: 90px 22px 0; aspect-ratio: 0.82 / 1; border-width: 7px; }
+  .pk-seat { width: 100px; }
+  .pk-plate { padding: 4px; border-radius: 9px; }
+  .pk-seat .pk-who { flex-direction: column; gap: 3px; text-align: center; }
+  .pk-seat .pk-avatar { width: 34px; height: 34px; }
+  .pk-seat .pk-ptitle { display: none; }
+  .pk-seat .pk-who-text { width: 100%; }
+  .pk-seat .pk-name { font-size: 0.68rem; }
+  .pk-seat .pk-pills { justify-content: center; gap: 3px; }
+  .pk-seat .pk-level { padding: 0 5px; font-size: 0.52rem; line-height: 14px; }
+  .pk-seat .pk-chips { font-size: 0.7rem; }
+  .pk-card, .pk-community .pk-card { width: 40px; }
+  .pk-card-suit, .pk-community .pk-card-suit { font-size: 1.1rem; }
+  .pk-card-corner, .pk-community .pk-card-corner { font-size: 0.62rem; }
+  /* smaller shared cards so the side seats' cards and bets fit beside them */
+  .pk-community { gap: 3px; }
+  .pk-community .pk-card { width: 32px; }
+  .pk-community .pk-card-suit { font-size: 0.95rem; }
+  .pk-community .pk-card-corner { font-size: 0.55rem; }
+  .pk-hole .pk-card { width: 26px; }
+  .pk-mycards { margin-top: -40px; }
+  .pk-mycards .pk-card { width: 60px; }
+  .pk-banner { padding: 2px 10px; font-size: 0.8rem; }
+}
+
+/* Narrow phones (320px): side seats move to the table's edge and the shared
+   cards shrink a little more, so nothing overlaps */
+@media (max-width: 400px) {
+  .pk-seat { width: 84px; }
+  .pk-seat.is-left { left: 0 !important; }
+  .pk-seat.is-right { left: 100% !important; }
+  .pk-community .pk-card { width: 26px; }
+  .pk-community .pk-card-suit { font-size: 0.8rem; }
+  .pk-community .pk-card-corner { font-size: 0.5rem; }
+  .pk-mycards .pk-card { width: 56px; }
+}

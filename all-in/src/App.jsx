@@ -14,11 +14,14 @@ import GamePage from './pages/GamePage';
 import GameSelectionPage from './pages/GameSelectionPage';
 import Placeholder from './pages/Placeholder';
 import FriendsPage from './pages/FriendsPage';
+import LobbyPage from './pages/LobbyPage';
 import AppLayout from './layout/AppLayout.jsx';
 import { BalanceProvider } from './context/BalanceContext.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
 import CoinFlip from './pages/CoinFlip.jsx';
-import Poker from './pages/Poker.jsx';
+import Blackjack from './pages/Blackjack.jsx';
+import PokerLobbiesPage from './pages/PokerLobbiesPage.jsx';
+import PokerTable from './pages/PokerTable.jsx';
 import SettingsLoader from './settings/SettingsLoader';
 import './App.css';
 
@@ -49,10 +52,13 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/statistics" element={<StatisticsPage />} />
           <Route path="/friends" element={<FriendsPage />} />
+          <Route path="/lobby" element={<LobbyPage />} />
           <Route path="/home" element={<HomePage />} />
           <Route path="/games" element={<GameSelectionPage />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
-          <Route path="/games/poker" element={<Poker />} />
+          <Route path="/games/blackjack" element={<Blackjack />} />
+          <Route path="/lobbies" element={<PokerLobbiesPage />} />
+          <Route path="/poker" element={<PokerTable />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
           <Route path="/games/:gameId" element={<GamePage />} />
           {/* Home's bottom nav: Leaderboard isn't built yet */}

@@ -47,6 +47,25 @@ if ($dbConn->query($userDataCmd) === true){
     echo "error creating userData table\n";
 }
 
+$pokerLobbyCmd = "CREATE TABLE IF NOT EXISTS playerLobbies (
+    host_id CHAR(36) PRIMARY KEY,
+    lobby_id CHAR(36),
+    entry_cost INT,
+    lobby_name VARCHAR(1000),
+    lobby_password VARCHAR(64),
+    in_waiting_room BOOLEAN,
+    max_size INT,
+    lobby_members JSON,
+    heartbeat_timestamps JSON,
+    chat JSON,
+    game_state JSON
+)";
+
+if ($dbConn->query($pokerLobbyCmd) === true){
+    echo "successfully created playerLobbies table\n";
+} else {
+    echo "error creating playerLobbies table\n";
+}
 
 $dbConn->close();
 echo "reset complete\n";

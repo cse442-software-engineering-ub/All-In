@@ -1,10 +1,10 @@
-/* Poker page (card 148) in the same casino theme as Lucky Sevens: navy page,
-   gold title, a felt table holding the dealer's and the player's hands,
-   casino-chip bets and the gold Deal pill. The site header stays above it.
-   Cards shrink with the screen so all 5 of a hand fit in one row on a
-   390px phone without sideways scrolling. */
+/* Blackjack page (card 148) in the same casino theme as Lucky Sevens: navy
+   page, gold title, a felt table holding the dealer's and the player's
+   hands, casino-chip bets and the gold Deal pill. The site header stays
+   above it. A hand can grow past 5 cards, so the cards wrap onto a second
+   row instead of scrolling sideways on a 390px phone. */
 
-.pk-page {
+.bj-page {
   position: relative;
   overflow-x: hidden;
   /* fill the screen below the site header */
@@ -14,27 +14,27 @@
   font-family: var(--font-body);
 }
 
-.pk-page *,
-.pk-page *::before,
-.pk-page *::after {
+.bj-page *,
+.bj-page *::before,
+.bj-page *::after {
   box-sizing: border-box;
 }
 
-.pk-inner {
+.bj-inner {
   max-width: 620px;
   margin: 0 auto;
   padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ---------- Title (same as Lucky Sevens) ---------- */
-.pk-titlerow {
+.bj-titlerow {
   display: flex;
   align-items: center;
   gap: 14px;
   margin-bottom: 14px;
 }
 
-.pk-back {
+.bj-back {
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -47,12 +47,12 @@
   cursor: pointer;
 }
 
-.pk-back:hover {
+.bj-back:hover {
   border-color: var(--color-accent);
   box-shadow: 0 0 14px rgba(240, 180, 41, 0.35);
 }
 
-.pk-heading {
+.bj-heading {
   margin: 0;
   padding-bottom: 0.08em;
   font-family: 'Bungee', var(--font-body);
@@ -68,7 +68,7 @@
 }
 
 /* ---------- Table ---------- */
-.pk-table {
+.bj-table {
   padding: 18px 14px 22px;
   border: 3px solid var(--color-accent);
   border-radius: 18px;
@@ -78,11 +78,11 @@
   box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 
-.pk-hand + .pk-hand {
+.bj-hand + .bj-hand {
   margin-top: 16px;
 }
 
-.pk-hand-label {
+.bj-hand-label {
   margin: 0 0 8px;
   color: var(--color-accent);
   font-size: 0.8rem;
@@ -92,14 +92,14 @@
   text-transform: uppercase;
 }
 
-.pk-hand-name {
+.bj-hand-total {
   color: #ffffff;
   letter-spacing: 1px;
 }
 
-.pk-cards {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 72px));
+.bj-cards {
+  display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin: 0;
@@ -108,15 +108,17 @@
 }
 
 /* ---------- Cards ---------- */
-.pk-card {
+.bj-card {
   position: relative;
+  /* 5 cards fit on one row on a 390px phone */
+  width: min(72px, calc((100vw - 92px) / 5));
   aspect-ratio: 5 / 7;
   border-radius: 7px;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
 }
 
 /* face down: a red patterned back with a white border, no text */
-.pk-card.is-down {
+.bj-card.is-down {
   border: 3px solid #ffffff;
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px),
@@ -125,20 +127,20 @@
 }
 
 /* face up: white card, rank and suit in the corner, a big suit in the middle */
-.pk-card.is-up {
+.bj-card.is-up {
   display: grid;
   place-items: center;
   background: #ffffff;
   color: #111827;
-  animation: pk-deal 0.35s ease-out both;
+  animation: bj-deal 0.35s ease-out both;
   animation-delay: var(--deal-delay, 0ms);
 }
 
-.pk-card.is-red {
+.bj-card.is-red {
   color: #c0392b;
 }
 
-.pk-card-corner {
+.bj-card-corner {
   position: absolute;
   top: 4px;
   left: 5px;
@@ -148,18 +150,18 @@
   text-align: center;
 }
 
-.pk-card-suit {
+.bj-card-suit {
   font-size: 1.7rem;
   line-height: 1;
 }
 
-@keyframes pk-deal {
+@keyframes bj-deal {
   from { opacity: 0; transform: translateY(-10px) rotateY(90deg); }
   to { opacity: 1; transform: none; }
 }
 
 /* ---------- Message ---------- */
-.pk-message {
+.bj-message {
   min-height: 1.6em;
   margin: 16px 0 4px;
   color: var(--color-text-muted);
@@ -168,21 +170,21 @@
   text-align: center;
 }
 
-.pk-message.is-win {
+.bj-message.is-win {
   color: var(--color-success);
   text-shadow: 0 0 12px rgba(74, 222, 128, 0.5);
 }
 
-.pk-message.is-loss {
+.bj-message.is-loss {
   color: #ffb3c2;
 }
 
-.pk-message.is-push {
+.bj-message.is-push {
   color: #ffffff;
 }
 
 /* ---------- Bets (same casino chips as Lucky Sevens) ---------- */
-.pk-label {
+.bj-label {
   margin: 14px 0 10px;
   color: var(--color-accent);
   font-size: 0.75rem;
@@ -192,14 +194,14 @@
   text-transform: uppercase;
 }
 
-.pk-bets {
+.bj-bets {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
 }
 
-.pk-chip {
+.bj-chip {
   position: relative;
   width: 66px;
   height: 66px;
@@ -215,7 +217,7 @@
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
-.pk-chip::after {
+.bj-chip::after {
   content: '';
   position: absolute;
   inset: 9px;
@@ -223,25 +225,25 @@
   border-radius: 50%;
 }
 
-.pk-chip:hover:not(:disabled) {
+.bj-chip:hover:not(:disabled) {
   transform: translateY(-3px);
 }
 
-.pk-chip[aria-checked='true'] {
+.bj-chip[aria-checked='true'] {
   transform: translateY(-4px) scale(1.06);
   box-shadow: 0 0 0 3px var(--color-accent), 0 0 20px rgba(240, 180, 41, 0.7);
 }
 
-.pk-chip[aria-checked='false'] {
+.bj-chip[aria-checked='false'] {
   opacity: 0.8;
 }
 
-.pk-chip:disabled {
+.bj-chip:disabled {
   cursor: default;
 }
 
 /* ---------- Deal: same gold pill as Spin ---------- */
-.pk-deal {
+.bj-deal {
   display: block;
   width: 100%;
   max-width: 300px;
@@ -258,43 +260,44 @@
   transition: transform 0.15s, box-shadow 0.15s;
 }
 
-.pk-deal:hover:not(:disabled) {
+.bj-deal:hover:not(:disabled) {
   transform: translateY(-2px) scale(1.02);
   box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5);
 }
 
-.pk-deal:disabled {
+.bj-deal:disabled {
   filter: saturate(0.6) brightness(0.85);
   cursor: default;
 }
 
-.pk-back:focus-visible,
-.pk-chip:focus-visible,
-.pk-deal:focus-visible {
+.bj-back:focus-visible,
+.bj-chip:focus-visible,
+.bj-deal:focus-visible {
   outline: 3px solid var(--color-accent);
   outline-offset: 3px;
 }
 
 @media (min-width: 1000px) {
-  .pk-inner { max-width: 760px; padding: 22px 0 40px; }
-  .pk-cards { grid-template-columns: repeat(5, 92px); gap: 12px; }
-  .pk-card-corner { font-size: 1rem; }
-  .pk-card-suit { font-size: 2.2rem; }
-  .pk-chip { width: 74px; height: 74px; font-size: 1rem; }
-  .pk-deal { max-width: 360px; font-size: 1.35rem; }
+  .bj-inner { max-width: 760px; padding: 22px 0 40px; }
+  .bj-cards { gap: 12px; }
+  .bj-card { width: 92px; }
+  .bj-card-corner { font-size: 1rem; }
+  .bj-card-suit { font-size: 2.2rem; }
+  .bj-chip { width: 74px; height: 74px; font-size: 1rem; }
+  .bj-deal { max-width: 360px; font-size: 1.35rem; }
 }
 
 /* phones: smaller title and chips so the bets stay on one row */
 @media (max-width: 420px) {
-  .pk-heading { font-size: 1.5rem; }
-  .pk-table { padding: 14px 10px 18px; }
-  .pk-cards { gap: 6px; }
-  .pk-chip { width: 58px; height: 58px; font-size: 0.85rem; }
-  .pk-bets { gap: 10px; }
+  .bj-heading { font-size: 1.5rem; }
+  .bj-table { padding: 14px 10px 18px; }
+  .bj-cards { gap: 6px; }
+  .bj-chip { width: 58px; height: 58px; font-size: 0.85rem; }
+  .bj-bets { gap: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk-card.is-up { animation: none; }
-  .pk-chip,
-  .pk-deal { transition: none; }
+  .bj-card.is-up { animation: none; }
+  .bj-chip,
+  .bj-deal { transition: none; }
 }

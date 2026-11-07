@@ -1,21 +1,25 @@
 <?php
 
-// Poker: a 5-card showdown against the dealer for a bet (card 149).
+// Blackjack: one automatic round against the dealer for a bet (card 149).
+// The player draws to 17 and the dealer does the same; the rules are at the
+// top of blackjackHands.php.
 //
 // Request (JSON body):
 //   {"authToken": <raw token returned by auth/login.php>, "betAmount": <positive int>}
 //
 // Response (JSON), always this full shape:
-//   {"success": true|false, "playerHand": [5 cards], "dealerHand": [5 cards],
-//    "playerHandName": <string>, "dealerHandName": <string>,
+//   {"success": true|false, "playerHand": [cards], "dealerHand": [cards],
+//    "playerTotal": <int>, "dealerTotal": <int>, "blackjack": <bool>,
 //    "result": "win" | "loss" | "push", "balanceChange": <int>,
 //    "newBalance": <int>, "errorMsg": <string>}
 //
-//   Cards look like "AS", "10H", "QD" (see pokerHands.php). balanceChange is
-//   +betAmount on a win, -betAmount on a loss and 0 on a push. newBalance is
-//   the balance after applying it. On an error the hands are [], the names
-//   and result are "", balanceChange is 0, and newBalance is the current
-//   balance when it is known (0 otherwise).
+//   Cards look like "AS", "10H", "QD", in the order they were drawn. Each hand
+//   has 2 or more cards. blackjack is true when the player won with 21 in
+//   their first 2 cards. balanceChange is +betAmount on a win, +1.5x
+//   betAmount (rounded down) on a blackjack, -betAmount on a loss and 0 on a
+//   push. newBalance is the balance after applying it. On an error the hands
+//   are [], the totals are 0, blackjack is false, result is "", balanceChange
+//   is 0, and newBalance is the current balance when it is known (0 otherwise).
 //
 //   400 "invalid bet: must be a whole number greater than 0"  bet missing, 0, negative or not whole
 //   400 "insufficient funds"              bet is more than the balance
@@ -33,20 +37,21 @@ header('Content-Type: application/json');
 // warnings must never leak into the response, or the frontend can't parse it
 ini_set('display_errors', '0');
 
-require_once __DIR__ . '/pokerHands.php';
+require_once __DIR__ . '/blackjackHands.php';
 
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
 const INVALID_BET_MSG = 'invalid bet: must be a whole number greater than 0';
 
-function respond(bool $success, array $playerHand, array $dealerHand, string $playerHandName, string $dealerHandName, string $result, int $balanceChange, int $newBalance, string $errorMsg, int $status = 200): void
+function respond(bool $success, array $playerHand, array $dealerHand, int $playerTotal, int $dealerTotal, bool $blackjack, string $result, int $balanceChange, int $newBalance, string $errorMsg, int $status = 200): void
 {
     http_response_code($status);
     echo json_encode([
         'success' => $success,
         'playerHand' => $playerHand,
         'dealerHand' => $dealerHand,
-        'playerHandName' => $playerHandName,
-        'dealerHandName' => $dealerHandName,
+        'playerTotal' => $playerTotal,
+        'dealerTotal' => $dealerTotal,
+        'blackjack' => $blackjack,
         'result' => $result,
         'balanceChange' => $balanceChange,
         'newBalance' => $newBalance,
@@ -57,7 +62,7 @@ function respond(bool $success, array $playerHand, array $dealerHand, string $pl
 
 function fail(string $errorMsg, int $status = 400, int $newBalance = 0): void
 {
-    respond(false, [], [], '', '', '', 0, $newBalance, $errorMsg, $status);
+    respond(false, [], [], 0, 0, false, '', 0, $newBalance, $errorMsg, $status);
 }
 
 // ---- read request ----
@@ -141,13 +146,9 @@ try {
         fail('insufficient funds', 400, $balance);
     }
 
-    // the deal happens here, never in the browser
-    $deal = pokerDeal();
-    $playerHandName = pokerEvaluate($deal['player'])['name'];
-    $dealerHandName = pokerEvaluate($deal['dealer'])['name'];
-    $result = pokerShowdown($deal['player'], $deal['dealer']);
-
-    $balanceChange = $result === 'win' ? $betAmount : ($result === 'loss' ? -$betAmount : 0);
+    // the whole round is played here, never in the browser
+    $round = blackjackDeal();
+    $balanceChange = blackjackPayout($round['result'], $round['blackjack'], $betAmount);
     $newBalance = $balance + $balanceChange;
 
     if ($newBalance > MAX_DB_INT) {
@@ -167,7 +168,7 @@ try {
     $update->close();
 
     // saved in the same transaction as the balance (gameHistory.php, card 113)
-    recordGamePlay($dbConn, $uid, 'poker', $betAmount, $balanceChange, $now);
+    recordGamePlay($dbConn, $uid, 'blackjack', $betAmount, $balanceChange, $now);
 
     $dbConn->commit();
     $dbConn->close();
@@ -180,4 +181,4 @@ try {
     fail('database error', 500);
 }
 
-respond(true, $deal['player'], $deal['dealer'], $playerHandName, $dealerHandName, $result, $balanceChange, $newBalance, '', 200);
+respond(true, $round['player'], $round['dealer'], $round['playerTotal'], $round['dealerTotal'], $round['blackjack'], $round['result'], $balanceChange, $newBalance, '', 200);
