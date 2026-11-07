@@ -5,9 +5,9 @@ $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 header('Content-Type: application/json');
 
@@ -80,11 +80,11 @@ try {
         fail("non-host cannot start game", 401);
     }
 
-    // if ($query_data['in_waiting_room'] == false){
-    //     $owner_check->close();
-    //     $dbConn->close();
-    //     fail("cannot start game; already started", 401);
-    // }
+    if ($query_data['in_waiting_room'] == false){
+        $owner_check->close();
+        $dbConn->close();
+        fail("cannot start game; already started", 401);
+    }
 
     
     $order = [];

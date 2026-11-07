@@ -9,9 +9,9 @@ require_once './handLogic.php';
 header('Content-Type: text/event-stream');
 header('Cache-Control: no-cache');
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 $timeout = 10;
 
