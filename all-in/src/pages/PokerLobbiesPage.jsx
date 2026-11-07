@@ -70,7 +70,7 @@ function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
     setBusy(true);
     setError('');
     joinLobby({ lobbyId: lobby.id, gamePassword: password })
-      .then((joined) => onJoined({ ...joined, isHost: false }))
+      .then((joined) => onJoined({ ...joined, isHost: false, entryCost: lobby.entryCost }))
       .catch((err) => {
         if (isLoggedOut(err)) {
           onLoggedOut();
@@ -131,7 +131,7 @@ function HostBox({ onCreated, onLoggedOut, onCancel }) {
     setBusy(true);
     setError('');
     createLobby({ gamePassword: password, entryCost: Number(text) })
-      .then((created) => onCreated({ ...created, isHost: true }))
+      .then((created) => onCreated({ ...created, isHost: true, entryCost: Number(text) }))
       .catch((err) => {
         if (isLoggedOut(err)) {
           onLoggedOut();
