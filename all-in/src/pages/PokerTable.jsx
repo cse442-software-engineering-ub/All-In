@@ -39,7 +39,8 @@ const SUITS = {
   C: { symbol: '♣', name: 'Clubs', red: false },
 };
 const RANK_NAMES = { J: 'Jack', Q: 'Queen', K: 'King', A: 'Ace' };
-const CARD_PATTERN = /^(10|[2-9JQKA])([SHDC])$/;
+// The server writes a ten as "T" (e.g. "TH"); "10H" is accepted too. Both show as 10.
+const CARD_PATTERN = /^(10|[2-9TJQKA])([SHDC])$/;
 
 const fmt = (n) => n.toLocaleString('en-US');
 
@@ -48,7 +49,8 @@ function PlayingCard({ card, mark }) {
   const m = typeof card === 'string' ? card.match(CARD_PATTERN) : null;
   if (card === null) return <span className="pk-card is-down" aria-label="Face-down card" />;
   if (!m) return <span className="pk-card is-empty" aria-hidden="true" />;
-  const [, rank, suitCode] = m;
+  const rank = m[1] === 'T' ? '10' : m[1];
+  const suitCode = m[2];
   const suit = SUITS[suitCode];
   return (
     <span
@@ -320,7 +322,9 @@ export default function PokerTable() {
   const myTurn = game.turn === game.me && !game.out && !waitingOnMove && !gameOver;
   const toCall = Math.max(0, game.betNeeded - me.bet);
   const max = me.balance;
-  const low = Math.min(game.betNeeded + game.blinds[1], max);
+  // Smallest raise (team rule): the big blind when nothing has been bet this
+  // round, otherwise 1 chip more than the current bet
+  const low = Math.min(game.betNeeded > 0 ? game.betNeeded + 1 : game.blinds[1], max);
   const clamp = (v) => Math.min(max, Math.max(low, v));
   const options = [
     { key: 'min', label: 'Min', amount: low },
