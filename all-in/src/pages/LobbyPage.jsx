@@ -8,23 +8,29 @@ import {
   isLoggedOut,
   leaveCurrentLobby,
   loadCurrentLobby,
+  lobbyErrorText,
 } from '../api/poker';
+import { isLobbyGone, messageKind, openGameStream, startGame } from '../api/pokerGame';
 import './LobbyPage.css';
 
-// Lobby (#/lobby, cards 164 and 165): the lobby you created or joined on
+// Lobby (#/lobby, cards 164, 165 and 170): the lobby you created or joined on
 // Poker Lobbies. It keeps the lobby_id and player_id the server returned
 // (src/api/poker.js saves them for this tab) and asks getLobbies.php every
 // 2 seconds for the host, the entry cost and how many have joined. "Leave
 // Lobby" sends deleteLobby.php for the host and leaveLobby.php for anyone
-// else, then goes back to Poker Lobbies. When the lobby is no longer in the
-// list, "The host closed the lobby" shows for 3 seconds before going back.
-// Only the host sees "Start Game", which opens the Poker table (#/poker,
-// card 169); everyone else waits for the host.
+// else, then goes back to Poker Lobbies.
+// Card 170: the page also follows getGameState.php. A game starting moves
+// everyone who was waiting here to the Poker table (#/poker); "The host
+// closed the lobby" shows only when that stream says the lobby is gone (a
+// lobby in a game also leaves getLobbies, so that list can't tell). Only the
+// host sees "Start Game", which sends startGame.php. Coming back here during
+// a game shows "Game in progress" and "Back to the game".
 
 const POKER_LOBBIES = '/lobbies';
 const POKER_TABLE = '/poker';
 const REFRESH_MS = 2000;
 const CLOSED_MS = 3000;
+const RECONNECT_MS = 2000; // reopen the game stream after it drops
 
 export default function LobbyPage() {
   const { loggedIn, logout } = useAuth();
@@ -33,16 +39,18 @@ export default function LobbyPage() {
   const [lobby, setLobby] = useState(null); // this lobby's row from getLobbies
   const [closed, setClosed] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [inProgress, setInProgress] = useState(false); // a game was already running when this page opened
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState('');
   const leavingRef = useRef(false); // set at once, so a refresh can't call it "closed"
 
   const goToLogin = useCallback(() => logout(), [logout]);
 
-  // getLobbies now and every 2 seconds, to follow this lobby
+  // getLobbies now and every 2 seconds, for the host, entry cost and player count
   useEffect(() => {
     if (!loggedIn || !saved) return undefined;
     let stopped = false;
     let waiting = false;
-    let closeTimer = null;
     const load = () => {
       if (waiting || leavingRef.current) return;
       waiting = true;
@@ -50,16 +58,9 @@ export default function LobbyPage() {
         .then((items) => {
           if (stopped || leavingRef.current) return;
           const mine = items.find((l) => l.id === saved.lobbyId);
-          if (mine) {
-            setLobby(mine);
-            return;
-          }
-          // The lobby is gone: tell the player, then go back to the list
-          stopped = true;
-          clearInterval(timer);
-          clearCurrentLobby();
-          setClosed(true);
-          closeTimer = setTimeout(() => navigate(POKER_LOBBIES, { replace: true }), CLOSED_MS);
+          // Not listed: the game started or the lobby closed; the game
+          // stream below tells which
+          if (mine) setLobby(mine);
         })
         .catch((err) => {
           if (!stopped && isLoggedOut(err)) goToLogin();
@@ -69,8 +70,70 @@ export default function LobbyPage() {
     };
     load();
     const timer = setInterval(load, REFRESH_MS);
-    return () => { stopped = true; clearInterval(timer); clearTimeout(closeTimer); };
-  }, [loggedIn, saved, navigate, goToLogin]);
+    return () => { stopped = true; clearInterval(timer); };
+  }, [loggedIn, saved, goToLogin]);
+
+  // getGameState.php: notices the game starting and the lobby closing
+  useEffect(() => {
+    if (!loggedIn || !saved) return undefined;
+    let stopped = false;
+    let stop = () => {};
+    let retry = null;
+    let closeTimer = null;
+    let sawWaiting = false; // a game that starts after this moves us to the table
+
+    const lobbyClosed = () => {
+      stopped = true;
+      stop();
+      clearCurrentLobby();
+      setClosed(true);
+      closeTimer = setTimeout(() => navigate(POKER_LOBBIES, { replace: true }), CLOSED_MS);
+    };
+
+    const open = () => {
+      stop = openGameStream(saved, {
+        onMessage: (data) => {
+          if (stopped || leavingRef.current) return;
+          const kind = messageKind(data);
+          if (kind === 'waiting') {
+            sawWaiting = true;
+            setInProgress(false);
+          } else if (kind === 'game') {
+            if (sawWaiting) {
+              stopped = true;
+              stop();
+              navigate(POKER_TABLE);
+            } else {
+              setInProgress(true);
+            }
+          } else if (isLobbyGone(data)) {
+            lobbyClosed();
+          }
+        },
+        onEnd: () => {
+          if (!stopped) retry = setTimeout(open, RECONNECT_MS);
+        },
+      });
+    };
+    open();
+    return () => { stopped = true; stop(); clearTimeout(retry); clearTimeout(closeTimer); };
+  }, [loggedIn, saved, navigate]);
+
+  const start = () => {
+    if (starting) return;
+    setStarting(true);
+    setStartError('');
+    startGame({ lobbyId: saved.lobbyId })
+      .then(() => navigate(POKER_TABLE))
+      .catch((err) => {
+        if (isLoggedOut(err)) {
+          goToLogin();
+          return;
+        }
+        setStartError(lobbyErrorText(err, 'The game could not start. Try again.'));
+        setStarting(false);
+      });
+  };
 
   // Poker is for signed-in players; send everyone else to log in first
   if (!loggedIn) return <Navigate to="/login" replace />;
@@ -146,14 +209,22 @@ export default function LobbyPage() {
             <button type="button" id="lobby_leave" className="lb-btn lb-btn-ghost" disabled={leaving || closed} onClick={leave}>
               {leaving ? 'Leaving…' : 'Leave Lobby'}
             </button>
-            {saved.isHost ? (
-              <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled={leaving || closed} onClick={() => navigate(POKER_TABLE)}>
-                Start Game
+            {inProgress ? (
+              <>
+                <p id="lobby_in_progress" className="lb-waiting-host">Game in progress</p>
+                <button type="button" id="lobby_back_to_game" className="lb-btn lb-btn-gold" disabled={leaving || closed} onClick={() => navigate(POKER_TABLE)}>
+                  Back to the game
+                </button>
+              </>
+            ) : saved.isHost ? (
+              <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled={leaving || closed || starting} onClick={start}>
+                {starting ? 'Starting…' : 'Start Game'}
               </button>
             ) : (
               <p id="lobby_waiting" className="lb-waiting-host">Waiting for the host to start…</p>
             )}
           </div>
+          {startError && <p id="lobby_start_error" className="lb-closed" role="alert">{startError}</p>}
         </section>
       </div>
     </div>
