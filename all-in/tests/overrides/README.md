@@ -45,8 +45,9 @@ Each task card names the file its test uses.
 | `coinflip_no_unlock.json` | `coinFlipGame.php`: a 1-coin win, `newCollectable` null | card 128 |
 | `coinflip_unknown_item.json` | `coinFlipGame.php`: a 1-coin win with an item number the page doesn't know (99) | card 128 |
 | `slots_unlock.json` | `api/slotsGame.php`: three BELLs that unlock the Sports Medal | card 128 |
-| `poker_win.json` | `api/gameLogic/pokerGame.php`: player Two Pair (K-K-8-8-3) beats dealer One Pair (Q-Q), +1000, newBalance 11000 | card 148 |
-| `poker_loss.json` | `pokerGame.php`: dealer Flush (hearts) beats player Straight (5 to 9), -1000, newBalance 9000 | card 148 |
-| `poker_push.json` | `pokerGame.php`: the same High Card hand (A-Q-9-7-3) for both, 0, newBalance 10000 | card 148 |
-| `poker_insufficient.json` | `pokerGame.php`: the bet is more than the balance (full error shape) | card 148 |
-| `poker_not_json.txt` | `pokerGame.php`: a reply that isn't JSON | card 148 |
+| `blackjack_win.json` | `api/gameLogic/blackjackGame.php`: player 19 (10-9) beats dealer 17 (10-7), +1000, newBalance 11000 | card 148 |
+| `blackjack_natural.json` | `blackjackGame.php`: player blackjack (A-K) against dealer 19, pays 3:2: +1500, newBalance 11500 | card 148 |
+| `blackjack_bust.json` | `blackjackGame.php`: player busts with 25 (10-5-K), dealer 5 doesn't draw, -1000, newBalance 9000 | card 148 |
+| `blackjack_push.json` | `blackjackGame.php`: both 18 (10-8), 0, newBalance 10000 | card 148 |
+| `blackjack_insufficient.json` | `blackjackGame.php`: the bet is more than the balance (full error shape) | card 148 |
+| `blackjack_not_json.txt` | `blackjackGame.php`: a reply that isn't JSON | card 148 |

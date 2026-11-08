@@ -1,0 +1,1 @@
+{"success": true, "playerHand": ["10S", "8D"], "dealerHand": ["10H", "8C"], "playerTotal": 18, "dealerTotal": 18, "blackjack": false, "result": "push", "balanceChange": 0, "newBalance": 10000, "errorMsg": ""}

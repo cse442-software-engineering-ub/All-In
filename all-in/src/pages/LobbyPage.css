@@ -1,0 +1,167 @@
+/* Lobby page (cards 164 and 165), in the site's casino look: the --auth-* tokens from
+   App.css, navy glow, gold and pink, Baloo 2 (same as Poker Lobbies). */
+
+.lb {
+  --lb-surface: var(--auth-card-bg);
+  --lb-field: rgba(10, 14, 42, 0.6);
+  --lb-row: rgba(10, 14, 42, 0.45);
+  --lb-line: var(--auth-border);
+  --lb-gold: var(--auth-accent-gold);
+  --lb-pink: var(--auth-accent-pink);
+  --lb-muted: var(--auth-text-muted);
+
+  position: relative;
+  min-height: calc(100vh - 63px);
+  flex: 1;
+  background: radial-gradient(circle at center, var(--auth-bg-light) 0%, var(--auth-bg) 70%);
+  color: var(--auth-text);
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  line-height: normal;
+  text-align: left;
+}
+
+.lb *, .lb *::before, .lb *::after { box-sizing: border-box; }
+.lb :focus-visible { outline: 2px solid var(--lb-gold); outline-offset: 2px; }
+
+.lb-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* only as wide as the text, so the gold-to-pink gradient spans it */
+.lb-title {
+  align-self: center;
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: linear-gradient(90deg, var(--lb-gold), var(--lb-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.lb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--lb-line);
+  border-radius: 18px;
+  background: var(--lb-surface);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* "The host closed the lobby", shown for 3 seconds before going back */
+.lb-closed {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--auth-error);
+  border-radius: 12px;
+  background: rgba(255, 92, 122, 0.12);
+  color: var(--auth-error);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* "Last game's winner: name", once a game in this lobby has ended */
+.lb-last-winner { margin: 0; color: var(--lb-muted); }
+.lb-last-winner strong { color: var(--lb-gold); }
+
+.lb-summary { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.lb-fact { margin: 0; color: var(--lb-muted); font-size: 1.05rem; }
+.lb-fact strong { color: var(--lb-gold); }
+
+/* ---------- The 4 seats ---------- */
+
+.lb-table-wrap { border: 1px solid var(--lb-line); border-radius: 12px; overflow: hidden; }
+
+.lb-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+
+.lb-table th,
+.lb-table td { padding: 10px 12px; text-align: center; white-space: nowrap; }
+
+.lb-table thead th {
+  background: #10153d;
+  color: var(--lb-gold);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--lb-line);
+}
+
+.lb-table .lb-col-seat { width: 64px; }
+.lb-table .lb-col-player { text-align: left; }
+
+.lb-table tbody tr { background: var(--lb-row); }
+.lb-table tbody tr:nth-child(even) { background: rgba(10, 14, 42, 0.25); }
+.lb-table tbody td { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.lb-table tbody tr:last-child td { border-bottom: 0; }
+.lb-table tbody tr.is-empty { color: var(--lb-muted); }
+.lb-waiting { font-style: italic; }
+
+.lb-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lb-username { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.lb-host-tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(240, 180, 41, 0.16);
+  color: var(--lb-gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* ---------- Buttons ---------- */
+
+.lb-footer { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* Shown to players instead of Start Game */
+.lb-waiting-host { margin: 0; align-self: center; color: var(--lb-muted); font-style: italic; }
+
+.lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+.lb-btn:active:not(:disabled) { transform: scale(0.98); }
+.lb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.lb-btn-gold { background: linear-gradient(90deg, var(--lb-gold), #ffd166); color: #1a1200; }
+.lb-btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
+
+.lb-btn-ghost { background: var(--lb-field); color: var(--auth-text); border: 1.5px solid var(--lb-line); }
+.lb-btn-ghost:hover:not(:disabled) { border-color: var(--lb-gold); }
+
+/* ---------- Phones: buttons stack, smaller cells ---------- */
+
+@media (max-width: 600px) {
+  .lb-inner { padding: 16px 12px 40px; }
+  .lb-title { font-size: 1.7rem; }
+  .lb-panel { padding: 12px; }
+  .lb-table th, .lb-table td { padding: 9px 6px; font-size: 0.9rem; }
+  .lb-table thead th { font-size: 0.72rem; letter-spacing: 0.03em; }
+  .lb-table .lb-col-seat { width: 44px; }
+  .lb-host-tag { display: none; }
+  .lb-footer { flex-direction: column-reverse; }
+  .lb-footer .lb-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-btn { transition: none; }
+}

@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import {
+  LOBBY_GONE,
+  MAX_PLAYERS,
+  NOT_A_MEMBER,
+  clearCurrentLobby,
+  isLoggedOut,
+  leaveCurrentLobby,
+  loadCurrentLobby,
+  lobbyErrorText,
+  watchGameState,
+} from '../api/poker';
+import { startGame } from '../api/pokerGame';
+import './LobbyPage.css';
+
+// Lobby (#/lobby, cards 164, 165 and 170): the lobby you created or joined on
+// Poker Lobbies. It keeps the lobby_id and player_id the server returned
+// (src/api/poker.js saves them for this tab, with the entry cost) and follows
+// the lobby through getGameState.php, which keeps sending the players' names
+// (host first) and the last game's winner. "Leave Lobby" sends deleteLobby.php
+// for the host and leaveLobby.php for anyone else, then goes back to Poker
+// Lobbies. When getGameState says the lobby is gone, "The host closed the
+// lobby" shows for 3 seconds before going back; when it says a game started,
+// everyone goes to the Poker table. Only the host sees "Start Game", which
+// asks startGame.php to start the game (card 170) and then opens the Poker
+// table (#/poker); a refusal (e.g. "must have at least 2 lobby members")
+// shows under the buttons. Everyone else waits for the host.
+
+const POKER_LOBBIES = '/lobbies';
+const POKER_TABLE = '/poker';
+const RETRY_MS = 2000; // wait before following again if the stream drops
+const CLOSED_MS = 3000;
+
+export default function LobbyPage() {
+  const { loggedIn, logout } = useAuth();
+  const navigate = useNavigate();
+  const [saved] = useState(loadCurrentLobby); // { lobbyId, playerId, isHost }
+  // { members: [usernames, host first], lastWinner } from getGameState
+  const [room, setRoom] = useState(null);
+  const [closed, setClosed] = useState(''); // why the player is being sent back
+  const [leaving, setLeaving] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState(''); // why startGame.php refused
+  const leavingRef = useRef(false); // set at once, so a late update can't call it "closed"
+  const streamRef = useRef(null); // the AbortController of the open stream
+
+  const goToLogin = useCallback(() => logout(), [logout]);
+
+  // Follow this lobby through getGameState.php's stream of updates
+  useEffect(() => {
+    if (!loggedIn || !saved) return undefined;
+    const controller = new AbortController();
+    streamRef.current = controller;
+    let done = false;
+    let lastSeen = ''; // the stream repeats itself; only changes update the page
+    let retryTimer = null;
+    let closeTimer = null;
+
+    // The lobby is over for this player: say why, then go back to the list
+    const sendBack = (why) => {
+      done = true;
+      controller.abort();
+      clearCurrentLobby();
+      setClosed(why);
+      closeTimer = setTimeout(() => navigate(POKER_LOBBIES, { replace: true }), CLOSED_MS);
+    };
+
+    const onUpdate = (update) => {
+      if (done || leavingRef.current) return;
+      if (Array.isArray(update.members)) {
+        const key = JSON.stringify([update.members, update.last_winner ?? null]);
+        if (key !== lastSeen) {
+          lastSeen = key;
+          setRoom({ members: update.members.map(String), lastWinner: update.last_winner ?? null });
+        }
+      } else if (Array.isArray(update.player_states)) {
+        // the host started a game
+        done = true;
+        controller.abort();
+        navigate(POKER_TABLE);
+      } else if (LOBBY_GONE.includes(update.errorMsg)) {
+        sendBack('The host closed the lobby');
+      } else if (update.errorMsg === NOT_A_MEMBER) {
+        sendBack("You're no longer in this lobby");
+      }
+    };
+
+    const follow = () => {
+      watchGameState(saved, onUpdate, controller.signal)
+        .catch(() => {}) // network trouble: follow again below
+        .finally(() => {
+          if (!done && !controller.signal.aborted) retryTimer = setTimeout(follow, RETRY_MS);
+        });
+    };
+    follow();
+
+    return () => {
+      done = true;
+      controller.abort();
+      clearTimeout(retryTimer);
+      clearTimeout(closeTimer);
+    };
+  }, [loggedIn, saved, navigate]);
+
+  // Poker is for signed-in players; send everyone else to log in first
+  if (!loggedIn) return <Navigate to="/login" replace />;
+  // Not in a lobby (e.g. the address was typed): pick one first
+  if (!saved) return <Navigate to={POKER_LOBBIES} replace />;
+
+  const leave = () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    setLeaving(true);
+    streamRef.current?.abort(); // stop following before the lobby goes away
+    // leaveCurrentLobby forgets the lobby even if the server refused (it may
+    // already be gone); only an expired login stops the player going back
+    leaveCurrentLobby(saved)
+      .then(() => navigate(POKER_LOBBIES))
+      .catch((err) => { if (isLoggedOut(err)) goToLogin(); });
+  };
+
+  // Host only: start the game, then open the table (the stream above moves
+  // everyone else there once the game's first update arrives)
+  const start = () => {
+    if (starting) return;
+    setStarting(true);
+    setStartError('');
+    startGame({ lobbyId: saved.lobbyId })
+      .then(() => navigate(POKER_TABLE))
+      .catch((err) => {
+        if (isLoggedOut(err)) {
+          goToLogin();
+          return;
+        }
+        setStartError(lobbyErrorText(err, 'The game could not start. Try again.'));
+        setStarting(false);
+      });
+  };
+
+  const members = room?.members ?? null;
+  const host = members?.[0]; // the host made the lobby, so is listed first
+  const count = members ? members.length : null;
+  // Never fewer seats than players, even if the server let an extra one in
+  const seats = Array.from({ length: Math.max(MAX_PLAYERS, count ?? 0) }, (_, i) => members?.[i] ?? null);
+
+  return (
+    <div id="lobby_page" className="lb">
+      <div className="lb-inner">
+        <h1 id="lobby_title" className="lb-title">Lobby</h1>
+
+        <section className="lb-panel" aria-labelledby="lobby_title">
+          {closed && (
+            <p id="lobby_closed" className="lb-closed" role="alert">{closed}</p>
+          )}
+
+          <div className="lb-summary">
+            <p id="lobby_host" className="lb-fact">Host: <strong>{host ?? '…'}</strong></p>
+            <p id="lobby_players" className="lb-fact">Players: <strong>{count ?? '…'}/{MAX_PLAYERS}</strong></p>
+            {Number.isFinite(saved.entryCost) && (
+              <p className="lb-fact">Entry: <strong>{saved.entryCost.toLocaleString()} chips</strong></p>
+            )}
+          </div>
+
+          {room?.lastWinner && (
+            <p id="lobby_last_winner" className="lb-last-winner">Last game's winner: <strong>{room.lastWinner}</strong></p>
+          )}
+
+          <div className="lb-table-wrap">
+            <table id="lobby_seats" className="lb-table">
+              <thead>
+                <tr>
+                  <th scope="col" className="lb-col-seat">Seat</th>
+                  <th scope="col" className="lb-col-player">Player</th>
+                </tr>
+              </thead>
+              <tbody>
+                {seats.map((name, i) => (
+                  <tr key={i} className={name === null ? 'is-empty' : ''}>
+                    <td className="lb-col-seat">{i + 1}</td>
+                    {name === null ? (
+                      <td className="lb-col-player lb-waiting">
+                        {members ? 'Waiting for a player…' : '…'}
+                      </td>
+                    ) : (
+                      <td className="lb-col-player">
+                        <span className="lb-player">
+                          <span id={`lobby_seat_${i + 1}_name`} className="lb-username" title={name}>{name}</span>
+                          {i === 0 && <span className="lb-host-tag">Host</span>}
+                        </span>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="lb-footer">
+            <button type="button" id="lobby_leave" className="lb-btn lb-btn-ghost" disabled={leaving || closed} onClick={leave}>
+              {leaving ? 'Leaving…' : 'Leave Lobby'}
+            </button>
+            {saved.isHost ? (
+              <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled={leaving || Boolean(closed) || starting} onClick={start}>
+                {starting ? 'Starting…' : 'Start Game'}
+              </button>
+            ) : (
+              <p id="lobby_waiting" className="lb-waiting-host">Waiting for the host to start…</p>
+            )}
+          </div>
+          {startError && <p id="lobby_start_error" className="lb-closed" role="alert">{startError}</p>}
+        </section>
+      </div>
+    </div>
+  );
+}
