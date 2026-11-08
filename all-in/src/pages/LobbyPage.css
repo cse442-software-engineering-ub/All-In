@@ -68,6 +68,10 @@
   text-align: center;
 }
 
+/* "Last game's winner: name", once a game in this lobby has ended */
+.lb-last-winner { margin: 0; color: var(--lb-muted); }
+.lb-last-winner strong { color: var(--lb-gold); }
+
 .lb-summary { display: flex; flex-wrap: wrap; gap: 6px 22px; }
 .lb-fact { margin: 0; color: var(--lb-muted); font-size: 1.05rem; }
 .lb-fact strong { color: var(--lb-gold); }

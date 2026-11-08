@@ -1,5 +1,6 @@
 import { request, ApiError } from './client.js'
 import { getAuthToken } from './auth.js'
+import { API_BASE } from './config.js'
 
 // The poker lobby endpoints in api/poker/ (card 166), used by Poker Lobbies
 // and the Lobby page (card 165). Each answers { "success": ..., "errorMsg" }
@@ -50,6 +51,45 @@ export async function createLobby({ gamePassword, entryCost }) {
 export async function joinLobby({ lobbyId, gamePassword }) {
   const data = await post('joinLobby.php', { lobbyId, gamePassword, password: gamePassword })
   return { lobbyId, playerId: data.player_id ?? data.playerId }
+}
+
+// Follows one lobby through getGameState.php, which keeps the request open
+// and sends a "data: {...}" line each time it checks the lobby (an event
+// stream). onUpdate gets every update parsed:
+//   waiting room   { members: [usernames, host first], last_winner?: name }
+//   game started   { player_states: [...], ... }
+//   lobby gone     { errorMsg: "lobby can no longer be found, closing game" }
+// Resolves when the server ends the stream; rejects on a network error.
+// Pass an AbortSignal to stop following.
+export async function watchGameState({ lobbyId, playerId }, onUpdate, signal) {
+  const res = await fetch(`${API_BASE}/poker/getGameState.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ authToken: getAuthToken(), lobbyId, playerId }),
+    signal,
+  })
+  if (!res.body) throw new ApiError('The server sent an invalid response.', res.status)
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffered = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) return
+    buffered += decoder.decode(value, { stream: true })
+    // updates are separated by a blank line
+    let end
+    while ((end = buffered.indexOf('\n\n')) >= 0) {
+      const chunk = buffered.slice(0, end)
+      buffered = buffered.slice(end + 2)
+      const data = chunk.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).join('\n')
+      if (data === '') continue
+      try {
+        onUpdate(JSON.parse(data))
+      } catch {
+        // a line that isn't JSON (e.g. a PHP warning) is skipped
+      }
+    }
+  }
 }
 
 // A player (not the host) leaves
@@ -110,6 +150,14 @@ export function clearCurrentLobby() {
     // nothing to clear
   }
 }
+
+// getGameState.php's errorMsg when the lobby was deleted or never existed
+export const LOBBY_GONE = [
+  'lobby can no longer be found, closing game',
+  'lobby for status query does not exist',
+]
+// ...and when this player is no longer one of its members
+export const NOT_A_MEMBER = 'cannot get status for lobby; must be lobby member'
 
 // The server's errorMsg in words for the player
 const MESSAGES = {
