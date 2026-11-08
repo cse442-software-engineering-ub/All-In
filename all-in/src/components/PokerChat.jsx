@@ -24,22 +24,31 @@ export default function PokerChat({ lobbyId, playerId }) {
   // Lets Send ask for a reload straight away instead of waiting up to 2 s
   const reloadNow = useRef(() => {})
 
+  // True while the player is looking at the newest message, so a reload
+  // doesn't pull them away from older ones they scrolled back to
+  const atBottom = useRef(true)
+
   useEffect(() => {
     let live = true
     let timer = null
+    // Only the newest load may update the box and start the next timer, so
+    // a Send during a reload can't start a second reload loop
+    let run = 0
 
     async function load() {
       clearTimeout(timer)
+      const mine = ++run
       try {
         const log = await getChat({ lobbyId, playerId })
-        if (!live) return
-        setMessages(log)
+        if (!live || mine !== run) return
+        // Keep the old list when nothing changed, so the box doesn't re-render
+        setMessages((old) => (JSON.stringify(old) === JSON.stringify(log) ? old : log))
         setLoadError('')
       } catch (err) {
-        if (!live) return
+        if (!live || mine !== run) return
         setLoadError(err.message)
       }
-      if (live) timer = setTimeout(load, RELOAD_MS)
+      if (live && mine === run) timer = setTimeout(load, RELOAD_MS)
     }
 
     reloadNow.current = load
@@ -51,11 +60,16 @@ export default function PokerChat({ lobbyId, playerId }) {
     }
   }, [lobbyId, playerId])
 
-  // Keep the newest message in view
+  // Keep the newest message in view, unless the player scrolled up
   useEffect(() => {
     const list = listRef.current
-    if (list) list.scrollTop = list.scrollHeight
+    if (list && atBottom.current) list.scrollTop = list.scrollHeight
   }, [messages])
+
+  function handleScroll() {
+    const list = listRef.current
+    atBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 20
+  }
 
   async function handleSend(e) {
     e.preventDefault()
@@ -72,6 +86,8 @@ export default function PokerChat({ lobbyId, playerId }) {
       await sendChat({ lobbyId, playerId, message })
       setDraft('')
       setSendError('')
+      // the player wants to see their own message
+      atBottom.current = true
       reloadNow.current()
     } catch (err) {
       // the text stays in the box so the player can try again
@@ -87,7 +103,7 @@ export default function PokerChat({ lobbyId, playerId }) {
     <section id="poker_chat" className="pkchat" aria-label="Chat">
       <h2 className="pkchat-title">Chat</h2>
 
-      <ul id="poker_chat_messages" ref={listRef} className="pkchat-messages" role="log" aria-live="polite">
+      <ul id="poker_chat_messages" ref={listRef} onScroll={handleScroll} className="pkchat-messages" role="log" aria-live="polite">
         {messages.length === 0 ? (
           <li className="pkchat-empty">No messages yet.</li>
         ) : (
@@ -109,7 +125,10 @@ export default function PokerChat({ lobbyId, playerId }) {
           placeholder="Type a message"
           maxLength={MAX_CHAT_LENGTH}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            setDraft(e.target.value)
+            if (sendError === EMPTY_MSG) setSendError('')
+          }}
         />
         <button id="poker_chat_send" type="submit" className="pkchat-send" disabled={sending}>
           Send
