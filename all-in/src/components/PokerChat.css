@@ -5,6 +5,8 @@
   box-sizing: border-box;
   width: 100%;
   max-width: 420px;
+  /* centered under the player's seat on the poker table */
+  margin: 20px auto 0;
   padding: 12px;
   border: 1px solid var(--color-border);
   border-radius: 14px;
