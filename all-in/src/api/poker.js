@@ -169,6 +169,9 @@ const MESSAGES = {
   'insufficient balance': "You don't have enough chips for that entry cost",
   'buy in must be at lest 100': 'Entry cost must be at least 100',
   'you already have a lobby, cannot make new one': 'You already have a lobby',
+  // startGame.php (card 170)
+  'must have at least 2 lobby members': 'must have at least 2 lobby members',
+  'non-host cannot start game': 'Only the host can start the game',
 }
 
 // Only messages listed above are shown; anything else (a database error
