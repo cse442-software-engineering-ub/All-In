@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { FIRST_MOMENT, mockMoments, mockProfiles } from '../data/mockPoker';
+import { getProfile } from '../api/profile';
+import { ApiError } from '../api/client';
+import { clearCurrentLobby, loadCurrentLobby } from '../api/poker';
+import { isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
+import { getLevelInfo } from '../utils/level';
 import './PokerTable.css';
 
-// Poker table (#/poker, card 169): an oval table with up to 5 seats (avatar,
-// title, name, level, chips, bet), the shared cards and pot in the middle,
-// your two cards and hand name, and Fold, Check/Call and a Raise dropdown.
-// Everything comes from the sample in src/data/mockPoker.js; moves only
-// change the message here and send nothing to the server yet. In the
-// browser console, allInPoker.show('showdown') switches sample moments.
+// Poker table (#/poker, cards 169 and 170): an oval table with up to 5 seats
+// (avatar, title, name, level, chips, bet), the shared cards and pot in the
+// middle, your two cards and hand name, and Fold, Check/Call and a Raise
+// dropdown. The game comes from getGameState.php (one update every 2
+// seconds, see src/api/pokerGame.js) for the lobby saved by the Lobby page;
+// moves are sent to makeMove.php. When the game ends the server goes back to
+// the waiting room, which shows the Game over box here.
 
 const LOBBY = '/lobby';
+const POKER_LOBBIES = '/lobbies';
+const CLOSED_MS = 3000;
+const RECONNECT_MS = 2000; // reopen the game stream after it drops
 const DEFAULT_AVATAR = 'avatars/default.png';
 const DEFAULT_TITLE = 'Rookie';
 
@@ -31,7 +39,8 @@ const SUITS = {
   C: { symbol: '♣', name: 'Clubs', red: false },
 };
 const RANK_NAMES = { J: 'Jack', Q: 'Queen', K: 'King', A: 'Ace' };
-const CARD_PATTERN = /^(10|[2-9JQKA])([SHDC])$/;
+// The server writes a ten as "T" (e.g. "TH"); "10H" is accepted too. Both show as 10.
+const CARD_PATTERN = /^(10|[2-9TJQKA])([SHDC])$/;
 
 const fmt = (n) => n.toLocaleString('en-US');
 
@@ -40,7 +49,8 @@ function PlayingCard({ card, mark }) {
   const m = typeof card === 'string' ? card.match(CARD_PATTERN) : null;
   if (card === null) return <span className="pk-card is-down" aria-label="Face-down card" />;
   if (!m) return <span className="pk-card is-empty" aria-hidden="true" />;
-  const [, rank, suitCode] = m;
+  const rank = m[1] === 'T' ? '10' : m[1];
+  const suitCode = m[2];
   const suit = SUITS[suitCode];
   return (
     <span
@@ -56,8 +66,8 @@ function PlayingCard({ card, mark }) {
 
 // Avatar, title, name, LEVEL pill and chips, styled like the Profile page
 function Who({ idBase, player, smallBlind, bigBlind }) {
-  const pr = mockProfiles[player.username] ?? {};
-  const avatar = import.meta.env.BASE_URL + (pr.avatar || DEFAULT_AVATAR);
+  const pr = { title: player.title, level: getLevelInfo(player.lifetimeGains).level };
+  const avatar = import.meta.env.BASE_URL + (player.avatar || DEFAULT_AVATAR);
   return (
     <div className="pk-who">
       <div className="pk-avatar">
@@ -222,39 +232,99 @@ function RaisePicker({ options, low, max, enabled, onRaise }) {
 export default function PokerTable() {
   const { loggedIn } = useAuth();
   const navigate = useNavigate();
-  const [momentName, setMomentName] = useState(FIRST_MOMENT);
-  const [moved, setMoved] = useState(null); // the message after your move; buttons are off until the next moment
+  const [saved] = useState(loadCurrentLobby); // { lobbyId, playerId, isHost } from the Lobby page
+  const [myName, setMyName] = useState(null); // your username, to find your seat
+  const [raw, setRaw] = useState(null); // the newest game update from the server
+  const [gameOver, setGameOver] = useState(null); // { winner } once the server goes back to the waiting room
+  const [closed, setClosed] = useState(false);
+  const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
+  const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
+  const sending = useRef(false);
 
-  // Console command for testing: allInPoker.show('showdown')
+  // Your username (the game updates name players, not ids)
   useEffect(() => {
-    window.allInPoker = {
-      show(name) {
-        if (!mockMoments[name]) {
-          console.warn(`Unknown moment "${name}". Try: ${Object.keys(mockMoments).join(', ')}`);
-          return;
-        }
-        setMomentName(name);
-        setMoved(null);
-      },
+    if (!loggedIn || !saved) return undefined;
+    let live = true;
+    getProfile()
+      .then((res) => { if (live) setMyName(res.profile?.username ?? null); })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [loggedIn, saved]);
+
+  // Follow the game through getGameState.php
+  useEffect(() => {
+    if (!loggedIn || !saved) return undefined;
+    let stopped = false;
+    let stop = () => {};
+    let retry = null;
+    let closeTimer = null;
+    let sawGame = false;
+    const open = () => {
+      stop = openGameStream(saved, {
+        onMessage: (data) => {
+          if (stopped) return;
+          const kind = messageKind(data);
+          if (kind === 'game') {
+            sawGame = true;
+            setRaw(data);
+          } else if (kind === 'waiting') {
+            // Back in the waiting room: the game is over (or hasn't started)
+            stopped = true;
+            stop();
+            if (sawGame) setGameOver({ winner: data.last_winner ?? '' });
+            else navigate(LOBBY, { replace: true });
+          } else if (isLobbyGone(data)) {
+            stopped = true;
+            stop();
+            clearCurrentLobby();
+            setClosed(true);
+            closeTimer = setTimeout(() => navigate(POKER_LOBBIES, { replace: true }), CLOSED_MS);
+          }
+        },
+        onEnd: () => {
+          if (!stopped) retry = setTimeout(open, RECONNECT_MS);
+        },
+      });
     };
-    return () => { delete window.allInPoker; };
-  }, []);
+    open();
+    return () => { stopped = true; stop(); clearTimeout(retry); clearTimeout(closeTimer); };
+  }, [loggedIn, saved, navigate]);
 
   // Poker is for signed-in players; send everyone else to log in first
   if (!loggedIn) return <Navigate to="/login" replace />;
+  // Not in a lobby (e.g. the address was typed): pick one first
+  if (!saved) return <Navigate to={POKER_LOBBIES} replace />;
 
-  const game = mockMoments[momentName];
-  const me = game.players.find((p) => p.username === game.me);
+  if (!raw || !myName || closed) {
+    return (
+      <div id="poker_page" className="pk">
+        <div className="pk-inner">
+          <p id="poker_status" className="pk-message" role="status">
+            {closed ? 'The host closed the lobby' : 'Joining the game…'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const game = toTable(raw, myName);
+  const me = game.players.find((p) => p.username === game.me)
+    ?? { username: myName, balance: 0, bet: 0, folded: true, title: '', avatar: '', lifetimeGains: 0 };
   const others = (() => {
     const i = game.players.indexOf(me);
     return [...game.players.slice(i + 1), ...game.players.slice(0, i)];
   })();
   const spots = SPOTS[game.players.length];
 
-  const myTurn = game.turn === game.me && !game.out && !moved;
+  // A move counts as answered once the turn, stage or bet to match changes
+  const turnKey = `${game.turn}|${game.shown.length}|${game.betNeeded}|${game.myBet}`;
+  const waitingOnMove = moved && moved.turnKey === turnKey;
+  const myTurn = game.turn === game.me && !game.out && !waitingOnMove && !gameOver;
   const toCall = Math.max(0, game.betNeeded - me.bet);
   const max = me.balance;
-  const low = Math.min(game.betNeeded + game.blinds[1], max);
+  // Smallest raise (team rule): the big blind when nothing has been bet this
+  // round, otherwise 1 chip more than the current bet
+  const low = Math.min(game.betNeeded > 0 ? game.betNeeded + 1 : game.blinds[1], max);
   const clamp = (v) => Math.min(max, Math.max(low, v));
   const options = [
     { key: 'min', label: 'Min', amount: low },
@@ -263,8 +333,25 @@ export default function PokerTable() {
     { key: 'allin', label: 'All-in', amount: max },
   ];
 
+  // Send a move. bet is your total for this round. A fold still sends the
+  // bet to match (makeMove.php checks the bet before it looks at the fold).
+  const send = (folded, bet, text) => {
+    if (sending.current) return;
+    sending.current = true;
+    setNotice('');
+    setMoved({ text, turnKey });
+    makeMove({ lobbyId: saved.lobbyId, playerId: saved.playerId, folded, bet })
+      .catch((err) => {
+        setMoved(null);
+        setNotice(err instanceof ApiError ? err.message : 'Your move was not sent. Try again.');
+      })
+      .finally(() => { sending.current = false; });
+  };
+  const foldBet = Math.min(Math.max(game.betNeeded, me.bet), max);
+
   let message = '';
-  if (moved) message = moved;
+  if (waitingOnMove) message = moved.text;
+  else if (notice) message = notice;
   else if (game.out) message = "You're out of chips. You can keep watching.";
   else if (myTurn) message = toCall ? `Your turn: ${fmt(toCall)} to call` : 'Your turn';
   else if (game.result) message = 'Next hand starts in a moment…';
@@ -273,17 +360,14 @@ export default function PokerTable() {
   let banner = '';
   if (game.result) {
     const who = game.result.winner === game.me ? 'You win' : `${game.result.winner} wins`;
-    banner = game.result.hand
-      ? `${who} ${fmt(game.result.amount)} with ${game.result.hand}`
-      : `${who} ${fmt(game.result.amount)}, everyone else folded`;
+    banner = `${who} ${fmt(game.result.amount)}`;
   }
 
-  const best = game.bestFive;
-  const markOf = (c) => (best && c ? (best.includes(c) ? 'best' : 'dim') : undefined);
+  // The server doesn't say which 5 cards won, so nothing is highlighted
+  const markOf = () => undefined;
   const community = [...game.shown, ...Array(5 - game.shown.length).fill('')];
   const callText = toCall ? (toCall >= max ? `All-in ${fmt(max)}` : `Call ${fmt(toCall)}`) : 'Check';
 
-  const gameOver = game.gameOver;
   const iWon = gameOver?.winner === game.me;
 
   return (
@@ -326,13 +410,15 @@ export default function PokerTable() {
             <p id="poker_message" className={`pk-message${myTurn ? ' is-turn' : ''}`} role="status">{message}</p>
             <div className="pk-btns">
               <button type="button" id="poker_fold" className="pk-btn is-fold" disabled={!myTurn}
-                onClick={() => setMoved('You folded.')}>Fold</button>
+                onClick={() => send(true, foldBet, 'You folded.')}>Fold</button>
               <button type="button" id="poker_call" className="pk-btn is-call" disabled={!myTurn}
-                onClick={() => setMoved(toCall ? `You called ${fmt(toCall)}.` : 'You checked.')}>{callText}</button>
+                onClick={() => send(false, Math.min(game.betNeeded, max), toCall ? `You called ${fmt(Math.min(toCall, max))}.` : 'You checked.')}>
+                {callText}
+              </button>
             </div>
-            {/* key: a new moment starts the dropdown fresh on Min */}
-            <RaisePicker key={momentName + (moved ?? '')} options={options} low={low} max={max} enabled={myTurn}
-              onRaise={(v) => setMoved(`You raised to ${fmt(v)}.`)} />
+            {/* key: each new turn starts the dropdown fresh on Min */}
+            <RaisePicker key={turnKey} options={options} low={low} max={max} enabled={myTurn}
+              onRaise={(v) => send(false, v, `You raised to ${fmt(v)}.`)} />
           </div>
         </section>
       </div>
