@@ -5,22 +5,19 @@ $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
 
-header('Content-Type: text/event-stream');
-header('Cache-Control: no-cache');
+header('Content-Type: application/json');
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 ignore_user_abort(false);
 function fail($errorMsg, $status){
     http_response_code($status);
-    $to_send =  json_encode([
+    echo json_encode([
         "success" => false,
         "errorMsg" => $errorMsg
     ]);
-    echo "data: {$to_send}\n\n";
-    full_flush();
     exit;
 }
 

@@ -5,22 +5,20 @@ $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
 
-header('Content-Type: text/event-stream');
-header('Cache-Control: no-cache');
+header('Content-Type: application/json');
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
+// ini_set('display_errors', 1);
+// ini_set('display_startup_errors', 1);
+// error_reporting(E_ALL);
 
 ignore_user_abort(false);
 function fail($errorMsg, $status){
     http_response_code($status);
-    $to_send =  json_encode([
+    echo json_encode([
         "success" => false,
         "errorMsg" => $errorMsg
     ]);
-    echo "data: {$to_send}\n\n";
-    full_flush();
+    
     exit;
 }
 
@@ -36,20 +34,12 @@ if(!is_array($data)){
     fail("no input received", 400);
 }
 
-if(!array_key_exists('lobbyId', $data) ||
-    !array_key_exists('playerId', $data) ||
-    !array_key_exists('message', $data)
+if(!array_key_exists('lobbyId', $data)
 ){
     fail("missing input", 401);
 }
 
-$my_player_id = $data['playerId'];
 $lobby_id = $data['lobbyId'];
-$message = $data['message'];
-
-if ($message === ""){
-    fail("message cannot be empty", 401);
-}
 
 
 try{
@@ -72,14 +62,7 @@ try{
     }
 
     $check_data = $check_results->fetch_assoc();
-    $lobby_members = json_decode($check_data['lobby_members'], true);
     $chat = json_decode($check_data['chat'], true);
-
-    if(!array_key_exists($my_player_id, $lobby_members)){
-        $init_check->close();
-        $dbConn->close();
-        fail("cannot post chat to lobby you are not in", 401);
-    }
 
     echo (json_encode([
         "success"=>true,
