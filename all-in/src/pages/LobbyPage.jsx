@@ -9,11 +9,13 @@ import {
   isLoggedOut,
   leaveCurrentLobby,
   loadCurrentLobby,
+  lobbyErrorText,
   watchGameState,
 } from '../api/poker';
+import { startGame } from '../api/pokerGame';
 import './LobbyPage.css';
 
-// Lobby (#/lobby, cards 164 and 165): the lobby you created or joined on
+// Lobby (#/lobby, cards 164, 165 and 170): the lobby you created or joined on
 // Poker Lobbies. It keeps the lobby_id and player_id the server returned
 // (src/api/poker.js saves them for this tab, with the entry cost) and follows
 // the lobby through getGameState.php, which keeps sending the players' names
@@ -22,7 +24,9 @@ import './LobbyPage.css';
 // Lobbies. When getGameState says the lobby is gone, "The host closed the
 // lobby" shows for 3 seconds before going back; when it says a game started,
 // everyone goes to the Poker table. Only the host sees "Start Game", which
-// opens the Poker table (#/poker, card 169); everyone else waits for the host.
+// asks startGame.php to start the game (card 170) and then opens the Poker
+// table (#/poker); a refusal (e.g. "must have at least 2 lobby members")
+// shows under the buttons. Everyone else waits for the host.
 
 const POKER_LOBBIES = '/lobbies';
 const POKER_TABLE = '/poker';
@@ -37,6 +41,8 @@ export default function LobbyPage() {
   const [room, setRoom] = useState(null);
   const [closed, setClosed] = useState(''); // why the player is being sent back
   const [leaving, setLeaving] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState(''); // why startGame.php refused
   const leavingRef = useRef(false); // set at once, so a late update can't call it "closed"
   const streamRef = useRef(null); // the AbortController of the open stream
 
@@ -115,6 +121,24 @@ export default function LobbyPage() {
       .catch((err) => { if (isLoggedOut(err)) goToLogin(); });
   };
 
+  // Host only: start the game, then open the table (the stream above moves
+  // everyone else there once the game's first update arrives)
+  const start = () => {
+    if (starting) return;
+    setStarting(true);
+    setStartError('');
+    startGame({ lobbyId: saved.lobbyId })
+      .then(() => navigate(POKER_TABLE))
+      .catch((err) => {
+        if (isLoggedOut(err)) {
+          goToLogin();
+          return;
+        }
+        setStartError(lobbyErrorText(err, 'The game could not start. Try again.'));
+        setStarting(false);
+      });
+  };
+
   const members = room?.members ?? null;
   const host = members?.[0]; // the host made the lobby, so is listed first
   const count = members ? members.length : null;
@@ -178,13 +202,14 @@ export default function LobbyPage() {
               {leaving ? 'Leaving…' : 'Leave Lobby'}
             </button>
             {saved.isHost ? (
-              <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled={leaving || closed} onClick={() => navigate(POKER_TABLE)}>
-                Start Game
+              <button type="button" id="lobby_start" className="lb-btn lb-btn-gold" disabled={leaving || Boolean(closed) || starting} onClick={start}>
+                {starting ? 'Starting…' : 'Start Game'}
               </button>
             ) : (
               <p id="lobby_waiting" className="lb-waiting-host">Waiting for the host to start…</p>
             )}
           </div>
+          {startError && <p id="lobby_start_error" className="lb-closed" role="alert">{startError}</p>}
         </section>
       </div>
     </div>
