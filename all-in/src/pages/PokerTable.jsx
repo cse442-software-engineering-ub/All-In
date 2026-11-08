@@ -6,6 +6,7 @@ import { ApiError } from '../api/client';
 import { clearCurrentLobby, loadCurrentLobby } from '../api/poker';
 import { isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
 import { getLevelInfo } from '../utils/level';
+import PokerChat from '../components/PokerChat';
 import './PokerTable.css';
 
 // Poker table (#/poker, cards 169 and 170): an oval table with up to 5 seats
@@ -421,6 +422,8 @@ export default function PokerTable() {
               onRaise={(v) => send(false, v, `You raised to ${fmt(v)}.`)} />
           </div>
         </section>
+
+        <PokerChat lobbyId={saved.lobbyId} playerId={saved.playerId} />
       </div>
 
       {gameOver && (
