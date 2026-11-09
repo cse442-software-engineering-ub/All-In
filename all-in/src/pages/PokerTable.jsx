@@ -6,7 +6,7 @@ import { ApiError } from '../api/client';
 import { clearCurrentLobby, loadCurrentLobby } from '../api/poker';
 import { isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
 import { getLevelInfo } from '../utils/level';
-import PokerChat from '../components/PokerChat';
+import PokerDealer from '../components/PokerDealer';
 import './PokerTable.css';
 
 // Poker table (#/poker, cards 169 and 170): an oval table with up to 5 seats
@@ -25,11 +25,12 @@ const DEFAULT_AVATAR = 'avatars/default.png';
 const DEFAULT_TITLE = 'Rookie';
 
 // Where each seat sits around the oval, in % of the table, by player count.
-// Index 0 is you (bottom middle, drawn under the table instead).
+// Index 0 is you (bottom middle, drawn under the table instead). The top
+// middle is kept free for the dealer (card 172), so no seat goes there.
 const SPOTS = {
-  2: [[50, 100], [50, 0]],
+  2: [[50, 100], [84, 4]],
   3: [[50, 100], [6, 30], [94, 30]],
-  4: [[50, 100], [0, 50], [50, 0], [100, 50]],
+  4: [[50, 100], [2, 56], [16, 4], [98, 56]],
   5: [[50, 100], [4, 72], [18, 6], [82, 6], [96, 72]],
 };
 
@@ -385,13 +386,15 @@ export default function PokerTable() {
         </div>
 
         <div id="poker_table" className="pk-table">
+          <PokerDealer />
+          <span className="pk-felt-logo" aria-hidden="true">ALL <b>IN</b></span>
           <div className="pk-center">
             <div id="poker_stage" className="pk-stage">{game.stage}</div>
             {banner && <div id="poker_hand_result" className="pk-banner" role="status">{banner}</div>}
             <div id="poker_community" className="pk-community">
               {community.map((c, i) => <PlayingCard key={i} card={c} mark={markOf(c)} />)}
             </div>
-            {game.pot > 0 && <div id="poker_pot" className="pk-pot">Pot {fmt(game.pot)}</div>}
+            {game.pot > 0 && <div id="poker_pot" className="pk-pot"><i aria-hidden="true" />Pot {fmt(game.pot)}</div>}
           </div>
           {others.map((p, i) => <Seat key={p.username} n={i + 1} player={p} spot={spots[i + 1]} game={game} />)}
           <div className="pk-mybet"><BetChip id="poker_my_bet" amount={me.bet} /></div>
@@ -401,7 +404,7 @@ export default function PokerTable() {
           {game.out ? null : game.myCards.map((c) => <PlayingCard key={c} card={c} mark={markOf(c)} />)}
         </div>
 
-        <section className="pk-you" aria-label="Your seat">
+        <section className={`pk-you${myTurn ? ' is-turn' : ''}`} aria-label="Your seat">
           <div className="pk-yourinfo">
             <div id="poker_my_hand_name" className="pk-handname">{game.out ? '' : game.myHand}</div>
             <Who idBase="poker_my" player={me} smallBlind={game.smallBlind === game.me}
@@ -422,8 +425,6 @@ export default function PokerTable() {
               onRaise={(v) => send(false, v, `You raised to ${fmt(v)}.`)} />
           </div>
         </section>
-
-        <PokerChat lobbyId={saved.lobbyId} playerId={saved.playerId} />
       </div>
 
       {gameOver && (
