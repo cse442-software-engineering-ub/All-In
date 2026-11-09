@@ -1,0 +1,34 @@
+/* The dealer behind the poker table (card 172). Sits above the table's top
+   edge, centred, with her hands overlapping the rail. */
+.pk-dealer {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: calc(100% - 10px);
+  width: 190px;
+  translate: -50% 0;
+  pointer-events: none;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
+}
+
+.pk-dealer svg { display: block; width: 100%; height: auto; }
+
+@media (max-width: 640px) {
+  .pk-dealer { width: 112px; bottom: calc(100% - 6px); }
+}
+
+/* a sparkle that twinkles on her earring */
+.pk-dealer .pkd-sparkle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pkd-sparkle 2.4s ease-in-out infinite;
+}
+
+@keyframes pkd-sparkle {
+  0%, 60%, 100% { opacity: 0; transform: scale(0.4); }
+  75% { opacity: 1; transform: scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-dealer .pkd-sparkle { animation: none; opacity: 0.8; }
+}
