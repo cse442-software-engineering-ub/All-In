@@ -17,6 +17,10 @@
   box-sizing: border-box;
   width: 100%; max-width: 520px;
   max-height: calc(100vh - 32px); overflow-y: auto;
+  /* card 173: the turning wheel is a square, and its (empty) corners stick
+     out past the sides as it turns. Without this, Windows shows a sideways
+     scrollbar that comes and goes and the pop-up jumps up and down. */
+  overflow-x: hidden;
   padding: 22px 24px 24px;
   text-align: center;
   color: var(--color-text);
