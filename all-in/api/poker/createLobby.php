@@ -102,8 +102,8 @@ try {
 
     $createLobby = $dbConn->prepare(
         "INSERT INTO playerLobbies
-        (host_id, lobby_id, entry_cost, lobby_name, lobby_password, in_waiting_room, max_size, lobby_members, heartbeat_timestamps, chat, game_state) 
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (host_id, lobby_id, entry_cost, lobby_name, lobby_password, in_waiting_room, max_size, lobby_members, heartbeat_timestamps, chat, game_state, chat_muted) 
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]')
     ");
 
     $lobby_members = [

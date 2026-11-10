@@ -58,7 +58,8 @@ $pokerLobbyCmd = "CREATE TABLE IF NOT EXISTS playerLobbies (
     lobby_members JSON,
     heartbeat_timestamps JSON,
     chat JSON,
-    game_state JSON
+    game_state JSON,
+    chat_muted JSON
 )";
 
 if ($dbConn->query($pokerLobbyCmd) === true){

@@ -4,6 +4,7 @@
 $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
+require_once './chatMute.php';
 
 header('Content-Type: application/json');
 
@@ -54,7 +55,7 @@ try{
     $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 
     $init_check = $dbConn->prepare(
-        "SELECT lobby_members, chat FROM playerLobbies WHERE lobby_id = ?"
+        "SELECT lobby_members, chat, chat_muted FROM playerLobbies WHERE lobby_id = ?"
     ); 
 
     $init_check->bind_param("s", $lobby_id);
@@ -76,6 +77,13 @@ try{
         $init_check->close();
         $dbConn->close();
         fail("cannot post chat to lobby you are not in", 401);
+    }
+
+    // card 171: a player who muted the chat can't send, and nothing is saved
+    if(isMuted($check_data['chat_muted'], $my_player_id)){
+        $init_check->close();
+        $dbConn->close();
+        fail("chat is muted", 403);
     }
     $init_check->close();
     $new_chat = [

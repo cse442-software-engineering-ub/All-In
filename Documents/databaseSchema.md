@@ -56,3 +56,4 @@ This table will be used for all things involved with creating, joining, and play
 | player_conn_status | JSON | stores the connection status of each player, true or false |
 | chat | JSON | storage for the game chat |
 | game_state | JSON | game state goes here, functionally the game is played here |
+| chat_muted | JSON | list of the playerIds who muted the chat in this lobby, [] when nobody has (card 171) |
