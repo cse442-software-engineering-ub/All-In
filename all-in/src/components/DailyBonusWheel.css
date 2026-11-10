@@ -126,8 +126,8 @@
 .bonus-wheel-pointer-gem { fill: #ff2d55; stroke: #fff1b8; stroke-width: 1.5; }
 .bonus-wheel-pointer.is-ticking { animation: bw-tick 0.14s ease-out; }
 
-/* card 173: the wheel (with its frame and pointer) rattles while it turns,
-   hard (up to 8px and 2.5deg) most of the way and settling as it slows, over the same 5 seconds as the
+/* card 173: the wheel (with its frame and pointer) shakes while it turns,
+   hard (up to 14px, in 8 directions) most of the way and settling as it slows, over the same 5 seconds as the
    spin. Only the wheel moves; the pop-up stays still. */
 .is-spinning .bonus-wheel-stage { animation: bw-shake 5s linear; }
 
@@ -189,39 +189,56 @@
   to { box-shadow: 0 0 60px 16px rgba(255, 209, 102, 0.85); }
 }
 @keyframes bw-win { from { transform: scale(0.6); opacity: 0; } }
-/* uses translate/rotate (not transform), so it never fights other styles */
+/* moves only (no tilt), stepping through the 8 directions: up, down, left,
+   right and the 4 diagonals. Uses translate (not transform), so it never
+   fights other styles */
 @keyframes bw-shake {
-  0% { translate: 0 0; rotate: 0deg; }
-  3% { translate: 7.8px -5.9px; rotate: 2.44deg; }
-  6% { translate: -7.6px 5.7px; rotate: -2.38deg; }
-  9% { translate: 7.4px 5.6px; rotate: 2.32deg; }
-  12% { translate: -7.2px -5.4px; rotate: -2.26deg; }
-  15% { translate: 7.0px 2.6px; rotate: 2.19deg; }
-  18% { translate: -3.4px -5.1px; rotate: -2.13deg; }
-  21% { translate: 6.6px 5.0px; rotate: 2.07deg; }
-  24% { translate: -6.4px 2.4px; rotate: -2.0deg; }
-  27% { translate: 6.2px -4.6px; rotate: 1.93deg; }
-  30% { translate: -6.0px 4.5px; rotate: -1.87deg; }
-  33% { translate: 5.8px 4.3px; rotate: 1.8deg; }
-  36% { translate: -5.5px -4.2px; rotate: -1.73deg; }
-  39% { translate: 5.3px 2.0px; rotate: 1.66deg; }
-  42% { translate: -2.5px -3.8px; rotate: -1.59deg; }
-  45% { translate: 4.8px 3.6px; rotate: 1.51deg; }
-  48% { translate: -4.6px 1.7px; rotate: -1.44deg; }
-  51% { translate: 4.4px -3.3px; rotate: 1.36deg; }
-  54% { translate: -4.1px 3.1px; rotate: -1.28deg; }
-  57% { translate: 3.9px 2.9px; rotate: 1.2deg; }
-  60% { translate: -3.6px -2.7px; rotate: -1.12deg; }
-  63% { translate: 3.3px 1.2px; rotate: 1.04deg; }
-  66% { translate: -1.5px -2.3px; rotate: -0.95deg; }
-  69% { translate: 2.7px 2.1px; rotate: 0.85deg; }
-  72% { translate: -2.4px 0.9px; rotate: -0.76deg; }
-  75% { translate: 2.1px -1.6px; rotate: 0.66deg; }
-  78% { translate: -1.7px 1.3px; rotate: -0.55deg; }
-  81% { translate: 1.4px 1.0px; rotate: 0.42deg; }
-  84% { translate: -0.9px -0.7px; rotate: -0.29deg; }
-  87% { translate: 0.3px 0.1px; rotate: 0.11deg; }
-  100% { translate: 0 0; rotate: 0deg; }
+  0% { translate: 0 0; }
+  2% { translate: 0 -13.8px; }
+  4% { translate: 9.6px 9.6px; }
+  6% { translate: -13.4px 0; }
+  8% { translate: 9.4px -9.4px; }
+  10% { translate: 0 13.0px; }
+  12% { translate: -9.1px -9.1px; }
+  14% { translate: 12.6px 0; }
+  16% { translate: -8.8px 8.8px; }
+  18% { translate: 0 -12.2px; }
+  20% { translate: 8.5px 8.5px; }
+  22% { translate: -11.8px 0; }
+  24% { translate: 8.2px -8.2px; }
+  26% { translate: 0 11.4px; }
+  28% { translate: -7.9px -7.9px; }
+  30% { translate: 11.0px 0; }
+  32% { translate: -7.6px 7.6px; }
+  34% { translate: 0 -10.5px; }
+  36% { translate: 7.3px 7.3px; }
+  38% { translate: -10.1px 0; }
+  40% { translate: 7.0px -7.0px; }
+  42% { translate: 0 9.6px; }
+  44% { translate: -6.6px -6.6px; }
+  46% { translate: 9.1px 0; }
+  48% { translate: -6.3px 6.3px; }
+  50% { translate: 0 -8.6px; }
+  52% { translate: 5.9px 5.9px; }
+  54% { translate: -8.1px 0; }
+  56% { translate: 5.5px -5.5px; }
+  58% { translate: 0 7.5px; }
+  60% { translate: -5.1px -5.1px; }
+  62% { translate: 6.9px 0; }
+  64% { translate: -4.7px 4.7px; }
+  66% { translate: 0 -6.3px; }
+  68% { translate: 4.3px 4.3px; }
+  70% { translate: -5.7px 0; }
+  72% { translate: 3.8px -3.8px; }
+  74% { translate: 0 5.0px; }
+  76% { translate: -3.2px -3.2px; }
+  78% { translate: 4.2px 0; }
+  80% { translate: -2.6px 2.6px; }
+  82% { translate: 0 -3.3px; }
+  84% { translate: 1.9px 1.9px; }
+  86% { translate: -2.2px 0; }
+  88% { translate: 1.0px -1.0px; }
+  100% { translate: 0 0; }
 }
 @keyframes bw-pulse {
   0%, 100% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 5px 0 #8a5a06, 0 8px 22px rgba(240, 180, 41, 0.45); }
