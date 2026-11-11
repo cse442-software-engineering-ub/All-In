@@ -16,7 +16,14 @@
   position: relative; /* card 153's celebration sits over this window */
   box-sizing: border-box;
   width: 100%; max-width: 520px;
+  /* card 173: the wheel shrinks to fit the window (see .bonus-wheel-stage), so
+     the pop-up never needs scrolling. overflow-y: auto stays only as a last
+     resort on screens too short for even the smallest wheel. */
   max-height: calc(100vh - 32px); overflow-y: auto;
+  /* card 173: the turning wheel is a square, and its (empty) corners stick
+     out past the sides as it turns. Without this, Windows shows a sideways
+     scrollbar that comes and goes and the pop-up jumps up and down. */
+  overflow-x: hidden;
   padding: 22px 24px 24px;
   text-align: center;
   color: var(--color-text);
@@ -56,7 +63,10 @@
 /* ---------- wheel ---------- */
 .bonus-wheel-stage {
   position: relative;
-  width: min(400px, 82vw, 52vh); aspect-ratio: 1;
+  /* card 173: everything else in the pop-up takes about 430px of height
+     (title, result line, buttons, padding and the gap around the pop-up),
+     so the wheel gets what is left and the pop-up always fits the window */
+  width: min(400px, 82vw, max(120px, calc(100vh - 430px))); aspect-ratio: 1;
   margin: 20px auto 0;
   border-radius: 50%;
   box-shadow: 0 0 36px 4px rgba(240, 180, 41, 0.28);
@@ -116,12 +126,19 @@
 .bonus-wheel-pointer-gem { fill: #ff2d55; stroke: #fff1b8; stroke-width: 1.5; }
 .bonus-wheel-pointer.is-ticking { animation: bw-tick 0.14s ease-out; }
 
+/* card 173: the wheel (with its frame and pointer) shakes while it turns,
+   hard (up to 14px, in 8 directions) most of the way and settling as it slows, over the same 5 seconds as the
+   spin. Only the wheel moves; the pop-up stays still. */
+.is-spinning .bonus-wheel-stage { animation: bw-shake 5s linear; }
+
 /* The jackpot win makes the whole wheel glow */
 .bonus-wheel-stage.is-jackpot { animation: bw-glow 0.9s ease-in-out infinite alternate; }
 
 /* ---------- text and buttons ---------- */
 .bonus-wheel-line {
-  min-height: 3.2em; margin: 14px 0 14px;
+  /* card 173: room for the bigger "You won" line from the start, so the
+     pop-up doesn't grow when the result appears */
+  min-height: 5.2rem; margin: 14px 0 14px;
   display: grid; place-items: center;
   color: #d9c9f0; font-size: 1.05rem; line-height: 1.35;
 }
@@ -172,9 +189,75 @@
   to { box-shadow: 0 0 60px 16px rgba(255, 209, 102, 0.85); }
 }
 @keyframes bw-win { from { transform: scale(0.6); opacity: 0; } }
+/* moves only (no tilt), stepping through the 8 directions: up, down, left,
+   right and the 4 diagonals. Uses translate (not transform), so it never
+   fights other styles */
+@keyframes bw-shake {
+  0% { translate: 0 0; }
+  2% { translate: 0 -13.8px; }
+  4% { translate: 9.6px 9.6px; }
+  6% { translate: -13.4px 0; }
+  8% { translate: 9.4px -9.4px; }
+  10% { translate: 0 13.0px; }
+  12% { translate: -9.1px -9.1px; }
+  14% { translate: 12.6px 0; }
+  16% { translate: -8.8px 8.8px; }
+  18% { translate: 0 -12.2px; }
+  20% { translate: 8.5px 8.5px; }
+  22% { translate: -11.8px 0; }
+  24% { translate: 8.2px -8.2px; }
+  26% { translate: 0 11.4px; }
+  28% { translate: -7.9px -7.9px; }
+  30% { translate: 11.0px 0; }
+  32% { translate: -7.6px 7.6px; }
+  34% { translate: 0 -10.5px; }
+  36% { translate: 7.3px 7.3px; }
+  38% { translate: -10.1px 0; }
+  40% { translate: 7.0px -7.0px; }
+  42% { translate: 0 9.6px; }
+  44% { translate: -6.6px -6.6px; }
+  46% { translate: 9.1px 0; }
+  48% { translate: -6.3px 6.3px; }
+  50% { translate: 0 -8.6px; }
+  52% { translate: 5.9px 5.9px; }
+  54% { translate: -8.1px 0; }
+  56% { translate: 5.5px -5.5px; }
+  58% { translate: 0 7.5px; }
+  60% { translate: -5.1px -5.1px; }
+  62% { translate: 6.9px 0; }
+  64% { translate: -4.7px 4.7px; }
+  66% { translate: 0 -6.3px; }
+  68% { translate: 4.3px 4.3px; }
+  70% { translate: -5.7px 0; }
+  72% { translate: 3.8px -3.8px; }
+  74% { translate: 0 5.0px; }
+  76% { translate: -3.2px -3.2px; }
+  78% { translate: 4.2px 0; }
+  80% { translate: -2.6px 2.6px; }
+  82% { translate: 0 -3.3px; }
+  84% { translate: 1.9px 1.9px; }
+  86% { translate: -2.2px 0; }
+  88% { translate: 1.0px -1.0px; }
+  100% { translate: 0 0; }
+}
 @keyframes bw-pulse {
   0%, 100% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 5px 0 #8a5a06, 0 8px 22px rgba(240, 180, 41, 0.45); }
   50% { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 5px 0 #8a5a06, 0 8px 34px rgba(255, 209, 102, 0.85); }
+}
+
+/* card 173: short windows (a phone on its side, a small laptop zoomed in)
+   tighten the spacing so the wheel can stay bigger without scrolling */
+@media (max-height: 620px) {
+  .bonus-wheel-modal { padding: 12px 18px 14px; }
+  .bonus-wheel-header { margin-bottom: 4px; }
+  .bonus-wheel-kicker { display: none; }
+  .bonus-wheel-title { margin-top: 0; font-size: 1.3rem; }
+  .bonus-wheel-stage { margin-top: 10px; width: min(400px, 82vw, max(110px, calc(100vh - 280px))); }
+  .bonus-wheel-line { min-height: 3.4rem; margin: 8px 0; }
+  .bonus-wheel-line.is-win { font-size: 1.2rem; }
+  .bonus-wheel-actions { flex-direction: row; gap: 8px; }
+  .bonus-wheel-btn { padding: 9px 16px; font-size: 0.95rem; }
+  .bonus-wheel-btn-gold { padding: 10px 16px; font-size: 1.05rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -183,5 +266,6 @@
   .bonus-wheel-bulb, .is-done .bonus-wheel-bulb { animation: none; }
   .bonus-wheel-pointer.is-ticking, .bonus-wheel-btn-gold.is-ready { animation: none; }
   .bonus-wheel-stage.is-jackpot { animation: none; box-shadow: 0 0 50px 12px rgba(255, 209, 102, 0.75); }
+  .is-spinning .bonus-wheel-stage { animation: none; }
   .bonus-wheel-btn { transition: none; }
 }
