@@ -240,6 +240,7 @@ export default function PokerTable() {
   const [raw, setRaw] = useState(null); // the newest game update from the server
   const [gameOver, setGameOver] = useState(null); // { winner } once the server goes back to the waiting room
   const [closed, setClosed] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false); // the chat panel on narrower screens
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
   const sending = useRef(false);
@@ -386,6 +387,10 @@ export default function PokerTable() {
           <div id="poker_blinds" className="pk-blinds">Blinds {game.blinds[0]} / {game.blinds[1]}</div>
         </div>
 
+        {/* The table on the left and, on wide screens, the chat beside it; on
+            narrower screens the chat opens from the Chat button instead */}
+        <div className="pk-layout">
+        <div className="pk-main">
         <div id="poker_table" className="pk-table">
           <PokerDealer />
           <span className="pk-felt-logo" aria-hidden="true">ALL <b>IN</b></span>
@@ -426,8 +431,23 @@ export default function PokerTable() {
               onRaise={(v) => send(false, v, `You raised to ${fmt(v)}.`)} />
           </div>
         </section>
+        </div>
 
-        <PokerChat lobbyId={saved.lobbyId} playerId={saved.playerId} />
+        <aside id="poker_chat_panel" className={`pk-side${chatOpen ? ' is-open' : ''}`} aria-label="Chat">
+          <PokerChat lobbyId={saved.lobbyId} playerId={saved.playerId} />
+        </aside>
+        </div>
+
+        <button
+          type="button"
+          id="poker_chat_toggle"
+          className="pk-chat-toggle"
+          aria-expanded={chatOpen}
+          aria-controls="poker_chat_panel"
+          onClick={() => setChatOpen((o) => !o)}
+        >
+          {chatOpen ? 'Close chat' : 'Chat'}
+        </button>
       </div>
 
       {gameOver && (

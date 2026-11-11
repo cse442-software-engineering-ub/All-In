@@ -2,18 +2,49 @@ import { useEffect, useRef, useState } from 'react'
 import { getChat, sendChat, MAX_CHAT_LENGTH } from '../api/chat.js'
 import './PokerChat.css'
 
-// Chat box for a poker lobby (card 150). The player must already be in the
-// lobby: lobbyId and playerId come from loadCurrentLobby() in api/poker.js.
-// Messages reload every 2 seconds; empty or spaces-only messages are never
-// sent, and the box can't hold more than MAX_CHAT_LENGTH characters.
+// Chat box for a poker lobby (cards 150 and 171). The player must already be
+// in the lobby: lobbyId and playerId come from loadCurrentLobby() in
+// api/poker.js. Messages reload every 2 seconds; empty or spaces-only
+// messages are never sent, and the box can't hold more than MAX_CHAT_LENGTH
+// characters.
+//
+// Mute (card 171), next to Send: the box greys out and says "The chat has
+// been muted", the messages go away, typing is off (the box reads "muted")
+// and the chat stops asking the server for messages. Unmute brings back every
+// message, from before and during the mute (the server keeps them all). The
+// mute is front end only: it is saved in this browser per lobby and player,
+// so a reload or logging in again keeps it, and a new lobby starts unmuted.
 
 const RELOAD_MS = 2000
 const EMPTY_MSG = 'Type a message first.'
+const MUTED_TEXT = 'The chat has been muted'
+
+// The browser remembers the mute per lobby and player (localStorage), so it
+// lasts the whole game but a new lobby (new ids) starts unmuted
+const mutedKey = (lobbyId, playerId) => `allInChatMuted:${lobbyId}:${playerId}`
+
+function loadMuted(lobbyId, playerId) {
+  try {
+    return localStorage.getItem(mutedKey(lobbyId, playerId)) === '1'
+  } catch {
+    return false
+  }
+}
+
+function saveMuted(lobbyId, playerId, muted) {
+  try {
+    if (muted) localStorage.setItem(mutedKey(lobbyId, playerId), '1')
+    else localStorage.removeItem(mutedKey(lobbyId, playerId))
+  } catch {
+    // storage blocked: the mute still holds until the page reloads
+  }
+}
 
 export default function PokerChat({ lobbyId, playerId }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
+  const [muted, setMuted] = useState(() => loadMuted(lobbyId, playerId))
   // Kept apart so a reload can clear its own error without hiding a send error
   const [sendError, setSendError] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -28,7 +59,23 @@ export default function PokerChat({ lobbyId, playerId }) {
   // doesn't pull them away from older ones they scrolled back to
   const atBottom = useRef(true)
 
+  // Turns the mute on or off, and saves it in this browser
+  function applyMute(next) {
+    setMuted(next)
+    saveMuted(lobbyId, playerId, next)
+    setSendError('')
+    setLoadError('')
+    if (next) {
+      setMessages([])
+      setDraft('')
+    } else {
+      atBottom.current = true
+    }
+  }
+
+  // Ask for messages now and every 2 seconds, but never while muted
   useEffect(() => {
+    if (muted) return undefined
     let live = true
     let timer = null
     // Only the newest load may update the box and start the next timer, so
@@ -58,7 +105,7 @@ export default function PokerChat({ lobbyId, playerId }) {
       clearTimeout(timer)
       reloadNow.current = () => {}
     }
-  }, [lobbyId, playerId])
+  }, [lobbyId, playerId, muted])
 
   // Keep the newest message in view, unless the player scrolled up
   useEffect(() => {
@@ -73,7 +120,7 @@ export default function PokerChat({ lobbyId, playerId }) {
 
   async function handleSend(e) {
     e.preventDefault()
-    if (sendLock.current) return
+    if (sendLock.current || muted) return
     const message = draft.trim()
     if (message === '') {
       setSendError(EMPTY_MSG)
@@ -97,14 +144,16 @@ export default function PokerChat({ lobbyId, playerId }) {
     setSending(false)
   }
 
-  const error = sendError || loadError
+  const error = muted ? '' : sendError || loadError
 
   return (
-    <section id="poker_chat" className="pkchat" aria-label="Chat">
+    <section id="poker_chat" className={`pkchat${muted ? ' is-muted' : ''}`} aria-label="Chat">
       <h2 className="pkchat-title">Chat</h2>
 
       <ul id="poker_chat_messages" ref={listRef} onScroll={handleScroll} className="pkchat-messages" role="log" aria-live="polite">
-        {messages.length === 0 ? (
+        {muted ? (
+          <li id="poker_chat_muted" className="pkchat-empty pkchat-muted-note">{MUTED_TEXT}</li>
+        ) : messages.length === 0 ? (
           <li className="pkchat-empty">No messages yet.</li>
         ) : (
           messages.map((m, i) => (
@@ -122,16 +171,26 @@ export default function PokerChat({ lobbyId, playerId }) {
           className="pkchat-input"
           type="text"
           autoComplete="off"
-          placeholder="Type a message"
+          placeholder={muted ? 'muted' : 'Type a message'}
           maxLength={MAX_CHAT_LENGTH}
           value={draft}
+          disabled={muted}
           onChange={(e) => {
             setDraft(e.target.value)
             if (sendError === EMPTY_MSG) setSendError('')
           }}
         />
-        <button id="poker_chat_send" type="submit" className="pkchat-send" disabled={sending}>
+        <button id="poker_chat_send" type="submit" className="pkchat-send" disabled={sending || muted}>
           Send
+        </button>
+        <button
+          id="poker_chat_mute"
+          type="button"
+          className="pkchat-mute"
+          aria-pressed={muted}
+          onClick={() => applyMute(!muted)}
+        >
+          {muted ? 'Unmute' : 'Mute'}
         </button>
       </form>
 
