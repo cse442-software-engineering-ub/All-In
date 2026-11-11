@@ -15,6 +15,7 @@ import {
   saveCurrentLobby,
 } from '../api/poker';
 import './PokerLobbiesPage.css';
+import HowToPlayButton from '../components/HowToPlay.jsx';
 
 // Poker Lobbies (#/lobbies, cards 163 and 165), opened from the Poker card on
 // "Choose your game". A table of open lobbies from api/poker/getLobbies.php,
@@ -257,6 +258,7 @@ export default function PokerLobbiesPage() {
         <div className="pl-titlerow">
           <Link id="lobbies_back" to="/games" className="pl-back" aria-label="Back to games">←</Link>
           <h1 id="lobbies_title" className="pl-title">Poker Lobbies</h1>
+          <HowToPlayButton gameId="poker" />
         </div>
 
         <section className="pl-panel" aria-labelledby="lobbies_title">

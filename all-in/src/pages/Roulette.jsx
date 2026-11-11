@@ -6,6 +6,7 @@ import { ApiError, isInsufficientFunds } from '../api/client.js'
 import { spinRoulette } from '../api/roulette.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import './Roulette.css'
+import HowToPlayButton from '../components/HowToPlay.jsx'
 
 // Roulette (#/games/roulette, card 175). The player picks one bet (Red,
 // Black, Odd, Even, 1-18, 19-36 or one number 0-36) and a chip, and presses
@@ -219,6 +220,7 @@ export default function Roulette() {
             </svg>
           </button>
           <h1 id="roulette_title" className="ro-heading">Roulette</h1>
+          <HowToPlayButton gameId="roulette" />
         </div>
 
         <section className="ro-table">
