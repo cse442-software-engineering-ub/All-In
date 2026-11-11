@@ -117,11 +117,8 @@ export default function HomePage() {
         <div className="home-stack">
           <RecentlyPlayed recent={mockHome.recentlyPlayed} />
           <DailyBonus onWin={loadLevel} />
+          {/* All 5 games are cards here, so there's no Play Now button (card 89) */}
           <GameGrid />
-          {/* Play Now opens the Game Selection page so players pick a game */}
-          <Link id="home_play_button" to="/games" className="btn btn-gold btn-large">
-            <span aria-hidden="true">🎰</span> Play Now
-          </Link>
         </div>
         <BottomNav />
       </div>

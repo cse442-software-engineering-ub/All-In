@@ -221,6 +221,14 @@
   gap: 14px;
   padding: 0;
 }
+/* Holds a game's card and its ? button (card 89) */
+.game-card { position: relative; }
+/* Phones show 2 cards a row; the fifth one sits centered under them */
+.home .game-card:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: calc(50% - 7px);
+}
 .game-tile {
   position: relative;
   aspect-ratio: 3 / 4;
@@ -319,7 +327,9 @@
   .welcome { width: 100%; padding: 32px 36px; }
   .welcome-info { max-width: 52%; flex: 0 1 auto; margin-right: auto; }
   .home-stack { padding: 24px 16px 0; }
-  .home .game-grid { grid-template-columns: repeat(4, 1fr); }
+  .home .game-grid { grid-template-columns: repeat(5, 1fr); }
+  /* All 5 cards fit on one row, so the fifth isn't centered on its own */
+  .home .game-card:last-child:nth-child(odd) { grid-column: auto; width: auto; justify-self: stretch; }
 }
 
 /* ---------- Desktop: wider and bigger ---------- */

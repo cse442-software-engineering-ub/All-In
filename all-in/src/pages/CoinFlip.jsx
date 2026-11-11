@@ -12,6 +12,7 @@ import coinIcon from '../assets/games/coin-icon.svg'
 // renders outside AppLayout
 import '../styles/theme.css'
 import './CoinFlip.css'
+import HowToPlayButton from '../components/HowToPlay.jsx'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 const LOBBY = '/games' // the game selection page
@@ -158,6 +159,7 @@ export default function CoinFlip() {
           </button>
           <h1 id="cf_heading" className="cf-title">Coin Flip</h1>
           <BalanceDisplay />
+          <HowToPlayButton gameId="coin-flip" />
         </header>
 
         <main className="cf-main">

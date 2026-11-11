@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { dealBlackjack } from '../api/blackjack.js'
 import './Blackjack.css'
+import HowToPlayButton from '../components/HowToPlay.jsx'
 
 // Blackjack (card 148): one automatic round against the dealer per bet. The
 // server shuffles, plays both hands (each draws to 17) and pays out
@@ -159,6 +160,7 @@ export default function Blackjack() {
             </svg>
           </button>
           <h1 id="bj_heading" className="bj-heading">Blackjack</h1>
+          <HowToPlayButton gameId="blackjack" />
         </div>
 
         <section className="bj-table">
