@@ -51,6 +51,9 @@ Each task card names the file its test uses.
 | `blackjack_push.json` | `blackjackGame.php`: both 18 (10-8), 0, newBalance 10000 | card 148 |
 | `blackjack_insufficient.json` | `blackjackGame.php`: the bet is more than the balance (full error shape) | card 148 |
 | `blackjack_not_json.txt` | `blackjackGame.php`: a reply that isn't JSON | card 148 |
+| `bonus_status_open.json` | `api/dailyBonus/getDailyBonus.php`: today's spin is still free | card 173 |
+| `bonus_spin_25000.json` | `api/dailyBonus/spinDailyBonus.php`: the wheel lands on 25,000 | card 173 |
+| `bonus_spin_50000.json` | `spinDailyBonus.php`: the wheel lands on the 50,000 JACKPOT (big celebration) | card 173 |
 | `roulette_red_win.json` | `api/gameLogic/rouletteGame.php`: lands on 32 Red, a Red bet wins +1000, newBalance 3500 | card 175 |
 | `roulette_zero_loss.json` | `rouletteGame.php`: lands on 0 Green, the bet loses -1000, newBalance 1500 | card 175 |
 | `roulette_number_win.json` | `rouletteGame.php`: lands on 17 Black, a bet on 17 pays 35 to 1: +35000, newBalance 37500 | card 175 |
