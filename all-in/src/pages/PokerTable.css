@@ -819,12 +819,31 @@
 }
 
 /* Reduced motion: the turn ring glows but doesn't pulse, buttons don't move */
-/* The lobby chat (card 150) under your seat, dressed to match the table:
-   dark glass with a gold frame, gold names and a gold Send chip. Only the
-   look changes here; PokerChat.css still owns the layout. */
+/* ---------- Table and chat side by side (card 171) ---------- */
+
+/* The chat sits in its own column beside the table on wide screens, so
+   nobody has to scroll down to chat; the toggle button is hidden there */
+.pk-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.pk-main { min-width: 0; }
+
+.pk-side {
+  position: sticky;
+  top: 12px;
+}
+
+.pk-chat-toggle { display: none; }
+
+/* The lobby chat, dressed to match the table: dark glass with a gold frame,
+   gold names and a gold Send chip. Only the look changes here;
+   PokerChat.css still owns the layout. */
 .pk .pkchat {
-  max-width: 660px;
-  margin-top: 18px;
+  max-width: none;
   border: 1px solid transparent;
   border-radius: 18px;
   background: linear-gradient(180deg, rgba(42, 18, 34, 0.94), rgba(16, 7, 16, 0.94)) padding-box;
@@ -837,7 +856,11 @@
   text-shadow: 0 0 8px rgba(255, 209, 102, 0.6);
 }
 
-.pk .pkchat-messages {
+/* beside the table the message list fills the screen's height */
+.pk .pk-side .pkchat-messages {
+  height: calc(100vh - 220px);
+  min-height: 160px;
+  max-height: 560px;
   border: 1px solid rgba(240, 180, 41, 0.25);
   background: rgba(8, 3, 10, 0.7);
 }
@@ -859,6 +882,56 @@
 }
 
 .pk .pkchat-send:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 1px 0 #8a5a06; }
+
+.pk .pkchat-mute {
+  border-color: rgba(240, 180, 41, 0.55);
+  background: rgba(8, 3, 10, 0.8);
+  color: #ffe08a;
+}
+
+.pk .pkchat-mute[aria-pressed='true'] {
+  background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
+  color: #3a1d00;
+}
+
+/* Narrower screens: no room beside the table, so a Chat button at the
+   bottom right opens the chat over the page instead of below it */
+@media (max-width: 1099px) {
+  .pk-layout { display: block; }
+
+  .pk-side {
+    position: fixed;
+    top: auto;
+    right: 12px;
+    bottom: 76px;
+    z-index: 40;
+    width: min(360px, calc(100vw - 24px));
+    display: none;
+  }
+  .pk-side.is-open { display: block; }
+
+  .pk .pk-side .pkchat-messages { height: min(260px, calc(100vh - 260px)); min-height: 120px; }
+
+  .pk-chat-toggle {
+    display: block;
+    position: fixed;
+    right: 12px;
+    bottom: 16px;
+    z-index: 41;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
+    color: #3a1d00;
+    font: inherit;
+    font-weight: 800;
+    box-shadow: 0 3px 0 #8a5a06, 0 8px 18px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+
+  /* room under the buttons so the Chat button never covers them */
+  .pk-inner { padding-bottom: 84px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .pk::before, .pk::after { animation: none; opacity: 0.8; }
