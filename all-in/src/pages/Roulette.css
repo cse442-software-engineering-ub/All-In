@@ -1,0 +1,400 @@
+/* Roulette page (card 175) in the same casino theme as Blackjack: navy
+   page, gold title, a felt table holding the wheel, the bets, casino-chip
+   amounts and the gold Spin pill. The number grid is 6 across on phones and
+   12 across on wider screens, so nothing scrolls sideways at 320px. */
+
+.ro-page {
+  position: relative;
+  overflow-x: hidden;
+  /* fill the screen below the site header */
+  min-height: calc(100svh - 64px);
+  background: radial-gradient(circle, var(--color-background-light) 0%, var(--color-background) 70%);
+  color: var(--color-text);
+  font-family: var(--font-body);
+}
+
+.ro-page *,
+.ro-page *::before,
+.ro-page *::after {
+  box-sizing: border-box;
+}
+
+.ro-inner {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- Title (same as Blackjack) ---------- */
+.ro-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.ro-back {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 5px;
+  background: var(--color-card);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.ro-back:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 14px rgba(240, 180, 41, 0.35);
+}
+
+.ro-heading {
+  margin: 0;
+  padding-bottom: 0.08em;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 1px;
+  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  filter: drop-shadow(0 2px 12px rgba(255, 45, 149, 0.35));
+}
+
+/* ---------- Table ---------- */
+.ro-table {
+  padding: 18px 14px 22px;
+  border: 3px solid var(--color-accent);
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, #1f6b45 0%, #0f3d27 80%);
+  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Wheel ---------- */
+.ro-wheel {
+  position: relative;
+  width: min(300px, 100%);
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+
+.ro-wheel-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+}
+
+.ro-wheel-rim {
+  fill: #5a3a12;
+  stroke: var(--color-accent);
+  stroke-width: 4;
+}
+
+.ro-wheel-turn {
+  /* the viewBox is centered on 0 0, so that is the wheel's middle */
+  transform-box: view-box;
+  transform-origin: 0 0;
+  /* SPIN_MS in Roulette.jsx */
+  transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 1);
+}
+
+.ro-wheel-turn.is-instant {
+  transition: none;
+}
+
+.ro-pocket {
+  stroke: var(--color-accent);
+  stroke-width: 0.8;
+}
+
+.ro-pocket.is-red { fill: #c0392b; }
+.ro-pocket.is-black { fill: #111827; }
+.ro-pocket.is-green { fill: #2f8a4f; }
+
+.ro-pocket-num {
+  fill: #ffffff;
+  font: 700 11px var(--font-body);
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.ro-wheel-hub {
+  fill: #0f3d27;
+  stroke: var(--color-accent);
+  stroke-width: 3;
+}
+
+.ro-wheel-pointer {
+  fill: var(--color-accent);
+  stroke: #1a1200;
+  stroke-width: 1.5;
+}
+
+/* the result sits in the middle of the wheel, in its own color */
+.ro-result {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  color: #ffffff;
+  font: 400 clamp(1.8rem, 9vw, 2.6rem) 'Bungee', var(--font-body);
+}
+
+.ro-result.is-red { background: #c0392b; box-shadow: 0 0 0 3px #ffffff, 0 0 22px rgba(192, 57, 43, 0.8); }
+.ro-result.is-black { background: #111827; box-shadow: 0 0 0 3px #ffffff, 0 0 22px rgba(0, 0, 0, 0.8); }
+.ro-result.is-green { background: #2f8a4f; box-shadow: 0 0 0 3px #ffffff, 0 0 22px rgba(74, 222, 128, 0.7); }
+
+/* ---------- Message ---------- */
+.ro-message {
+  min-height: 1.6em;
+  margin: 16px 0 4px;
+  color: var(--color-text-muted);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ro-message.is-win {
+  color: var(--color-success);
+  text-shadow: 0 0 12px rgba(74, 222, 128, 0.5);
+}
+
+.ro-label {
+  margin: 14px 0 10px;
+  color: var(--color-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* ---------- Bets ---------- */
+.ro-outside {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ro-bet,
+.ro-num {
+  min-height: 44px;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 8px;
+  color: #ffffff;
+  font: 700 1rem var(--font-body);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.ro-bet {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.ro-bet.is-red { background: #c0392b; }
+.ro-bet.is-black { background: #111827; }
+
+.ro-numbers {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.ro-num { padding: 0; }
+.ro-num.is-red { background: #c0392b; }
+.ro-num.is-black { background: #111827; }
+.ro-num.is-green { background: #2f8a4f; }
+/* 0 gets a row of its own above the others */
+.ro-num.is-zero { grid-column: 1 / -1; }
+
+.ro-bet:hover:not(:disabled),
+.ro-num:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.ro-bet[aria-pressed='true'],
+.ro-num[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent), 0 0 16px rgba(240, 180, 41, 0.75);
+}
+
+.ro-bet:disabled,
+.ro-num:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* ---------- Chips (same casino chips as Blackjack) ---------- */
+.ro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.ro-chip {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--chip) 0 52%, transparent 53%),
+    repeating-conic-gradient(var(--chip) 0 22.5deg, #ffffff 22.5deg 45deg);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35) inset, 0 6px 14px rgba(0, 0, 0, 0.5);
+  color: #ffffff;
+  font: 700 0.95rem var(--font-body);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.ro-chip::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border: 2px dashed rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+}
+
+.ro-chip:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+
+.ro-chip[aria-checked='true'] {
+  transform: translateY(-4px) scale(1.06);
+  box-shadow: 0 0 0 3px var(--color-accent), 0 0 20px rgba(240, 180, 41, 0.7);
+}
+
+.ro-chip[aria-checked='false'] {
+  opacity: 0.8;
+}
+
+.ro-chip:disabled {
+  cursor: default;
+}
+
+/* ---------- Spin: same gold pill as Deal ---------- */
+.ro-spin {
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  margin: 22px auto 0;
+  padding: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent), #ffd166);
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+  color: #1a1200;
+  font: 700 1.25rem var(--font-body);
+  letter-spacing: 1px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.ro-spin:hover:not(:disabled) {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5);
+}
+
+.ro-spin:disabled {
+  filter: saturate(0.6) brightness(0.85);
+  cursor: default;
+}
+
+/* ---------- Recent spins ---------- */
+.ro-recent-wrap {
+  margin-top: 18px;
+}
+
+.ro-recent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ro-recent-ball {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.ro-recent-ball.is-red { background: #c0392b; }
+.ro-recent-ball.is-black { background: #111827; }
+.ro-recent-ball.is-green { background: #2f8a4f; }
+
+/* a gold ring marks the newest spin */
+.ro-recent-ball:first-child {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.ro-recent-none {
+  align-self: center;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.ro-back:focus-visible,
+.ro-bet:focus-visible,
+.ro-num:focus-visible,
+.ro-chip:focus-visible,
+.ro-spin:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+@media (min-width: 640px) {
+  .ro-outside { grid-template-columns: repeat(6, 1fr); }
+  .ro-numbers { grid-template-columns: repeat(12, 1fr); }
+}
+
+@media (min-width: 1000px) {
+  .ro-inner { max-width: 760px; padding: 22px 0 40px; }
+  .ro-wheel { width: 340px; }
+  .ro-chip { width: 74px; height: 74px; font-size: 1rem; }
+  .ro-spin { max-width: 360px; font-size: 1.35rem; }
+}
+
+/* phones: smaller title and chips so the chips stay on one row */
+@media (max-width: 420px) {
+  .ro-heading { font-size: 1.5rem; }
+  .ro-table { padding: 14px 10px 18px; }
+  .ro-chip { width: 58px; height: 58px; font-size: 0.85rem; }
+  .ro-chips { gap: 10px; }
+}
+
+/* short landscape phones: a smaller wheel so the bets show sooner */
+@media (max-height: 420px) and (orientation: landscape) {
+  .ro-wheel { width: 220px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ro-wheel-turn { transition: none; }
+  .ro-bet,
+  .ro-num,
+  .ro-chip,
+  .ro-spin { transition: none; }
+}

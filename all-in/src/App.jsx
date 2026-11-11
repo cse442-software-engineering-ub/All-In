@@ -20,6 +20,7 @@ import { BalanceProvider } from './context/BalanceContext.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
 import CoinFlip from './pages/CoinFlip.jsx';
 import Blackjack from './pages/Blackjack.jsx';
+import Roulette from './pages/Roulette.jsx';
 import PokerLobbiesPage from './pages/PokerLobbiesPage.jsx';
 import PokerTable from './pages/PokerTable.jsx';
 import SettingsLoader from './settings/SettingsLoader';
@@ -57,6 +58,7 @@ function App() {
           <Route path="/games" element={<GameSelectionPage />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
           <Route path="/games/blackjack" element={<Blackjack />} />
+          <Route path="/games/roulette" element={<Roulette />} />
           <Route path="/lobbies" element={<PokerLobbiesPage />} />
           <Route path="/poker" element={<PokerTable />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
