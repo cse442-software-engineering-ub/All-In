@@ -110,7 +110,8 @@ try {
             "made_move"=>false,
             "title"=>$data['title'],
             "avatar"=>$data['avatar'],
-            "lifetimeGains"=>$data['lifetimeGains']
+            "lifetimeGains"=>$data['lifetimeGains'],
+            "abandoned"=>false
         ];
         $order[$member] = $player_entry;
         $active[] = $member;

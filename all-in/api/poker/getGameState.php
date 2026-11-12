@@ -9,9 +9,9 @@ require_once './handLogic.php';
 header('Content-Type: text/event-stream');
 header('Cache-Control: no-cache');
 
-// ini_set('display_errors', 1);
-// ini_set('display_startup_errors', 1);
-// error_reporting(E_ALL);
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+error_reporting(E_ALL);
 
 $timeout = 10;
 
@@ -214,7 +214,7 @@ try{
                     foreach(array_keys($order) as $active_player){
                         $tmp = $order[$active_player]['balance'];
                         //echo "data: b={$active_player}\n\n";
-                        if($order[$active_player]['balance'] != 0){
+                        if($order[$active_player]['balance'] != 0 && $order[$active_player]['abandoned'] == false){
                             $new_active[] = $active_player;
                         }
                     }
@@ -331,8 +331,10 @@ try{
                         $current_moved = true;
                         $order[$current_player]['made_move'] = true;
                         $all_in = true;
-                    }else{
-                        //echo "data: player is null\n\n";
+                    }
+
+                    if($order[$current_player]['abandoned'] == true){
+                        $current_moved = true;
                     }
 
                     if($current_moved){
@@ -340,7 +342,7 @@ try{
                         //handle fold or call/raise from current player
                         $next = get_next_player($current_player, $active, $order);
 
-                        if($order[$current_player]['folded'] == true){
+                        if($order[$current_player]['folded'] == true || $order[$current_player]['abandoned'] == true){
                             //if the current player folded remove them from active
                             unset($active[array_search($current_player, $active)]);
                             $active = array_values($active);
@@ -502,6 +504,7 @@ try{
                     "folded"=>$order[$player]["folded"],
                     "balance"=>$order[$player]['balance'],
                     "bet"=>$order[$player]['my_curr_bet'],
+                    "has_abandoned"=>$order[$player]['abandoned'],
                 ];
                 if($showdown){
                     $player_state["cards"] = $order[$player]['hand'];
