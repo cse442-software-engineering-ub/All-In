@@ -14,7 +14,7 @@ import HowToPlayButton from '../components/HowToPlay.jsx'
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 // Chip color for each preset bet, in the same order (same as Lucky Sevens)
 const CHIP_COLORS = ['#c0392b', '#1d4ed8', '#2f8a4f', '#111827']
-const LOBBY = '/games' // the game selection page
+const LOBBY = '/home' // Home, where all the game cards are (card 89)
 const START_CARDS = 2 // face-down cards per hand before the first deal
 const START_MESSAGE = 'Pick a bet, then deal'
 // Deal stays "Dealing..." at least this long: about when the last card has
@@ -154,7 +154,7 @@ export default function Blackjack() {
     <div id="bj_page" className="bj-page">
       <div className="bj-inner">
         <div className="bj-titlerow">
-          <button type="button" id="bj_back_button" className="bj-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
+          <button type="button" id="bj_back_button" className="bj-back" onClick={() => navigate(LOBBY)} aria-label="Back to Home">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

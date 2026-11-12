@@ -18,7 +18,7 @@ import './PokerLobbiesPage.css';
 import HowToPlayButton from '../components/HowToPlay.jsx';
 
 // Poker Lobbies (#/lobbies, cards 163 and 165), opened from the Poker card on
-// "Choose your game". A table of open lobbies from api/poker/getLobbies.php,
+// Home. A table of open lobbies from api/poker/getLobbies.php,
 // asked for again every 2 seconds, with a Join button on each row (a disabled
 // "Full" one once 5 players are in). Join sends the password to
 // joinLobby.php; Host Game sends a password and an entry cost to
@@ -256,7 +256,7 @@ export default function PokerLobbiesPage() {
     <div id="lobbies_page" className="pl">
       <div className="pl-inner">
         <div className="pl-titlerow">
-          <Link id="lobbies_back" to="/games" className="pl-back" aria-label="Back to games">←</Link>
+          <Link id="lobbies_back" to="/home" className="pl-back" aria-label="Back to Home">←</Link>
           <h1 id="lobbies_title" className="pl-title">Poker Lobbies</h1>
           <HowToPlayButton gameId="poker" />
         </div>
