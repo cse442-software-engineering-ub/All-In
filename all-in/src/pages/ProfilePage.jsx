@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import { getLevelInfo } from '../utils/level';
 import Medal from '../components/Medal';
 import ProfileBackdrop from '../components/ProfileBackdrop';
+import SoundSettings from '../components/SoundSettings';
 import './ProfilePage.css';
 
 const DEFAULT_AVATAR = 'avatars/default.png';
@@ -29,12 +30,11 @@ const COLLECTIBLES = [
   { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem' },
 ];
 
-// Target pages aren't built yet, so these links 404 for now.
+// Account Settings links. Change Password is a "coming soon" page for now;
+// it gets its own story. Below them come the sound settings (card 181).
 const SETTINGS_LINKS = [
   { icon: '🔑', label: 'Change Password', to: '/change-password' },
-  { icon: '👤', label: 'Account Details', to: '/account-details' },
   { icon: '👥', label: 'Friends', to: '/friends' },
-  { icon: '✉️', label: 'Email Address', to: '/email' },
 ];
 
 function ProfilePage() {
@@ -44,9 +44,6 @@ function ProfilePage() {
   // 'loading' until profile.php answers, then 'loaded' or 'error'
   const [status, setStatus] = useState('loading');
   const [profile, setProfile] = useState(null);
-
-  // Visual only for now; nothing is saved.
-  const [twoFactorOn, setTwoFactorOn] = useState(false);
 
   // api/avatars.json: null while loading, false if it couldn't be loaded
   const [avatars, setAvatars] = useState(null);
@@ -158,8 +155,7 @@ function ProfilePage() {
             onClosePicker={() => setPickerOpen(false)}
             onPick={handlePick}
             avatarMsg={avatarMsg}
-            twoFactorOn={twoFactorOn}
-            onToggleTwoFactor={() => setTwoFactorOn((on) => !on)}
+            onNotLoggedIn={sendToLogin}
             onLogOut={() => {
               // Drop the saved login and go to the landing page (Story 12)
               logout();
@@ -177,7 +173,7 @@ function ProfilePage() {
 // the left and Account Settings on the right (stacked on phones).
 function ProfileDetails({
   profile, avatars, pickerOpen, onTogglePicker, onClosePicker, onPick, avatarMsg,
-  twoFactorOn, onToggleTwoFactor, onLogOut,
+  onNotLoggedIn, onLogOut,
 }) {
   const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
   const title = profile.title || DEFAULT_TITLE;
@@ -219,7 +215,6 @@ function ProfileDetails({
             {avatarMsg?.text}
           </p>
         </div>
-        <button type="button" id="profile_edit_button" className="profile-editbtn">Edit Profile</button>
 
         {pickerOpen && (
           <AvatarPicker
@@ -286,18 +281,7 @@ function ProfileDetails({
                   <span className="profile-row-chevron">›</span>
                 </Link>
               ))}
-              <div className="profile-row">
-                <span className="profile-row-icon">🛡️</span>
-                <span className="profile-row-text">Two-Factor Authentication</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={twoFactorOn}
-                  aria-label="Two-Factor Authentication"
-                  className="profile-switch"
-                  onClick={onToggleTwoFactor}
-                />
-              </div>
+              <SoundSettings onNotLoggedIn={onNotLoggedIn} />
             </div>
             <button id="profile_logout" type="button" className="profile-logout" onClick={onLogOut}>⎋ Log Out</button>
           </section>

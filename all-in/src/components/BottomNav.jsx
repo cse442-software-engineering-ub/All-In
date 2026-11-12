@@ -5,7 +5,6 @@ const items = [
   { to: '/leaderboard', label: 'Leaderboard', icon: '🏆' },
   { to: '/profile', label: 'Profile', icon: '👤' },
   { to: '/statistics', label: 'Statistics', icon: '📊' },
-  { to: '/settings', label: 'Settings', icon: '⚙️' },
 ]
 
 export default function BottomNav() {
