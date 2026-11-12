@@ -14,7 +14,7 @@ import HowToPlayButton from '../components/HowToPlay.jsx'
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 // Chip color for each preset bet, in the same order
 const CHIP_COLORS = ['#c0392b', '#1d4ed8', '#2f8a4f', '#111827']
-const LOBBY = '/games' // the game selection page
+const LOBBY = '/home' // Home, where all the game cards are (card 89)
 const SPIN_DURATION_MS = 1600
 // When each reel starts landing (left to right), counted from the press of
 // Spin, and how long a landing takes: the last reel settles at about 1.6 s
@@ -116,7 +116,7 @@ export default function LuckySevens() {
       <SlotsBackdrop />
       <div className="ls-inner">
         <div className="ls-titlerow">
-          <button type="button" className="ls-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
+          <button type="button" className="ls-back" onClick={() => navigate(LOBBY)} aria-label="Back to Home">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
