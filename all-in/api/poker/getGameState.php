@@ -360,6 +360,7 @@ try{
                             $active = array_values($active);
                             $pot += $order[$current_player]['my_curr_bet'];
                             $order[$current_player]['balance'] -= $order[$current_player]['my_curr_bet'];
+                            $order[$current_player]['my_curr_bet'] = 0;
                         }else{
                             $raise_to = $order[$current_player]['my_curr_bet'];
                             $curr_bet = max($curr_bet, $raise_to);
@@ -411,7 +412,7 @@ try{
                                     $shown_cards[] = array_shift($deck);
                                     $curr_bet = 0;
 
-                                    foreach(array_keys($order) as $player){
+                                    foreach($active as $player){
                                         $amount = $order[$player]['my_curr_bet'];
                                         $order[$player]['my_curr_bet'] = 0;
                                         $pot += $amount;
@@ -423,7 +424,7 @@ try{
                                     $shown_cards[] = array_shift($deck);
                                     $curr_bet = 0;
 
-                                    foreach(array_keys($order) as $player){
+                                    foreach($active as $player){
                                         $amount = $order[$player]['my_curr_bet'];
                                         $order[$player]['my_curr_bet'] = 0;
                                         $pot += $amount;
@@ -432,7 +433,7 @@ try{
                                     }
                                 }elseif(count($shown_cards) == 5){
                                     //echo "data: should be decalring a winner\n\n";
-                                    foreach(array_keys($order) as $player){
+                                    foreach($active as $player){
                                         if($order[$player]['folded'] == false){
                                             $amount = $order[$player]['my_curr_bet'];
                                             $order[$player]['my_curr_bet'] = 0;

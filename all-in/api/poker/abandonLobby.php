@@ -81,8 +81,7 @@ try{
         fail("player not found", 401);
     }
     
-    if ($player_id == $host_id){
-        $set_abandon->close();
+    if ($curr_members[$player_id]['uid'] == $host_id){
         $lobby_check->close();
         $dbConn->close();
         fail("host cannot abandon the lobby", 401);
