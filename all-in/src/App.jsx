@@ -24,8 +24,6 @@ import PokerTable from './pages/PokerTable.jsx';
 import SettingsLoader from './settings/SettingsLoader';
 import './App.css';
 
-const BACK_TO_PROFILE = { to: '/profile', label: 'Back to Profile' };
-
 function App() {
   return (
     <AuthProvider>
@@ -64,8 +62,6 @@ function App() {
           <Route path="/games/:gameId" element={<GamePage />} />
           {/* Home's bottom nav: Leaderboard isn't built yet */}
           <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
-          {/* Profile's Change Password link; the page isn't built yet */}
-          <Route path="/change-password" element={<Placeholder title="Change Password" back={BACK_TO_PROFILE} />} />
           {/* Any other address: a "work in progress" page instead of a blank screen */}
           <Route
             path="*"
