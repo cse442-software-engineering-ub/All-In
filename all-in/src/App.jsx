@@ -8,7 +8,6 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import LandingPage from './pages/LandingPage';
 import ProfilePage from './pages/ProfilePage';
 import StatisticsPage from './pages/StatisticsPage';
-import SettingsPage from './pages/SettingsPage';
 import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
 import Placeholder from './pages/Placeholder';
@@ -34,9 +33,9 @@ function App() {
       <BackgroundMusic />
       <SettingsLoader />
       <Routes>
-        {/* Outside AppLayout so the site header (title, level, balance)
-            doesn't show on the settings page */}
-        <Route path="/settings" element={<SettingsPage />} />
+        {/* The sound settings are on Profile now (card 181); old links to
+            Settings open Profile */}
+        <Route path="/settings" element={<Navigate to="/profile" replace />} />
         {/* Outside AppLayout: the landing page covers the whole screen and
             has its own top bar, so the site header would cover its Login button */}
         <Route path="/" element={<LandingPage />} />
@@ -65,10 +64,8 @@ function App() {
           <Route path="/games/:gameId" element={<GamePage />} />
           {/* Home's bottom nav: Leaderboard isn't built yet */}
           <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
-          {/* Profile's Account Settings links; pages not built yet */}
+          {/* Profile's Change Password link; the page isn't built yet */}
           <Route path="/change-password" element={<Placeholder title="Change Password" back={BACK_TO_PROFILE} />} />
-          <Route path="/account-details" element={<Placeholder title="Account Details" back={BACK_TO_PROFILE} />} />
-          <Route path="/email" element={<Placeholder title="Email Address" back={BACK_TO_PROFILE} />} />
           {/* Any other address: a "work in progress" page instead of a blank screen */}
           <Route
             path="*"

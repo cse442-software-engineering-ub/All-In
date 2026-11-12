@@ -253,27 +253,6 @@
   box-shadow: 0 0 10px rgba(240, 180, 41, 0.45);
 }
 
-/* Same gold pill as the Log In button (.btn-primary in App.css) */
-.profile-editbtn {
-  flex: none;
-  align-self: flex-start;
-  padding: 8px 26px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--color-accent), #ffd166);
-  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
-  color: #1a1200;
-  font: 700 1rem var(--font-body);
-  letter-spacing: 0.5px;
-  cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
-}
-
-.profile-editbtn:hover {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5);
-}
-
 /* "Avatar updated" / "Avatar not saved" under the name */
 .profile-avatar-message {
   min-height: 1.3em;
@@ -687,7 +666,6 @@ a.profile-row:hover {
 .profile-picker-close:focus-visible,
 .profile-switch:focus-visible,
 .profile-logout:focus-visible,
-.profile-editbtn:focus-visible,
 .profile-back:focus-visible,
 .profile-row:focus-visible {
   outline: 2px solid var(--color-accent);
@@ -748,7 +726,7 @@ a.profile-row:hover {
   .profile-page { padding: 16px 16px 40px; }
   .profile-titlerow h1 { font-size: 1.9rem; }
   .profile-stage { padding: 14px 10px 16px; }
-  /* player card stacks and centers: avatar, then name and pills, then button */
+  /* player card stacks and centers: avatar, then name and pills */
   .profile-identity { flex-wrap: wrap; justify-content: center; gap: 14px; padding: 16px; }
   .profile-avatar { width: 76px; height: 76px; }
   .profile-who { flex-basis: 100%; text-align: center; }
@@ -759,7 +737,6 @@ a.profile-row:hover {
   .profile-pill { padding: 2px 8px; font-size: min(0.72rem, 2.8vw); }
   .profile-chip { width: 15px; height: 15px; }
   .profile-name { font-size: 1.3rem; }
-  .profile-editbtn { width: 100%; }
   .profile-picker { left: 8px; width: calc(100% - 16px); }
   .profile-levelcard { gap: 14px; padding: 16px; }
   .profile-levelbadge { width: 60px; height: 60px; font-size: 1.6rem; }

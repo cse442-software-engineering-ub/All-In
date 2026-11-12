@@ -1,0 +1,73 @@
+/* Sound Effects and Master Volume rows in Profile's Account Settings box
+   (card 181). The rows, icons and switch come from ProfilePage.css
+   (.profile-row, .profile-switch); this adds the volume slider. */
+
+/* The slider gets its own line under "Master Volume", lined up with the
+   label (past the 34px icon and the row's 14px gap), so the label never
+   has to squeeze beside it */
+.profile-volume-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.profile-volume {
+  flex: 1 1 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 48px;
+}
+
+.profile-volume-value {
+  flex: none;
+  min-width: 3.2em;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted);
+}
+
+/* Gold fill up to --fill, same as the old Settings page */
+.profile-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 60px;
+  height: 4px;
+  margin: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-accent) var(--fill), var(--color-border) var(--fill));
+  cursor: pointer;
+}
+
+.profile-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
+}
+
+.profile-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: none;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
+}
+
+/* Locked while the saved settings load after a login */
+.profile-switch:disabled,
+.profile-slider:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.profile-slider:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
