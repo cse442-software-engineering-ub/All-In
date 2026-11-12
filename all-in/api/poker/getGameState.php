@@ -13,7 +13,7 @@ ini_set('display_errors', 1);
 ini_set('display_startup_errors', 1);
 error_reporting(E_ALL);
 
-$timeout = 10;
+$timeout = 20;
 
 $sorted_deck = [
     "2H", "3H", "4H", "5H", "6H", "7H", "8H", "9H", "TH", "JH", "QH", "KH", "AH", 
@@ -177,6 +177,7 @@ try{
             $active = $curr_game_state['active'];
             $last_wand_winner = $curr_game_state['last_hand_winner'];
             $showdown = $curr_game_state['showdown'];
+            $curr_timestamp = $curr_game_state['curr_timestamp'];
 
             
 
@@ -321,6 +322,7 @@ try{
                     //echo "data: mk6\n\n";
                     $current_player = get_next_player($big_blind_id, $active, $order);
                     $current_moved = false;
+                    $curr_timestamp = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d H:i:s');
                    // echo "data: mk7\n\n";
                 }else{
                     //check if the current player made a move
@@ -337,16 +339,27 @@ try{
                         $current_moved = true;
                     }
 
+                    $now = new DateTime('now', new DateTimeZone('America/New_York'));
+                    $time_chk = DateTime::createFromFormat('Y-m-d H:i:s', $curr_timestamp, new DateTimeZone('America/New_York'));
+
+                    if (abs(($now->getTimestamp() - $time_chk->getTimestamp())) > $timeout){
+                        $order[$current_player]['folded'] = true;
+                        //$order[$current_player]['made_move'] = true;
+                        $current_moved = true;
+                    }
+
                     if($current_moved){
                         $update_db = true;
                         //handle fold or call/raise from current player
                         $next = get_next_player($current_player, $active, $order);
+                        $curr_timestamp = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d H:i:s');
 
                         if($order[$current_player]['folded'] == true || $order[$current_player]['abandoned'] == true){
                             //if the current player folded remove them from active
                             unset($active[array_search($current_player, $active)]);
                             $active = array_values($active);
                             $pot += $order[$current_player]['my_curr_bet'];
+                            $order[$current_player]['balance'] -= $order[$current_player]['my_curr_bet'];
                         }else{
                             $raise_to = $order[$current_player]['my_curr_bet'];
                             $curr_bet = max($curr_bet, $raise_to);
@@ -476,6 +489,7 @@ try{
                     $curr_game_state['active'] = $active;
                     $curr_game_state['last_hand_winner'] = $last_wand_winner;
                     $curr_game_state['showdown'] = $showdown;
+                    $curr_game_state['curr_timestamp'] = $curr_timestamp;
 
                     $encoded_game_state = json_encode($curr_game_state);
                     $update_game_state->bind_param("ss", $encoded_game_state, $lobby_id);
@@ -523,6 +537,10 @@ try{
             $hand_name = get_hand_name($strength);
 
             $curr_turn_name = $lobby_members[$current_player]['username'] ?? "None";
+            $now = new DateTime('now', new DateTimeZone('America/New_York'));
+            $time_chk = DateTime::createFromFormat('Y-m-d H:i:s', $curr_timestamp, new DateTimeZone('America/New_York'));
+
+            $time_remaining = ($timeout - abs(($now->getTimestamp() - $time_chk->getTimestamp())));
 
             $raw_to_send = [
                 "player_states"=>$player_states,
@@ -538,7 +556,8 @@ try{
                 "big_blind_val"=>($sm_blind_val * 2),
                 "my_hand_name"=>$hand_name,
                 "last_hand_winner"=> $last_wand_winner,
-                "showdown"=>$showdown
+                "showdown"=>$showdown,
+                "curr_time_left"=>$time_remaining
             ];
 
             $raw_to_send['my_cards'] = $my_cards;

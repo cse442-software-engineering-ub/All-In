@@ -82,7 +82,10 @@ try{
     }
     
     if ($player_id == $host_id){
-
+        $set_abandon->close();
+        $lobby_check->close();
+        $dbConn->close();
+        fail("host cannot abandon the lobby", 401);
     }else{
 
         $game_state['order'][$player_id]['abandoned'] = true;

@@ -142,7 +142,8 @@ try {
         "start_new_hand"=>$true,
         "active"=> $active,
         "last_hand_winner"=>"",
-        "showdown"=>$move_made
+        "showdown"=>$move_made,
+        "curr_timestamp"=>""
         
     ];
    
