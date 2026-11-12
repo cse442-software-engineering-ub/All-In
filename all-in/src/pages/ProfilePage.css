@@ -573,7 +573,17 @@
   transition: border-color 0.15s, background 0.15s;
 }
 
-a.profile-row:hover {
+/* Change Password is a button (it opens a pop-up) drawn like the link rows */
+button.profile-row {
+  width: 100%;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+a.profile-row:hover,
+button.profile-row:hover {
   border-color: var(--color-accent-pink);
   background: rgba(255, 45, 149, 0.08);
 }

@@ -7,6 +7,7 @@ import { getLevelInfo } from '../utils/level';
 import Medal from '../components/Medal';
 import ProfileBackdrop from '../components/ProfileBackdrop';
 import SoundSettings from '../components/SoundSettings';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 import './ProfilePage.css';
 
 const DEFAULT_AVATAR = 'avatars/default.png';
@@ -30,10 +31,9 @@ const COLLECTIBLES = [
   { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem' },
 ];
 
-// Account Settings links. Change Password is a "coming soon" page for now;
-// it gets its own story. Below them come the sound settings (card 181).
+// Account Settings: Change Password opens a pop-up (card 184), Friends is a
+// link, and the sound settings come below them (card 181).
 const SETTINGS_LINKS = [
-  { icon: '🔑', label: 'Change Password', to: '/change-password' },
   { icon: '👥', label: 'Friends', to: '/friends' },
 ];
 
@@ -43,6 +43,8 @@ function ProfilePage() {
 
   // 'loading' until profile.php answers, then 'loaded' or 'error'
   const [status, setStatus] = useState('loading');
+  // the Change Password pop-up (card 184)
+  const [passwordOpen, setPasswordOpen] = useState(false);
   const [profile, setProfile] = useState(null);
 
   // api/avatars.json: null while loading, false if it couldn't be loaded
@@ -156,6 +158,7 @@ function ProfilePage() {
             onPick={handlePick}
             avatarMsg={avatarMsg}
             onNotLoggedIn={sendToLogin}
+            onChangePassword={() => setPasswordOpen(true)}
             onLogOut={() => {
               // Drop the saved login and go to the landing page (Story 12)
               logout();
@@ -164,6 +167,19 @@ function ProfilePage() {
           />
         )}
       </div>
+
+      {passwordOpen && (
+        <ChangePasswordModal
+          onClose={() => setPasswordOpen(false)}
+          onLoggedOut={sendToLogin}
+          onDone={() => {
+            // The server ended this login, so drop it and ask for the new
+            // password on the login page
+            navigate('/login', { replace: true, state: { passwordReset: true } });
+            logout();
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -173,7 +189,7 @@ function ProfilePage() {
 // the left and Account Settings on the right (stacked on phones).
 function ProfileDetails({
   profile, avatars, pickerOpen, onTogglePicker, onClosePicker, onPick, avatarMsg,
-  onNotLoggedIn, onLogOut,
+  onNotLoggedIn, onChangePassword, onLogOut,
 }) {
   const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
   const title = profile.title || DEFAULT_TITLE;
@@ -274,6 +290,11 @@ function ProfileDetails({
           </div>
           <section className="profile-card profile-scrollbox profile-settings">
             <div className="profile-scrollarea">
+              <button type="button" id="profile_change_password" className="profile-row" onClick={onChangePassword}>
+                <span className="profile-row-icon">🔑</span>
+                <span className="profile-row-text">Change Password</span>
+                <span className="profile-row-chevron">›</span>
+              </button>
               {SETTINGS_LINKS.map((row) => (
                 <Link key={row.to} to={row.to} className="profile-row">
                   <span className="profile-row-icon">{row.icon}</span>
