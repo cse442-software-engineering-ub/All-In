@@ -93,6 +93,10 @@ try {
     $lobby_name = ($host_username . "'s lobby");
     $pass_hash = hash('sha256', $game_password);
 
+    if ($game_password === ""){
+        $pass_hash = $game_password;
+    }
+
 
     if($entry_cost > $host_data['balance']){
         $get_host_info->close();

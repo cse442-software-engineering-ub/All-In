@@ -32,11 +32,17 @@ try {
 
     while($lobby = $data->fetch_assoc()){
         $count = count(json_decode($lobby['lobby_members'], true));
+        $has_password = true;
+        if($lobby['lobby_password'] === ""){
+            $has_password = false;
+        }
+
         if ((bool)$lobby['in_waiting_room']){
             $new_entry = [
                 "lobby_id"=>$lobby['lobby_id'],
                 "entry_cost"=>$lobby['entry_cost'],
                 "lobby_name"=>$lobby['lobby_name'],
+                "has_password"=>$has_password,
                 "member_count"=>$count
             ];
             $out_list[] = $new_entry;

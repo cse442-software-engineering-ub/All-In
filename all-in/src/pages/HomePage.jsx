@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { getProfile } from '../api/profile.js'
 import { useBalance } from '../context/BalanceContext.jsx'
-import mockProfiles from '../data/mockProfiles.js'
+import { getRecentGame } from '../api/home.js'
 import { getLevelInfo } from '../utils/level.js'
 import HeroBanner from '../components/HeroBanner.jsx'
 import RecentlyPlayed from '../components/RecentlyPlayed.jsx'
@@ -11,15 +11,14 @@ import DailyBonus from '../components/DailyBonus.jsx'
 import GameGrid from '../components/GameGrid.jsx'
 import Avatar from '../components/Avatar.jsx'
 import BottomNav from '../components/BottomNav.jsx'
-import { mockHome } from '../data/mockData.js'
 import neonStrip from '../assets/lobby/neon-strip.svg'
 import './HomePage.css'
 
 const DEFAULT_AVATAR = 'avatars/default.png'
 
 // Where players land after logging in. The balance is shown by AppLayout's
-// header (BalanceContext). The level comes from profile.php's lifetimeGains;
-// the name and avatar still come from mock data (separate task).
+// header (BalanceContext). The name, avatar and level come from profile.php,
+// and Recently Played from getRecentGame.php (card 177).
 export default function HomePage() {
   const { loggedIn, logout } = useAuth()
   const { loadBalance } = useBalance()
@@ -34,6 +33,10 @@ export default function HomePage() {
 
   // null while loading or if profile.php failed; the badge then shows "Level —"
   const [level, setLevel] = useState(null)
+  // profile.php's { username, avatar }; null while loading or if it failed
+  const [player, setPlayer] = useState(null)
+  // see RecentlyPlayed: undefined loading, 'error', null (no plays) or the play
+  const [recent, setRecent] = useState(undefined)
   // true once profile.php says the login expired
   const [sessionExpired, setSessionExpired] = useState(false)
 
@@ -57,10 +60,12 @@ export default function HomePage() {
         // Go by "success", not the HTTP status
         if (data.success !== true || !data.profile || typeof data.profile !== 'object') {
           setLevel(null)
+          setPlayer(null)
           return
         }
         // null or missing lifetimeGains counts as 0, i.e. Level 1
         setLevel(getLevelInfo(data.profile.lifetimeGains).level)
+        setPlayer(data.profile)
       })
       .catch((err) => {
         if (ignore()) return
@@ -73,12 +78,26 @@ export default function HomePage() {
           return
         }
         setLevel(null)
+        setPlayer(null)
       })
   }, [loggedIn, logout])
 
-  // One profile.php request each time Home opens
+  // One profile.php and one getRecentGame.php request each time Home opens.
+  // An expired login is handled by profile.php's reply above.
   useEffect(() => {
     loadLevel()
+    if (!loggedIn) return
+    getRecentGame()
+      .then((data) => {
+        if (unmounted.current) return
+        const play = data.recentlyPlayed
+        const valid = data.success === true
+          && (play === null || (play && typeof play.game === 'string' && Number.isInteger(play.daysAgo)))
+        setRecent(valid ? play : 'error')
+      })
+      .catch(() => {
+        if (!unmounted.current) setRecent('error')
+      })
     // run once when the page opens
   }, [])
 
@@ -86,11 +105,10 @@ export default function HomePage() {
   // an expired login goes straight to the login page.
   if (!loggedIn) return <Navigate to={sessionExpired ? '/login' : '/'} replace />
 
-  const profile = mockProfiles.full
-  const user = {
-    username: profile.username,
-    avatarUrl: import.meta.env.BASE_URL + (profile.avatar || DEFAULT_AVATAR),
-  }
+  // Before profile.php answers (or if it fails): no name, the default picture
+  const username = typeof player?.username === 'string' ? player.username : ''
+  const avatar = typeof player?.avatar === 'string' && player.avatar ? player.avatar : DEFAULT_AVATAR
+  const user = { username, avatarUrl: import.meta.env.BASE_URL + avatar }
 
   return (
     // home-bg paints the neon casino strip edge to edge (imported, so a
@@ -101,11 +119,11 @@ export default function HomePage() {
         <HeroBanner>
           <div className="welcome">
             <Link to="/profile" className="welcome-avatar" aria-label="Go to your profile">
-              <Avatar user={user} size={56} />
+              <Avatar id="home_avatar" user={user} size={56} />
             </Link>
             <div className="welcome-info">
               <h1 id="home_heading" className="welcome-text">
-                Welcome back, {user.username}{' '}
+                {username ? `Welcome back, ${username}` : 'Welcome back'}{' '}
                 <span className="welcome-wave" aria-hidden="true">👋</span>
               </h1>
               {/* The star is drawn by CSS so the text stays exactly "Level N" */}
@@ -115,13 +133,10 @@ export default function HomePage() {
         </HeroBanner>
 
         <div className="home-stack">
-          <RecentlyPlayed recent={mockHome.recentlyPlayed} />
+          <RecentlyPlayed recent={recent} />
           <DailyBonus onWin={loadLevel} />
+          {/* All 5 games are cards here, so there's no Play Now button (card 89) */}
           <GameGrid />
-          {/* Play Now opens the Game Selection page so players pick a game */}
-          <Link id="home_play_button" to="/games" className="btn btn-gold btn-large">
-            <span aria-hidden="true">🎰</span> Play Now
-          </Link>
         </div>
         <BottomNav />
       </div>

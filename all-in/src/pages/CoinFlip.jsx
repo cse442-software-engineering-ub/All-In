@@ -12,9 +12,10 @@ import coinIcon from '../assets/games/coin-icon.svg'
 // renders outside AppLayout
 import '../styles/theme.css'
 import './CoinFlip.css'
+import HowToPlayButton from '../components/HowToPlay.jsx'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
-const LOBBY = '/games' // the game selection page
+const LOBBY = '/home' // Home, where all the game cards are (card 89)
 // The server answers in milliseconds, so the coin always spins at least this
 // long (like Lucky Sevens' SPIN_DURATION_MS). Presses during the spin are
 // ignored.
@@ -151,13 +152,14 @@ export default function CoinFlip() {
 
       <div className="cf-screen">
         <header className="cf-header">
-          <button type="button" className="cf-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
+          <button type="button" className="cf-back" onClick={() => navigate(LOBBY)} aria-label="Back to Home">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <h1 id="cf_heading" className="cf-title">Coin Flip</h1>
           <BalanceDisplay />
+          <HowToPlayButton gameId="coin-flip" />
         </header>
 
         <main className="cf-main">

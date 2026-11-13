@@ -82,7 +82,7 @@ try{
         fail("game in progress, not joinable", 401);
     }
 
-    if (hash('sha256', $lobby_password) != $lobby_data['lobby_password']){
+    if (hash('sha256', $lobby_password) != $lobby_data['lobby_password'] && $lobby_data['lobby_password'] != ""){
         $lobby_check->close();
         $dbConn->close();
         fail("incorrect password", 401);

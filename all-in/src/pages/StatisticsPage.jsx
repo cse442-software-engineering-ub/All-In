@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getGameStats } from '../api/stats';
 import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
+import { STRATEGIES } from '../data/strategies';
 import './StatisticsPage.css';
 
 // Statistics page in the casino theme, opened from the bottom bar; its
@@ -97,6 +98,34 @@ function GameRow({ game, open, onToggle }) {
         </div>
       )}
     </li>
+  );
+}
+
+// Strategy tips for every game, under the game rows. The tips are fixed
+// text from src/data/strategies.js, so they show even if the stats fail to load.
+function Strategies() {
+  return (
+    <section id="stats_strategies" className="stats-strategies" aria-labelledby="stats_strategies_heading">
+      <h2 id="stats_strategies_heading" className="stats-section-title">Strategies</h2>
+      <ul className="stats-strategy-list">
+        {STRATEGIES.map((s) => (
+          <li key={s.gameId} id={`stats_strategy_${s.gameId}`} className="stats-strategy">
+            <div className="stats-strategy-head">
+              {GAME_ART[s.gameId] && (
+                <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />
+              )}
+              <h3 className="stats-strategy-name">{s.name}</h3>
+            </div>
+            <p className="stats-strategy-odds">{s.odds}</p>
+            <ul className="stats-strategy-tips">
+              {s.tips.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -203,6 +232,8 @@ export default function StatisticsPage() {
             </ul>
           </>
         )}
+
+        <Strategies />
       </div>
     </div>
   );

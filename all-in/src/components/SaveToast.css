@@ -1,0 +1,48 @@
+/* "Settings saved" / "Settings not saved" pop-up near the top of the page.
+   pointer-events: none so it never blocks a click on the controls under it.
+   It appears at once and fades out over 0.3s (FADE_MS in useSettingsSaver). */
+.save-toast-wrap {
+  position: fixed;
+  top: 16px;
+  left: 0;
+  right: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.save-toast {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: 1px solid var(--auth-border);
+  border-radius: 999px;
+  background: var(--auth-bg);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.save-toast.is-visible {
+  opacity: 1;
+}
+
+.save-toast.is-ok {
+  border-color: var(--auth-accent-gold);
+  color: var(--auth-accent-gold);
+}
+
+.save-toast.is-error {
+  border-color: var(--auth-error);
+  color: var(--auth-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-toast { transition: none; }
+}

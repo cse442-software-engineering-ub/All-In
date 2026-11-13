@@ -6,6 +6,7 @@ import { ApiError, isInsufficientFunds } from '../api/client.js'
 import { spinRoulette } from '../api/roulette.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import './Roulette.css'
+import HowToPlayButton from '../components/HowToPlay.jsx'
 
 // Roulette (#/games/roulette, card 175). The player picks one bet (Red,
 // Black, Odd, Even, 1-18, 19-36 or one number 0-36) and a chip, and presses
@@ -15,7 +16,7 @@ import './Roulette.css'
 // pay 1 to 1, a single number 35 to 1, and 0 loses every bet except a bet
 // on 0.
 
-const LOBBY = '/games' // "Choose your game"
+const LOBBY = '/home' // Home, where all the game cards are (card 89)
 const CHIPS = [1000, 5000, 10000, 50000]
 // Chip color for each bet, in the same order (same as Blackjack)
 const CHIP_COLORS = ['#c0392b', '#1d4ed8', '#2f8a4f', '#111827']
@@ -213,12 +214,13 @@ export default function Roulette() {
     <div id="roulette_page" className="ro-page">
       <div className="ro-inner">
         <div className="ro-titlerow">
-          <button type="button" id="roulette_back" className="ro-back" onClick={() => navigate(LOBBY)} aria-label="Back to games">
+          <button type="button" id="roulette_back" className="ro-back" onClick={() => navigate(LOBBY)} aria-label="Back to Home">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <h1 id="roulette_title" className="ro-heading">Roulette</h1>
+          <HowToPlayButton gameId="roulette" />
         </div>
 
         <section className="ro-table">
