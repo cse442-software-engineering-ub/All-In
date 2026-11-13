@@ -167,6 +167,22 @@
 
 .pl-entry-under { display: none; }
 
+/* Open or 🔒 Closed, under the host name */
+.pl-lobby-type {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.pl-lobby-type.is-open { background: rgba(46, 204, 113, 0.16); color: #6ee7a0; border: 1px solid rgba(46, 204, 113, 0.5); }
+.pl-lobby-type.is-locked { background: rgba(240, 180, 41, 0.14); color: var(--pl-gold); border: 1px solid rgba(240, 180, 41, 0.5); }
+
+/* Joining an Open lobby from its row failed */
+.pl-quick-error { margin: 0 0 10px; color: var(--auth-error); font-weight: 700; }
+
 /* Loading, no lobbies, or the list couldn't load (keeps trying) */
 .pl-empty { margin: 0; padding: 18px 16px; color: var(--pl-muted); text-align: center; }
 .pl-empty.is-error { color: var(--auth-error); }
@@ -247,6 +263,30 @@
 .pl-field-label { margin-top: 4px; color: var(--pl-muted); font-weight: 700; }
 .pl-field-error { min-height: 1.3em; margin: 0; color: var(--auth-error); font-size: 0.95rem; font-weight: 700; }
 .pl-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* Host Game: Open or Closed, two cards side by side */
+.pl-type { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pl-type legend { padding: 0; margin-bottom: 6px; }
+.pl-type-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pl-type-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1.5px solid var(--pl-line);
+  border-radius: 12px;
+  background: var(--pl-field);
+  text-align: center;
+  cursor: pointer;
+}
+.pl-type-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pl-type-option:has(input:focus-visible) { outline: 2px solid var(--pl-gold); outline-offset: 2px; }
+.pl-type-option.is-on { border-color: var(--pl-gold); background: rgba(240, 180, 41, 0.12); box-shadow: 0 0 12px rgba(240, 180, 41, 0.25); }
+.pl-type-name { font-weight: 800; color: var(--auth-text); }
+.pl-type-option.is-on .pl-type-name { color: var(--pl-gold); }
+.pl-type-hint { font-size: 0.8rem; color: var(--pl-muted); }
 .pl-modal-actions .pl-btn { width: 100%; }
 
 /* ---------- Phones ---------- */

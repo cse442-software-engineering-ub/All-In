@@ -23,7 +23,9 @@ function hostFromName(name) {
 }
 
 // One lobby from getLobbies, in the shape the pages use. players is null
-// when the server didn't say how many have joined.
+// when the server didn't say how many have joined. closed: the lobby needs a
+// password (getLobbies' has_password); if the server doesn't say, treat it as
+// closed so the player is still asked for one.
 function toLobby(raw) {
   const count = Number(raw.member_count)
   return {
@@ -31,16 +33,18 @@ function toLobby(raw) {
     host: raw.host ?? hostFromName(raw.lobby_name),
     entryCost: Number(raw.entry_cost) || 0,
     players: Number.isFinite(count) ? count : null,
+    closed: raw.has_password !== false,
   }
 }
 
-// Lobbies still waiting for players: [{ id, host, entryCost, players }]
+// Lobbies still waiting for players: [{ id, host, entryCost, players, closed }]
 export async function getLobbies() {
   const data = await post('getLobbies.php')
   return Array.isArray(data.lobbies) ? data.lobbies.map(toLobby) : []
 }
 
-// Host Game. entryCost is sent as a number. Resolves { lobbyId, playerId }.
+// Host Game. entryCost is sent as a number; an empty gamePassword makes an
+// open lobby. Resolves { lobbyId, playerId }.
 export async function createLobby({ gamePassword, entryCost }) {
   const data = await post('createLobby.php', { gamePassword, entryCost })
   return { lobbyId: data.lobby_id, playerId: data.player_id ?? data.playerId }
