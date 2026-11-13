@@ -281,6 +281,25 @@ try{
                         $end_game->execute();
                         //$encoded_game->close();
                         //echo "data: end\n\n";
+
+                        //remove abandoned players
+                        $non_abandoned = [];
+                        foreach(array_keys($lobby_members) as $member){
+                            if ($order[$member]['abandoned'] == false){
+                                $non_abandoned[$member] = $lobby_members[$member];
+                            }
+                        }
+        
+                        $remove_member_cmd = $dbConn->prepare(
+                            "UPDATE playerLobbies SET lobby_members = ? WHERE lobby_id = ?"
+                        );
+                        $encoded_new_members = json_encode($non_abandoned);
+                        
+
+                        $remove_member_cmd->bind_param("ss", $encoded_new_members, $lobby_id);
+                        $remove_member_cmd->execute();
+                        $remove_member_cmd->close();
+
                         continue;
                     }
                     //echo "data: mk3\n\n";
