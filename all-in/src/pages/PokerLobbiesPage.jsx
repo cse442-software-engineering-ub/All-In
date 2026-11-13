@@ -18,11 +18,13 @@ import './PokerLobbiesPage.css';
 import HowToPlayButton from '../components/HowToPlay.jsx';
 
 // Poker Lobbies (#/lobbies, cards 163 and 165), opened from the Poker card on
-// Home. A table of open lobbies from api/poker/getLobbies.php,
+// Home. A table of lobbies waiting for players from api/poker/getLobbies.php,
 // asked for again every 2 seconds, with a Join button on each row (a disabled
-// "Full" one once 5 players are in). Join sends the password to
-// joinLobby.php; Host Game sends a password and an entry cost to
-// createLobby.php. Both then open the Lobby page (#/lobby) with the lobby_id
+// "Full" one once 5 players are in). Each row says whether the lobby is Open
+// or 🔒 Closed (has_password). Joining an Open lobby goes straight in; a
+// Closed one asks for its password first (joinLobby.php). Host Game picks Open
+// or Closed (Closed needs a password) and an entry cost (createLobby.php; an
+// open lobby is sent an empty password). Both then open the Lobby page (#/lobby) with the lobby_id
 // and player_id the server returned. A player already in a lobby sees it at
 // the top with "Back to lobby" and "Leave it", and can't join or host another
 // until they leave. "not logged in" logs the player out.
@@ -57,7 +59,7 @@ function Dialog({ id, title, onCancel, onSubmit, children }) {
   );
 }
 
-// Join: the lobby's password (left blank for a lobby without one)
+// Join a Closed lobby: asks for its password
 function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -68,6 +70,10 @@ function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
 
   const submit = () => {
     if (busy) return;
+    if (password === '') {
+      setError("Enter the lobby's password");
+      return;
+    }
     setBusy(true);
     setError('');
     joinLobby({ lobbyId: lobby.id, gamePassword: password })
@@ -85,9 +91,7 @@ function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
   return (
     <Dialog id="lobbies_join_box" title="Join Lobby" onCancel={onCancel} onSubmit={submit}>
       <p className="pl-modal-sub" title={lobby.host}>Host: <strong>{lobby.host}</strong></p>
-      <label className="pl-field-label" htmlFor="lobbies_join_password">
-        Password (leave blank if the lobby has none)
-      </label>
+      <label className="pl-field-label" htmlFor="lobbies_join_password">Password</label>
       <input
         id="lobbies_join_password"
         ref={inputRef}
@@ -108,18 +112,32 @@ function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
   );
 }
 
-// Host Game: an optional password and the entry cost every player pays
+// Host Game: Open or Closed (Closed needs a password) and the entry cost
+// every player pays
 function HostBox({ onCreated, onLoggedOut, onCancel }) {
+  const [closed, setClosed] = useState(false);
   const [password, setPassword] = useState('');
   const [cost, setCost] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const inputRef = useRef(null);
+  const passwordRef = useRef(null);
 
   useEffect(() => { inputRef.current?.focus(); }, []);
 
+  const pickType = (isClosed) => {
+    setClosed(isClosed);
+    setError('');
+    // Closed: go straight to the password box that just appeared
+    if (isClosed) setTimeout(() => passwordRef.current?.focus(), 0);
+  };
+
   const submit = () => {
     if (busy) return;
+    if (closed && password === '') {
+      setError('Enter a password for a closed lobby.');
+      return;
+    }
     const text = cost.trim();
     if (text === '') {
       setError('Enter an entry cost');
@@ -131,7 +149,7 @@ function HostBox({ onCreated, onLoggedOut, onCancel }) {
     }
     setBusy(true);
     setError('');
-    createLobby({ gamePassword: password, entryCost: Number(text) })
+    createLobby({ gamePassword: closed ? password : '', entryCost: Number(text) })
       .then((created) => onCreated({ ...created, isHost: true, entryCost: Number(text) }))
       .catch((err) => {
         if (isLoggedOut(err)) {
@@ -152,16 +170,48 @@ function HostBox({ onCreated, onLoggedOut, onCancel }) {
 
   return (
     <Dialog id="lobbies_host_box" title="Host Game" onCancel={onCancel} onSubmit={submit}>
-      <label className="pl-field-label" htmlFor="lobbies_host_password">Password (optional)</label>
-      <input
-        id="lobbies_host_password"
-        ref={inputRef}
-        type="password"
-        className="pl-input"
-        autoComplete="new-password"
-        value={password}
-        onChange={(e) => { setPassword(e.target.value); setError(''); }}
-      />
+      <fieldset className="pl-type">
+        <legend className="pl-field-label">Lobby type</legend>
+        <div className="pl-type-options">
+          <label className={`pl-type-option${closed ? '' : ' is-on'}`}>
+            <input
+              id="lobbies_host_open"
+              ref={inputRef}
+              type="radio"
+              name="lobbies_host_type"
+              checked={!closed}
+              onChange={() => pickType(false)}
+            />
+            <span className="pl-type-name">Open</span>
+            <span className="pl-type-hint">Anyone can join</span>
+          </label>
+          <label className={`pl-type-option${closed ? ' is-on' : ''}`}>
+            <input
+              id="lobbies_host_closed"
+              type="radio"
+              name="lobbies_host_type"
+              checked={closed}
+              onChange={() => pickType(true)}
+            />
+            <span className="pl-type-name">🔒 Closed</span>
+            <span className="pl-type-hint">Password needed</span>
+          </label>
+        </div>
+      </fieldset>
+      {closed && (
+        <>
+          <label className="pl-field-label" htmlFor="lobbies_host_password">Password</label>
+          <input
+            id="lobbies_host_password"
+            ref={passwordRef}
+            type="password"
+            className="pl-input"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => { setPassword(e.target.value); setError(''); }}
+          />
+        </>
+      )}
       <label className="pl-field-label" htmlFor="lobbies_host_cost">Entry cost (chips)</label>
       <input
         id="lobbies_host_cost"
@@ -193,6 +243,10 @@ export default function PokerLobbiesPage() {
   // The lobby this tab is already in ({ lobbyId, playerId, isHost }), if any
   const [current, setCurrent] = useState(loadCurrentLobby);
   const [leavingCurrent, setLeavingCurrent] = useState(false);
+  // Joining an Open lobby straight from its row: { id } while it's sent, and
+  // the server's reason if it fails
+  const [quickJoin, setQuickJoin] = useState(null);
+  const [quickError, setQuickError] = useState('');
 
   // Expired or missing login: drop the old token; the guard below then
   // opens the login page
@@ -249,6 +303,27 @@ export default function PokerLobbiesPage() {
     navigate(LOBBY);
   };
 
+  // Join: an Open lobby goes straight in; a Closed one opens the password box
+  const join = (lobby) => {
+    setQuickError('');
+    if (lobby.closed) {
+      setJoining(lobby);
+      return;
+    }
+    if (quickJoin) return;
+    setQuickJoin({ id: lobby.id });
+    joinLobby({ lobbyId: lobby.id, gamePassword: '' })
+      .then((joined) => enterLobby({ ...joined, isHost: false, entryCost: lobby.entryCost }))
+      .catch((err) => {
+        if (isLoggedOut(err)) {
+          goToLogin();
+          return;
+        }
+        setQuickError(lobbyErrorText(err, "Couldn't join the lobby. Try again."));
+        setQuickJoin(null);
+      });
+  };
+
   const query = search.trim().toLowerCase();
   const shown = lobbies.items.filter((l) => query === '' || l.host.toLowerCase().includes(query));
 
@@ -256,7 +331,11 @@ export default function PokerLobbiesPage() {
     <div id="lobbies_page" className="pl">
       <div className="pl-inner">
         <div className="pl-titlerow">
-          <Link id="lobbies_back" to="/home" className="pl-back" aria-label="Back to Home">←</Link>
+          <Link id="lobbies_back" to="/home" className="pl-back" aria-label="Back to Home">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
           <h1 id="lobbies_title" className="pl-title">Poker Lobbies</h1>
           <HowToPlayButton gameId="poker" />
         </div>
@@ -294,6 +373,8 @@ export default function PokerLobbiesPage() {
             </label>
           </div>
 
+          {quickError && <p id="lobbies_quick_join_error" className="pl-quick-error" role="alert">{quickError}</p>}
+
           <div className="pl-table-wrap">
             <table id="lobbies_table" className="pl-table">
               <thead>
@@ -312,6 +393,9 @@ export default function PokerLobbiesPage() {
                     <tr key={lobby.id} id={`lobbies_row_${n}`} className={full ? 'is-closed' : ''}>
                       <td className="pl-col-name">
                         <span id={`lobbies_row_${n}_name`} className="pl-name" title={lobby.host}>{lobby.host}</span>
+                        <span id={`lobbies_row_${n}_type`} className={`pl-lobby-type ${lobby.closed ? 'is-locked' : 'is-open'}`}>
+                          {lobby.closed ? '🔒 Closed' : 'Open'}
+                        </span>
                         {/* on narrow phones the Entry column is hidden and shown here instead */}
                         <span className="pl-entry-under">Entry {lobby.entryCost.toLocaleString()}</span>
                       </td>
@@ -322,10 +406,10 @@ export default function PokerLobbiesPage() {
                           type="button"
                           id={`lobbies_row_${n}_join`}
                           className={`pl-btn pl-btn-small ${full ? 'pl-btn-ghost' : 'pl-btn-gold'}`}
-                          disabled={full || Boolean(current)}
-                          onClick={() => setJoining(lobby)}
+                          disabled={full || Boolean(current) || Boolean(quickJoin)}
+                          onClick={() => join(lobby)}
                         >
-                          {full ? 'Full' : 'Join'}
+                          {full ? 'Full' : quickJoin?.id === lobby.id ? 'Joining…' : 'Join'}
                         </button>
                       </td>
                     </tr>

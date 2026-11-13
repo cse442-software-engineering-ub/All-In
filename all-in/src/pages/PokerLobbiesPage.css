@@ -167,6 +167,22 @@
 
 .pl-entry-under { display: none; }
 
+/* Open or 🔒 Closed, under the host name */
+.pl-lobby-type {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.pl-lobby-type.is-open { background: rgba(46, 204, 113, 0.16); color: #6ee7a0; border: 1px solid rgba(46, 204, 113, 0.5); }
+.pl-lobby-type.is-locked { background: rgba(240, 180, 41, 0.14); color: var(--pl-gold); border: 1px solid rgba(240, 180, 41, 0.5); }
+
+/* Joining an Open lobby from its row failed */
+.pl-quick-error { margin: 0 0 10px; color: var(--auth-error); font-weight: 700; }
+
 /* Loading, no lobbies, or the list couldn't load (keeps trying) */
 .pl-empty { margin: 0; padding: 18px 16px; color: var(--pl-muted); text-align: center; }
 .pl-empty.is-error { color: var(--auth-error); }
@@ -247,6 +263,30 @@
 .pl-field-label { margin-top: 4px; color: var(--pl-muted); font-weight: 700; }
 .pl-field-error { min-height: 1.3em; margin: 0; color: var(--auth-error); font-size: 0.95rem; font-weight: 700; }
 .pl-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* Host Game: Open or Closed, two cards side by side */
+.pl-type { margin: 0; padding: 0; border: 0; min-width: 0; }
+.pl-type legend { padding: 0; margin-bottom: 6px; }
+.pl-type-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pl-type-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+  border: 1.5px solid var(--pl-line);
+  border-radius: 12px;
+  background: var(--pl-field);
+  text-align: center;
+  cursor: pointer;
+}
+.pl-type-option input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.pl-type-option:has(input:focus-visible) { outline: 2px solid var(--pl-gold); outline-offset: 2px; }
+.pl-type-option.is-on { border-color: var(--pl-gold); background: rgba(240, 180, 41, 0.12); box-shadow: 0 0 12px rgba(240, 180, 41, 0.25); }
+.pl-type-name { font-weight: 800; color: var(--auth-text); }
+.pl-type-option.is-on .pl-type-name { color: var(--pl-gold); }
+.pl-type-hint { font-size: 0.8rem; color: var(--pl-muted); }
 .pl-modal-actions .pl-btn { width: 100%; }
 
 /* ---------- Phones ---------- */
@@ -273,4 +313,155 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pl-btn { transition: none; }
+}
+
+/* ================================================================
+   Casino theme (card: style the poker lobbies), matching the poker
+   table (card 172): the glam room, a marquee sign, a gold chip back
+   button, gold-framed dark glass, and gold 3D buttons. Only the look
+   changes; every id stays the same.
+   ================================================================ */
+
+.pl {
+  isolation: isolate;
+  /* the poker table's room (card 172): chandelier glow, pink and purple neon
+     from the sides, a faint gold sunburst and dark velvet */
+  background:
+    radial-gradient(ellipse 40% 26% at 50% 4%, rgba(255, 222, 150, 0.38) 0%, rgba(255, 222, 150, 0) 70%),
+    radial-gradient(ellipse 34% 60% at 0% 40%, rgba(255, 45, 149, 0.26) 0%, rgba(255, 45, 149, 0) 70%),
+    radial-gradient(ellipse 34% 60% at 100% 40%, rgba(150, 70, 255, 0.26) 0%, rgba(150, 70, 255, 0) 70%),
+    repeating-conic-gradient(from 0deg at 50% 12%, rgba(240, 180, 41, 0.07) 0deg 4deg, transparent 4deg 12deg),
+    radial-gradient(ellipse 100% 80% at 50% 40%, #42183a 0%, #230c27 50%, #0b0414 100%);
+  overflow-x: hidden;
+}
+
+/* twinkling lights around the room */
+.pl::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 8% 14%, rgba(255, 214, 140, 0.55) 0 3px, transparent 6px),
+    radial-gradient(circle at 18% 40%, rgba(255, 45, 149, 0.5) 0 4px, transparent 8px),
+    radial-gradient(circle at 84% 22%, rgba(170, 110, 255, 0.55) 0 4px, transparent 8px),
+    radial-gradient(circle at 93% 52%, rgba(255, 214, 140, 0.5) 0 3px, transparent 6px),
+    radial-gradient(circle at 6% 78%, rgba(170, 110, 255, 0.4) 0 4px, transparent 9px),
+    radial-gradient(circle at 90% 86%, rgba(255, 45, 149, 0.4) 0 4px, transparent 9px);
+  animation: casino-twinkle 3s ease-in-out infinite alternate;
+}
+
+/* the back arrow is a gold casino chip that spins on hover */
+.pl-back {
+  width: 50px;
+  height: 50px;
+  border: 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #2a0f22 0 50%, #a8700c 51% 55%, transparent 56%),
+    repeating-conic-gradient(#f0b429 0 22.5deg, #fff1b8 22.5deg 30deg, #f0b429 30deg 45deg);
+  color: #ffd166;
+  box-shadow: 0 0 0 2px #a8700c, 0 4px 0 #6e4706, 0 0 18px rgba(240, 180, 41, 0.55);
+  transition: transform 0.4s ease, box-shadow 0.2s ease;
+}
+.pl-back svg { filter: drop-shadow(0 0 4px rgba(255, 209, 102, 0.8)); transition: transform 0.4s ease; }
+.pl-back:hover { transform: rotate(-180deg); box-shadow: 0 0 0 2px #ffd166, 0 4px 0 #6e4706, 0 0 28px rgba(255, 209, 102, 0.9); }
+.pl-back:hover svg { transform: rotate(180deg); }
+
+/* "Poker Lobbies" as a lit marquee sign */
+.pl-title {
+  font-size: 1.7rem;
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  position: relative;
+  padding: 4px 22px 2px;
+  border: 3px solid #a8700c;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 0%, #6b0f2e, #2a0716 80%);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: #ffe08a;
+  color: #ffe08a;
+  letter-spacing: 3px;
+  text-shadow: 0 0 6px rgba(255, 209, 102, 0.95), 0 0 16px rgba(255, 140, 40, 0.7), 0 0 30px rgba(255, 45, 149, 0.6), 0 3px 0 #7a0a1f;
+  box-shadow: 0 0 0 2px #f0b429, 0 0 26px rgba(255, 45, 149, 0.45), inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+.pl-title::before { content: ''; position: absolute; inset: -9px; border: 4px dotted #fff3c4; border-radius: 20px; filter: drop-shadow(0 0 4px #ffd166); animation: casino-bulbs 0.9s steps(1, end) infinite; pointer-events: none; }
+
+/* the panel: gold-framed dark glass */
+.pl-panel {
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(42, 18, 34, 0.94), rgba(16, 7, 16, 0.94)) padding-box;
+  box-shadow: 0 0 0 2px #a8700c, 0 0 0 4px #f0b429, 0 0 30px rgba(240, 180, 41, 0.25), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.pl-input {
+  border-color: rgba(240, 180, 41, 0.4);
+  background: rgba(8, 3, 10, 0.75);
+}
+.pl .pl-input:focus-visible { border-color: #f0b429; box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.2); }
+.pl-search-label, .pl-field-label { color: #f3c9dc; }
+
+/* lobby rows: dark cards with a gold edge, a glow on hover */
+.pl-table-wrap { border-color: rgba(240, 180, 41, 0.45); background: rgba(8, 3, 10, 0.55); }
+.pl-table thead th { background: #2a0716; color: #ffd166; border-bottom-color: rgba(240, 180, 41, 0.45); }
+.pl-table tbody tr { background: rgba(42, 18, 34, 0.55); transition: background 0.15s ease; }
+.pl-table tbody tr:nth-child(even) { background: rgba(28, 10, 26, 0.55); }
+.pl-table tbody tr:hover { background: rgba(240, 180, 41, 0.1); }
+.pl-table tbody td { border-bottom-color: rgba(240, 180, 41, 0.15); }
+.pl-table tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 #f0b429; }
+
+/* "You're in X's lobby" */
+.pl-current { border-color: #f0b429; background: rgba(240, 180, 41, 0.12); box-shadow: 0 0 16px rgba(240, 180, 41, 0.25); }
+
+/* "No open lobbies yet. Host one!" */
+.pl-empty { color: #f3c9dc; }
+
+/* gold 3D buttons */
+.pl-btn-gold {
+  background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
+  color: #3a1d00;
+  font-weight: 800;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 4px 0 #8a5a06, 0 0 18px rgba(240, 180, 41, 0.45);
+}
+.pl-btn-gold:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 1px 0 #8a5a06; }
+.pl-btn-ghost {
+  background: linear-gradient(180deg, rgba(60, 22, 48, 0.95), rgba(28, 10, 26, 0.95));
+  color: #ffe9f2;
+  border: 1.5px solid rgba(240, 180, 41, 0.55);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+.pl-btn-ghost:hover:not(:disabled) { border-color: #f0b429; }
+
+/* Host Game and Join boxes: framed like the table's pop-ups */
+.pl-backdrop { background: rgba(8, 2, 10, 0.72); }
+.pl-modal {
+  border: 3px solid #a8700c;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 0%, #5a0f2e, #1a0510 80%);
+  box-shadow: 0 0 0 2px #f0b429, 0 0 40px rgba(255, 45, 149, 0.4), 0 24px 48px rgba(0, 0, 0, 0.6);
+}
+.pl-modal-title {
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  color: #ffe08a;
+  text-shadow: 0 0 8px rgba(255, 209, 102, 0.8), 0 2px 0 #7a0a1f;
+}
+.pl-type-option { border-color: rgba(240, 180, 41, 0.35); background: rgba(8, 3, 10, 0.7); }
+.pl-type-option.is-on { border-color: #f0b429; background: rgba(240, 180, 41, 0.16); box-shadow: 0 0 14px rgba(240, 180, 41, 0.4); }
+
+@keyframes casino-bulbs { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes casino-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+
+@media (max-width: 600px) {
+  .pl-title { font-size: 1.15rem; padding: 3px 12px 1px; letter-spacing: 1.5px; }
+  .pl-back { width: 42px; height: 42px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl::before, .pl-title::before { animation: none; }
+  .pl-back, .pl-back svg { transition: none; }
+  .pl-back:hover, .pl-back:hover svg { transform: none; }
 }
