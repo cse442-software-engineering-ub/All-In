@@ -19,6 +19,19 @@ export function makeMove({ lobbyId, playerId, folded, bet }) {
   return request('poker/makeMove.php', { method: 'POST', body: { playerId, lobbyId, folded, bet } })
 }
 
+// Leave a game that has started (card: poker back arrow): abandonLobby.php
+// marks this player as gone so the game skips them. It refuses the host
+// ("host cannot abandon the lobby") and players still in the waiting room
+// ("cannot abandon from the waiting room"); see LEAVE_REFUSED below.
+export function abandonLobby({ lobbyId, playerId }) {
+  return request('poker/abandonLobby.php', { method: 'POST', body: { playerId, lobbyId } })
+}
+
+export const LEAVE_REFUSED = {
+  host: 'host cannot abandon the lobby',
+  waiting: 'cannot abandon from the waiting room',
+}
+
 // getGameState.php keeps the request open and writes one "data: {json}"
 // block (followed by a blank line) every 2 seconds. EventSource can't send a
 // POST, so this reads the stream by hand. onMessage gets each parsed JSON
@@ -105,6 +118,7 @@ export function toTable(data, me) {
     avatar: p.avatar ?? '',
     lifetimeGains: Number(p.lifetimeGains) || 0,
     cards: Array.isArray(p.cards) ? p.cards : null,
+    left: Boolean(p.has_abandoned), // left the game with the back arrow
   }))
   const showdown = Boolean(data.showdown)
   const myCards = Array.isArray(data.my_cards) ? data.my_cards : []
@@ -127,6 +141,10 @@ export function toTable(data, me) {
     myCards,
     myHand: data.my_hand_name && data.my_hand_name !== 'no hand' ? data.my_hand_name : '',
     turn: showdown ? null : data.current_turn ?? null,
+    // seconds the current player has left before the server folds them
+    // (curr_time_left); null when the server doesn't say
+    timeLeft: !showdown && data.curr_time_left != null && Number.isFinite(Number(data.curr_time_left))
+      ? Math.max(0, Number(data.curr_time_left)) : null,
     out,
     result: showdown && winner ? { winner, amount: Number(data.pot_value) || 0 } : null,
     showdown: showdownCards,
