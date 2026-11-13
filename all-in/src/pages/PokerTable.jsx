@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { getProfile } from '../api/profile';
 import { ApiError } from '../api/client';
 import { clearCurrentLobby, loadCurrentLobby } from '../api/poker';
-import { isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
+import { LEAVE_REFUSED, abandonLobby, isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
 import { getLevelInfo } from '../utils/level';
 import PokerChat from '../components/PokerChat';
 import PokerDealer from '../components/PokerDealer';
@@ -20,6 +20,8 @@ import './PokerTable.css';
 // the waiting room, which shows the Game over box here.
 
 const LOBBY = '/lobby';
+const HOME = '/home';
+const TURN_SECONDS = 20; // abandon branch: getGameState folds a player after 20 s
 const POKER_LOBBIES = '/lobbies';
 const CLOSED_MS = 3000;
 const RECONNECT_MS = 2000; // reopen the game stream after it drops
@@ -106,15 +108,35 @@ function BetChip({ id, amount }) {
   );
 }
 
-function Seat({ n, player, spot, game }) {
+// Countdown ring on the avatar of the player whose turn it is: the ring
+// empties and the seconds count down to the server's deadline (curr_time_left,
+// counted on locally between updates). Red and pulsing for the last 5 s.
+function TurnTimer({ deadline }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
+  }, []);
+  const secs = Math.max(0, Math.ceil((deadline.at - now) / 1000));
+  const frac = Math.min(1, Math.max(0, (deadline.at - now) / (Math.max(TURN_SECONDS, deadline.total) * 1000)));
+  return (
+    <>
+      <span className={`pk-timer-ring${secs <= 5 ? ' is-low' : ''}`} style={{ '--frac': frac }} aria-hidden="true" />
+      <span id="poker_turn_timer" className={`pk-timer${secs <= 5 ? ' is-low' : ''}`} aria-label={`${secs} seconds left`}>{secs}</span>
+    </>
+  );
+}
+
+function Seat({ n, player, spot, game, deadline }) {
   const [x, y] = spot;
   const id = `poker_seat_${n}`;
   const out = player.balance === 0;
-  const isTurn = game.turn === player.username;
+  const gone = player.left; // left the game with the back arrow
+  const isTurn = game.turn === player.username && !gone;
   const won = game.result?.winner === player.username;
-  const status = out ? 'Out' : player.folded ? 'Folded' : isTurn ? 'Thinking…' : '';
+  const status = gone ? 'Left' : out ? 'Out' : player.folded ? 'Folded' : isTurn ? 'Thinking…' : '';
   const shown = game.showdown?.[player.username];
-  const cards = player.folded || out ? null : (
+  const cards = player.folded || out || gone ? null : (
     <div id={`${id}_cards`} className="pk-hole">
       {(shown ?? [null, null]).map((c, i) => <PlayingCard key={i} card={c} />)}
     </div>
@@ -122,13 +144,15 @@ function Seat({ n, player, spot, game }) {
   const plate = (
     <div className="pk-plate">
       <Who idBase={id} player={player} smallBlind={game.smallBlind === player.username}
-        bigBlind={game.bigBlind === player.username} />
-      <div id={`${id}_status`} className="pk-status">{status}</div>
+        bigBlind={game.bigBlind === player.username}>
+        {isTurn && deadline && <TurnTimer key={deadline.at} deadline={deadline} />}
+      </Who>
+      <div id={`${id}_status`} className={`pk-status${gone ? ' is-gone' : ''}`}>{status}</div>
     </div>
   );
   const bet = <BetChip id={`${id}_bet`} amount={player.bet} />;
   const side = x < 10 ? 'is-left' : x > 90 ? 'is-right' : null; // pushed to the very edge on narrow phones
-  const cls = ['pk-seat', side, isTurn && 'is-turn', player.folded && 'is-folded', out && 'is-out', won && 'is-winner']
+  const cls = ['pk-seat', side, isTurn && 'is-turn', player.folded && 'is-folded', out && 'is-out', gone && 'is-gone', won && 'is-winner']
     .filter(Boolean).join(' ');
   return (
     <div id={id} className={cls} style={{ left: `${x}%`, top: `${y}%` }}>
@@ -235,6 +259,44 @@ function RaisePicker({ options, low, max, enabled, onRaise }) {
   );
 }
 
+// The back arrow's box. 'confirm': Leave or Stay (Stay has focus, so Enter
+// doesn't leave by accident). 'host': the host can't leave mid-game; OK.
+// Esc and clicking outside close it.
+function LeaveBox({ kind, leaving, error, onLeave, onClose }) {
+  const firstRef = useRef(null);
+  useEffect(() => { firstRef.current?.focus({ preventScroll: true }); }, [kind]);
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const host = kind === 'host';
+  return (
+    <div className="pk-overlay" onClick={onClose}>
+      <div id={host ? 'poker_host_box' : 'poker_leave_box'} className="pk-overlay-box pk-leave" role="alertdialog" aria-modal="true"
+        aria-labelledby="poker_leave_title" aria-describedby="poker_leave_text" onClick={(e) => e.stopPropagation()}>
+        <h2 id="poker_leave_title">{host ? "You're the host" : 'Leave the game?'}</h2>
+        <p id="poker_leave_text">
+          {host ? "You're the host, so you can't leave until the game ends." : "You'll lose the chips you've put in."}
+        </p>
+        {error && <p id="poker_leave_error" className="pk-leave-error" role="alert">{error}</p>}
+        <div className="pk-leave-btns">
+          {host ? (
+            <button ref={firstRef} type="button" id="poker_host_ok" className="pk-btn is-raise" onClick={onClose}>OK</button>
+          ) : (
+            <>
+              <button ref={firstRef} type="button" id="poker_leave_stay" className="pk-btn is-call" onClick={onClose} disabled={leaving}>Stay</button>
+              <button type="button" id="poker_leave_go" className="pk-btn is-fold" onClick={onLeave} disabled={leaving}>
+                {leaving ? 'Leaving…' : 'Leave'}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function PokerTable() {
   const { loggedIn } = useAuth();
   const navigate = useNavigate();
@@ -250,6 +312,12 @@ export default function PokerTable() {
   const [win, setWin] = useState(null); // { amount, key }: you just won a hand
   const lastBalance = useRef(null); // your chips in the previous update
   const closeWin = useCallback(() => setWin(null), []);
+  // Back arrow: 'confirm' (Leave or Stay), 'host' (the host can't leave), or null
+  const [leaveBox, setLeaveBox] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState('');
+  // When the current turn runs out: { at: ms, total: s }, from curr_time_left
+  const [deadline, setDeadline] = useState(null);
 
   // Your username (the game updates name players, not ids)
   useEffect(() => {
@@ -312,6 +380,14 @@ export default function PokerTable() {
     lastBalance.current = balance;
     if (before !== null && balance > before) setWin({ amount: balance - before, key: Date.now() });
   }, [raw, myName]);
+
+  // Turn timer: every update says how many seconds the current player has left
+  useEffect(() => {
+    if (!raw || messageKind(raw) !== 'game') return;
+    const left = Number(raw.curr_time_left);
+    if (raw.showdown || raw.curr_time_left == null || !Number.isFinite(left)) { setDeadline(null); return; }
+    setDeadline({ at: Date.now() + Math.max(0, left) * 1000, total: left });
+  }, [raw]);
 
   // Poker is for signed-in players; send everyone else to log in first
   if (!loggedIn) return <Navigate to="/login" replace />;
@@ -393,11 +469,37 @@ export default function PokerTable() {
 
   const iWon = gameOver?.winner === game.me;
 
+  // The back arrow leaves the game: players confirm first and go Home; the
+  // host can't leave mid-game (the server would have to end it for everyone)
+  const onBack = () => {
+    if (gameOver) { navigate(LOBBY); return; }
+    setLeaveError('');
+    setLeaveBox(saved.isHost ? 'host' : 'confirm');
+  };
+  const closeLeaveBox = () => { if (!leaving) setLeaveBox(null); };
+  const leaveGame = () => {
+    if (leaving) return;
+    setLeaving(true);
+    setLeaveError('');
+    abandonLobby({ lobbyId: saved.lobbyId, playerId: saved.playerId })
+      .then(() => {
+        clearCurrentLobby();
+        navigate(HOME);
+      })
+      .catch((err) => {
+        setLeaving(false);
+        const msg = err instanceof ApiError ? err.message : '';
+        if (msg === LEAVE_REFUSED.host) setLeaveBox('host');
+        else if (msg === LEAVE_REFUSED.waiting) navigate(LOBBY);
+        else setLeaveError("Couldn't leave the game. Try again.");
+      });
+  };
+
   return (
     <div id="poker_page" className="pk">
       <div className="pk-inner">
         <div className="pk-titlerow">
-          <button type="button" id="poker_back" className="pk-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
+          <button type="button" id="poker_back" className="pk-back" onClick={onBack} aria-label="Leave the game">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
@@ -421,7 +523,7 @@ export default function PokerTable() {
             </div>
             {game.pot > 0 && <div id="poker_pot" className="pk-pot"><i aria-hidden="true" />Pot {fmt(game.pot)}</div>}
           </div>
-          {others.map((p, i) => <Seat key={p.username} n={i + 1} player={p} spot={spots[i + 1]} game={game} />)}
+          {others.map((p, i) => <Seat key={p.username} n={i + 1} player={p} spot={spots[i + 1]} game={game} deadline={deadline} />)}
           <div className="pk-mybet"><BetChip id="poker_my_bet" amount={me.bet} /></div>
         </div>
 
@@ -437,6 +539,7 @@ export default function PokerTable() {
               {win && !gameOver && (
                 <PokerWinPopup key={win.key} amount={win.amount} bigBlind={game.blinds[1]} onClose={closeWin} />
               )}
+              {game.turn === game.me && !game.out && deadline && <TurnTimer key={deadline.at} deadline={deadline} />}
             </Who>
           </div>
           <div className="pk-actions">
@@ -472,6 +575,10 @@ export default function PokerTable() {
           {chatOpen ? 'Close chat' : 'Chat'}
         </button>
       </div>
+
+      {leaveBox && (
+        <LeaveBox kind={leaveBox} leaving={leaving} error={leaveError} onLeave={leaveGame} onClose={closeLeaveBox} />
+      )}
 
       {/* You won the game: the big celebration instead of the plain box */}
       {gameOver && iWon && <PokerGameWin onBack={() => navigate(LOBBY)} />}

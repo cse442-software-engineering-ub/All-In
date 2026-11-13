@@ -933,7 +933,73 @@
   .pk-inner { padding-bottom: 84px; }
 }
 
+/* ---------- Leaving the game (back arrow) ---------- */
+
+.pk-leave-btns { display: flex; gap: 10px; justify-content: center; }
+.pk-leave-btns .pk-btn { flex: 1; max-width: 150px; }
+.pk-leave-error { margin: 0 0 10px; color: #ff8fa3; font-weight: 700; }
+
+/* a player who left: their info and chips dimmed, with a bright red "LEFT" tag */
+.pk-seat.is-gone { opacity: 1; }
+.pk-seat.is-gone .pk-who,
+.pk-seat.is-gone > :not(.pk-plate) { opacity: 0.35; filter: grayscale(0.9); }
+.pk-status.is-gone {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #c4153a;
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  box-shadow: 0 0 8px rgba(196, 21, 58, 0.7);
+}
+
+/* ---------- Turn timer: a ring around the current player's avatar ---------- */
+
+.pk-timer-ring {
+  position: absolute;
+  z-index: 3;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(#ff2d95 calc(var(--frac) * 360deg), rgba(255, 255, 255, 0.12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3.5px));
+  filter: drop-shadow(0 0 4px rgba(255, 45, 149, 0.8));
+  pointer-events: none;
+}
+
+.pk-timer-ring.is-low {
+  background: conic-gradient(#ff3b3b calc(var(--frac) * 360deg), rgba(255, 255, 255, 0.12) 0);
+  filter: drop-shadow(0 0 6px rgba(255, 59, 59, 0.95));
+  animation: pk-timer-pulse 0.5s ease-in-out infinite alternate;
+}
+
+/* the seconds, in a small badge on the avatar's top-left */
+.pk-timer {
+  position: absolute;
+  z-index: 4;
+  left: -10px;
+  top: -8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff2d95;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 22px;
+  text-align: center;
+  box-shadow: 0 0 0 2px #2a0716, 0 0 10px rgba(255, 45, 149, 0.8);
+}
+
+.pk-timer.is-low { background: #ff3b3b; }
+
+@keyframes pk-timer-pulse { to { opacity: 0.55; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .pk-timer-ring.is-low { animation: none; }
   .pk::before, .pk::after { animation: none; opacity: 0.8; }
   .pk-heading::before { animation: none; }
   .pk-heading::after { display: none; }
