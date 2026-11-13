@@ -1,0 +1,335 @@
+/* Poker win celebrations, in the poker table's casino look. */
+
+/* ---------- You won a hand: a comic speech bubble from your avatar ----------
+   A yellow bubble up and to the left of your avatar (it lives inside
+   .pk-avatar), with a red outline offset up-left, red motion lines at two
+   corners, and a tail stemming down to the avatar. */
+
+.pkwin {
+  position: absolute;
+  z-index: 5;
+  right: calc(50% - 6px);
+  bottom: calc(100% + 16px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 7px 16px 6px;
+  border: 0;
+  border-radius: 12px;
+  background: #ffe81a;
+  color: #111;
+  font-family: var(--font-body);
+  line-height: 1.05;
+  white-space: nowrap;
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35), 0 0 22px rgba(255, 232, 26, 0.55);
+  cursor: pointer;
+  transform-origin: 85% 120%;
+  animation:
+    pkwin-pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) both,
+    pkwin-wobble 0.9s ease-in-out 0.4s 2,
+    pkwin-out 0.35s ease-in 2.15s forwards;
+}
+
+/* the tail, stemming from the bubble's bottom-right corner down to the avatar */
+.pkwin::after {
+  content: '';
+  position: absolute;
+  right: 6px;
+  top: calc(100% - 2px);
+  width: 22px;
+  height: 18px;
+  background: #ffe81a;
+  clip-path: polygon(0 0, 70% 0, 100% 100%);
+}
+
+/* the red outline, offset up and to the left, looping around the bubble and its tail */
+.pkwin-outline {
+  position: absolute;
+  inset: -6px 6px 6px -6px;
+  border: 2.5px solid #e3131f;
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+.pkwin-outline::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  top: calc(100% - 1px);
+  width: 22px;
+  height: 18px;
+  background: linear-gradient(to top right, transparent calc(50% - 1.6px), #e3131f calc(50% - 1.6px), #e3131f calc(50% + 1.6px), transparent calc(50% + 1.6px));
+  clip-path: polygon(0 0, 70% 0, 100% 100%);
+}
+
+.pkwin-wave {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: #e3131f;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.pkwin-wave.is-tl { left: -20px; top: -18px; }
+.pkwin-wave.is-br { right: -22px; bottom: -6px; rotate: 180deg; }
+
+.pkwin-title {
+  position: relative;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.pkwin-amount {
+  position: relative;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #e3131f;
+}
+
+/* the coin burst spills out around the bubble instead of being cut off */
+.pkwin .bonus-celebration { overflow: visible; }
+.pkwin .bonus-celebration-glow { width: 200px; height: 90px; }
+.pkwin .bonus-celebration-coin { width: 18px; height: 18px; }
+
+/* a big pot: the bubble flashes gold and white */
+.pkwin.is-big {
+  animation:
+    pkwin-pop 0.4s cubic-bezier(0.2, 1.7, 0.4, 1) both,
+    pkwin-wobble 0.9s ease-in-out 0.4s 2,
+    pkwin-flash 0.25s steps(1, end) 0.4s 7,
+    pkwin-out 0.35s ease-in 2.15s forwards;
+}
+
+.pkwin-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes pkwin-pop {
+  from { opacity: 0; transform: scale(0.3) rotate(-10deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pkwin-wobble {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-4deg); }
+  75% { transform: rotate(3deg); }
+}
+
+@keyframes pkwin-out {
+  to { opacity: 0; transform: scale(0.85); }
+}
+
+@keyframes pkwin-flash {
+  0% { background: #ffe81a; box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35), 0 0 30px rgba(255, 232, 26, 0.95); }
+  50% { background: #fff8b0; box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35), 0 0 30px rgba(255, 45, 149, 0.9); }
+}
+
+/* the tail gets the flash colour too */
+.pkwin.is-big::after { background: inherit; }
+
+/* phones: your avatar sits near the left edge, so the bubble shifts right a
+   little to keep its outline and motion lines on screen */
+@media (max-width: 640px) {
+  .pkwin { right: calc(50% - 34px); padding: 6px 13px 5px; }
+  .pkwin-title { font-size: 0.85rem; }
+  .pkwin-amount { font-size: 1.2rem; }
+  .pkwin-wave.is-br { display: none; } /* would touch your hand name */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkwin, .pkwin.is-big { animation: pkwin-out 0.01s linear 2.4s forwards; }
+}
+
+/* ---------- You won the game: the big pop-up in the middle ---------- */
+
+.pkgame-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow: hidden;
+  /* the table dims, with a soft pink and gold glow behind the card */
+  background:
+    radial-gradient(ellipse 34% 30% at 50% 50%, rgba(255, 196, 60, 0.18), rgba(255, 196, 60, 0) 100%),
+    radial-gradient(ellipse 55% 50% at 50% 50%, rgba(255, 45, 149, 0.22), rgba(255, 45, 149, 0) 100%),
+    rgba(8, 2, 10, 0.72);
+}
+
+.pkgame {
+  position: relative;
+  overflow: hidden;
+  width: min(410px, 100%);
+  padding: 30px 28px 26px;
+  border: 3px solid #a8700c;
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 120, 180, 0.35), rgba(255, 120, 180, 0) 55%),
+    radial-gradient(ellipse at 50% 0%, #8e1540, #2a0716 80%);
+  box-shadow:
+    0 0 0 2px #f0b429,
+    0 0 0 6px #5a0a24,
+    0 0 0 8px #f0b429,
+    0 0 50px rgba(255, 45, 149, 0.7),
+    0 0 110px rgba(240, 180, 41, 0.45),
+    0 18px 40px rgba(0, 0, 0, 0.6);
+  color: #fff3c4;
+  font-family: var(--font-body);
+  text-align: center;
+  animation:
+    pkgame-in 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both,
+    pkgame-flash 0.45s steps(1, end) 0.55s 8;
+}
+
+/* marquee bulbs inside the frame: two rings of dots that take turns lighting */
+.pkgame::before,
+.pkgame::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  z-index: 0;
+  border: 5px dotted #fff3c4;
+  border-radius: 18px;
+  filter: drop-shadow(0 0 4px #ffd166);
+  pointer-events: none;
+  animation: pkgame-bulbs 0.8s steps(1, end) infinite;
+}
+
+.pkgame::after {
+  inset: 10px 11px;
+  border-color: #ff4fae;
+  filter: drop-shadow(0 0 4px #ff2d95);
+  animation-delay: -0.4s;
+}
+
+.pkgame-kicker {
+  position: relative;
+  z-index: 4;
+  display: inline-block;
+  margin: 0 0 10px;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff2d95, #ff7a3c, #ff2d95);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 900;
+  letter-spacing: 4px;
+  box-shadow: 0 0 16px rgba(255, 45, 149, 0.8);
+}
+
+/* shimmering gold title */
+.pkgame-title {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  font-size: 2.1rem;
+  line-height: 1.15;
+  color: #ffe08a; /* fallback where gradient text isn't supported */
+  background: linear-gradient(100deg, #f0b429 0%, #fff6d6 20%, #ffd166 40%, #f0b429 60%, #fff6d6 80%, #f0b429 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 8px rgba(255, 209, 102, 0.8)) drop-shadow(0 3px 0 #7a0a1f);
+  animation:
+    pkgame-shimmer 2.2s linear infinite,
+    pkgame-pulse 1.1s ease-in-out 0.55s infinite alternate;
+}
+
+.pkgame-text {
+  position: relative;
+  z-index: 4;
+  margin: 12px 0 22px;
+  color: #ffe9f2;
+  font-weight: 600;
+}
+
+.pkgame-btn {
+  position: relative;
+  z-index: 4;
+  overflow: hidden;
+  min-width: 180px;
+  padding: 12px 28px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff1a8, #ffc93c 45%, #e89b0c);
+  color: #4a1500;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 900;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 4px 0 #8a3a06, 0 0 22px rgba(255, 196, 60, 0.75);
+  cursor: pointer;
+  animation: pkgame-btn 1s ease-in-out 0.8s infinite alternate;
+}
+
+/* a shine that sweeps across the button now and then */
+.pkgame-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.8) 50%, transparent 65%) no-repeat;
+  background-size: 250% 100%;
+  background-position: 130% 0;
+  animation: pkwin-shine 2.4s ease-in-out 1s infinite;
+}
+
+.pkgame-btn:hover { filter: brightness(1.1); }
+.pkgame-btn:active { translate: 0 3px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 1px 0 #8a3a06; }
+.pkgame-btn:focus-visible { outline: 3px solid #fff3c4; outline-offset: 3px; }
+
+@keyframes pkwin-shine {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+
+@keyframes pkgame-in {
+  from { opacity: 0; transform: translateY(-40px) scale(0.6) rotate(-4deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pkgame-flash {
+  0% { box-shadow: 0 0 0 2px #ff2d95, 0 0 0 6px #5a0a24, 0 0 0 8px #ff2d95, 0 0 70px rgba(255, 45, 149, 0.95), 0 18px 40px rgba(0, 0, 0, 0.6); }
+  50% { box-shadow: 0 0 0 2px #f0b429, 0 0 0 6px #5a0a24, 0 0 0 8px #f0b429, 0 0 70px rgba(255, 209, 102, 0.95), 0 18px 40px rgba(0, 0, 0, 0.6); }
+}
+
+@keyframes pkgame-bulbs {
+  0% { opacity: 1; }
+  50% { opacity: 0.15; }
+}
+
+@keyframes pkgame-shimmer {
+  to { background-position: -200% 0; }
+}
+
+@keyframes pkgame-pulse {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+@keyframes pkgame-btn {
+  to { box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 4px 0 #8a3a06, 0 0 34px rgba(255, 196, 60, 1); }
+}
+
+@media (max-width: 640px) {
+  .pkgame { padding: 28px 20px 22px; }
+  .pkgame-title { font-size: 1.65rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkgame, .pkgame-title, .pkgame-btn, .pkgame-btn::before,
+  .pkgame::before, .pkgame::after { animation: none; }
+}

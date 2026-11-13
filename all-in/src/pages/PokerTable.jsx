@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getProfile } from '../api/profile';
@@ -8,6 +8,7 @@ import { isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../
 import { getLevelInfo } from '../utils/level';
 import PokerChat from '../components/PokerChat';
 import PokerDealer from '../components/PokerDealer';
+import PokerWinPopup, { PokerGameWin } from '../components/PokerWinPopup';
 import './PokerTable.css';
 
 // Poker table (#/poker, cards 169 and 170): an oval table with up to 5 seats
@@ -68,7 +69,8 @@ function PlayingCard({ card, mark }) {
 }
 
 // Avatar, title, name, LEVEL pill and chips, styled like the Profile page
-function Who({ idBase, player, smallBlind, bigBlind }) {
+// children: shown on the avatar (your win chip)
+function Who({ idBase, player, smallBlind, bigBlind, children }) {
   const pr = { title: player.title, level: getLevelInfo(player.lifetimeGains).level };
   const avatar = import.meta.env.BASE_URL + (player.avatar || DEFAULT_AVATAR);
   return (
@@ -81,6 +83,7 @@ function Who({ idBase, player, smallBlind, bigBlind }) {
             {bigBlind && <span className="pk-tag is-bb">BB</span>}
           </span>
         )}
+        {children}
       </div>
       <div className="pk-who-text">
         <div id={`${idBase}_title`} className="pk-ptitle">{pr.title || DEFAULT_TITLE}</div>
@@ -244,6 +247,9 @@ export default function PokerTable() {
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
   const sending = useRef(false);
+  const [win, setWin] = useState(null); // { amount, key }: you just won a hand
+  const lastBalance = useRef(null); // your chips in the previous update
+  const closeWin = useCallback(() => setWin(null), []);
 
   // Your username (the game updates name players, not ids)
   useEffect(() => {
@@ -293,6 +299,19 @@ export default function PokerTable() {
     open();
     return () => { stopped = true; stop(); clearTimeout(retry); clearTimeout(closeTimer); };
   }, [loggedIn, saved, navigate]);
+
+  // Win pop-up: your chips only go up when you win a pot (at a showdown or
+  // because everyone else folded), so a rise between two updates is a win.
+  // The first update just sets the starting point.
+  useEffect(() => {
+    if (!raw || !myName) return;
+    const mine = raw.player_states?.find((p) => p.username === myName);
+    if (!mine) return;
+    const balance = Number(mine.balance) || 0;
+    const before = lastBalance.current;
+    lastBalance.current = balance;
+    if (before !== null && balance > before) setWin({ amount: balance - before, key: Date.now() });
+  }, [raw, myName]);
 
   // Poker is for signed-in players; send everyone else to log in first
   if (!loggedIn) return <Navigate to="/login" replace />;
@@ -414,7 +433,11 @@ export default function PokerTable() {
           <div className="pk-yourinfo">
             <div id="poker_my_hand_name" className="pk-handname">{game.out ? '' : game.myHand}</div>
             <Who idBase="poker_my" player={me} smallBlind={game.smallBlind === game.me}
-              bigBlind={game.bigBlind === game.me} />
+              bigBlind={game.bigBlind === game.me}>
+              {win && !gameOver && (
+                <PokerWinPopup key={win.key} amount={win.amount} bigBlind={game.blinds[1]} onClose={closeWin} />
+              )}
+            </Who>
           </div>
           <div className="pk-actions">
             <p id="poker_message" className={`pk-message${myTurn ? ' is-turn' : ''}`} role="status">{message}</p>
@@ -450,13 +473,14 @@ export default function PokerTable() {
         </button>
       </div>
 
-      {gameOver && (
+      {/* You won the game: the big celebration instead of the plain box */}
+      {gameOver && iWon && <PokerGameWin onBack={() => navigate(LOBBY)} />}
+
+      {gameOver && !iWon && (
         <div id="poker_gameover" className="pk-overlay" role="dialog" aria-modal="true" aria-labelledby="poker_gameover_title">
           <div className="pk-overlay-box">
-            <h2 id="poker_gameover_title">{iWon ? 'You won the game!' : `${gameOver.winner} wins the game`}</h2>
-            <p id="poker_gameover_text">
-              {iWon ? 'You win the entry cost from every other player.' : 'You lose your entry cost. Better luck next time!'}
-            </p>
+            <h2 id="poker_gameover_title">{gameOver.winner} wins the game</h2>
+            <p id="poker_gameover_text">You lose your entry cost. Better luck next time!</p>
             <button type="button" id="poker_gameover_back" className="pk-btn is-raise" onClick={() => navigate(LOBBY)}>
               Back to lobby
             </button>
