@@ -331,7 +331,11 @@ export default function PokerLobbiesPage() {
     <div id="lobbies_page" className="pl">
       <div className="pl-inner">
         <div className="pl-titlerow">
-          <Link id="lobbies_back" to="/home" className="pl-back" aria-label="Back to Home">←</Link>
+          <Link id="lobbies_back" to="/home" className="pl-back" aria-label="Back to Home">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </Link>
           <h1 id="lobbies_title" className="pl-title">Poker Lobbies</h1>
           <HowToPlayButton gameId="poker" />
         </div>

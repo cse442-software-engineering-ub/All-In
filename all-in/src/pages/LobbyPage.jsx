@@ -186,6 +186,7 @@ export default function LobbyPage() {
                     ) : (
                       <td className="lb-col-player">
                         <span className="lb-player">
+                          <span className="lb-badge" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
                           <span id={`lobby_seat_${i + 1}_name`} className="lb-username" title={name}>{name}</span>
                           {i === 0 && <span className="lb-host-tag">Host</span>}
                         </span>
