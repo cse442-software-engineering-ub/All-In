@@ -110,7 +110,8 @@ try {
             "made_move"=>false,
             "title"=>$data['title'],
             "avatar"=>$data['avatar'],
-            "lifetimeGains"=>$data['lifetimeGains']
+            "lifetimeGains"=>$data['lifetimeGains'],
+            "abandoned"=>false
         ];
         $order[$member] = $player_entry;
         $active[] = $member;
@@ -126,6 +127,8 @@ try {
     $small_blind = 4;
     $bet_holder = 0;
     $pot = 0;
+    $curr_timestamp = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d H:i:s');
+
     $init_game_state = [
         "balances"=>$balances,
         "order"=>$order,
@@ -141,7 +144,8 @@ try {
         "start_new_hand"=>$true,
         "active"=> $active,
         "last_hand_winner"=>"",
-        "showdown"=>$move_made
+        "showdown"=>$move_made,
+        "curr_timestamp"=>$curr_timestamp
         
     ];
    

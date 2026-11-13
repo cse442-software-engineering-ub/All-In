@@ -82,6 +82,10 @@ try {
         //     fail("invalid bet amount", 401);
         // }
 
+        if($order[$player_id]['abandoned'] == true){
+            fail("cannot make move after abandoning match", 401);
+        }
+
         if($bet < $order[$player_id]['my_curr_bet'] && $bet != $order[$player_id]['balance']){
             fail("you cannot decrease your bet", 401);
         }
