@@ -9,7 +9,7 @@ export default function SettingsProvider({ children }) {
   const [settings, setSettings] = useState(() => normalizeSettings(mockSettings));
   const settingsRef = useRef(settings);
   // True while the logged-in player's saved settings are being loaded
-  // (SettingsLoader); Profile's sound settings are locked until then.
+  // (SettingsLoader); the Settings page locks its switches until then.
   const [loading, setLoading] = useState(false);
   // The settings the account last gave the app (or the defaults after a log
   // out); useSettingsSaver starts its saves from these.

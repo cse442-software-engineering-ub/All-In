@@ -22,6 +22,7 @@ import Roulette from './pages/Roulette.jsx';
 import PokerLobbiesPage from './pages/PokerLobbiesPage.jsx';
 import PokerTable from './pages/PokerTable.jsx';
 import SettingsLoader from './settings/SettingsLoader';
+import SettingsPage from './pages/SettingsPage';
 import './App.css';
 
 function App() {
@@ -31,9 +32,9 @@ function App() {
       <BackgroundMusic />
       <SettingsLoader />
       <Routes>
-        {/* The sound settings are on Profile now (card 181); old links to
-            Settings open Profile */}
-        <Route path="/settings" element={<Navigate to="/profile" replace />} />
+        {/* Outside AppLayout so the site header (title, level, balance)
+            doesn't show on the settings page */}
+        <Route path="/settings" element={<SettingsPage />} />
         {/* Outside AppLayout: the landing page covers the whole screen and
             has its own top bar, so the site header would cover its Login button */}
         <Route path="/" element={<LandingPage />} />
