@@ -14,10 +14,21 @@ import './PokerChat.css'
 // message, from before and during the mute (the server keeps them all). The
 // mute is front end only: it is saved in this browser per lobby and player,
 // so a reload or logging in again keeps it, and a new lobby starts unmuted.
+//
+// Card 199: pressing Mute also tells the others. It posts MUTE_NOTICE as a
+// chat message; everyone's chat shows it as a grey "<name> muted the chat"
+// line. The server fills in the author from the sender's own seat, so a
+// notice can only ever be about the player who sent it. At most one notice
+// every NOTICE_GAP_MS, so pressing Mute and Unmute over and over can't fill
+// the chat. onMinimize, when given, adds a "-" button that hides the chat.
 
 const RELOAD_MS = 2000
 const EMPTY_MSG = 'Type a message first.'
 const MUTED_TEXT = 'The chat has been muted'
+// The chat message a Mute sends. It starts with a character no keyboard can
+// type, so a normal message is never mistaken for it.
+export const MUTE_NOTICE = '\u0001muted'
+const NOTICE_GAP_MS = 30000
 
 // The browser remembers the mute per lobby and player (localStorage), so it
 // lasts the whole game but a new lobby (new ids) starts unmuted
@@ -40,7 +51,7 @@ function saveMuted(lobbyId, playerId, muted) {
   }
 }
 
-export default function PokerChat({ lobbyId, playerId }) {
+export default function PokerChat({ lobbyId, playerId, onMinimize }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -54,6 +65,8 @@ export default function PokerChat({ lobbyId, playerId }) {
   const listRef = useRef(null)
   // Lets Send ask for a reload straight away instead of waiting up to 2 s
   const reloadNow = useRef(() => {})
+  // when this player last posted a mute notice (card 199)
+  const lastNotice = useRef(-Infinity)
 
   // True while the player is looking at the newest message, so a reload
   // doesn't pull them away from older ones they scrolled back to
@@ -68,9 +81,19 @@ export default function PokerChat({ lobbyId, playerId }) {
     if (next) {
       setMessages([])
       setDraft('')
+      tellOthersMuted()
     } else {
       atBottom.current = true
     }
+  }
+
+  // Posts "<name> muted the chat" for the others. If it can't be sent the
+  // mute still works; the others just don't get the notice.
+  function tellOthersMuted() {
+    const now = Date.now()
+    if (now - lastNotice.current < NOTICE_GAP_MS) return
+    lastNotice.current = now
+    sendChat({ lobbyId, playerId, message: MUTE_NOTICE }).catch(() => {})
   }
 
   // Ask for messages now and every 2 seconds, but never while muted
@@ -148,7 +171,21 @@ export default function PokerChat({ lobbyId, playerId }) {
 
   return (
     <section id="poker_chat" className={`pkchat${muted ? ' is-muted' : ''}`} aria-label="Chat">
-      <h2 className="pkchat-title">Chat</h2>
+      <div className="pkchat-head">
+        <h2 className="pkchat-title">Chat</h2>
+        {onMinimize && (
+          <button
+            id="poker_chat_minimize"
+            type="button"
+            className="pkchat-minimize"
+            aria-label="Minimize chat"
+            title="Minimize chat"
+            onClick={onMinimize}
+          >
+            <span aria-hidden="true">&ndash;</span>
+          </button>
+        )}
+      </div>
 
       <ul id="poker_chat_messages" ref={listRef} onScroll={handleScroll} className="pkchat-messages" role="log" aria-live="polite">
         {muted ? (
@@ -157,9 +194,15 @@ export default function PokerChat({ lobbyId, playerId }) {
           <li className="pkchat-empty">No messages yet.</li>
         ) : (
           messages.map((m, i) => (
-            <li key={`${i}-${m.timestamp}`} className="pkchat-line">
-              <span className="pkchat-author">{m.author}:</span> {m.contents}
-            </li>
+            m.contents === MUTE_NOTICE ? (
+              <li key={`${i}-${m.timestamp}`} className="pkchat-line pkchat-notice">
+                {m.author} muted the chat
+              </li>
+            ) : (
+              <li key={`${i}-${m.timestamp}`} className="pkchat-line">
+                <span className="pkchat-author">{m.author}:</span> {m.contents}
+              </li>
+            )
           ))
         )}
       </ul>

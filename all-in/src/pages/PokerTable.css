@@ -837,7 +837,38 @@
   top: 12px;
 }
 
-.pk-chat-toggle { display: none; }
+/* Minimized (card 199): the table takes the whole width */
+.pk-layout.is-chat-closed { grid-template-columns: minmax(0, 1fr); }
+.pk-layout.is-chat-closed .pk-side { display: none; }
+
+/* The gold Chat button at the bottom right: on wide screens only while the
+   chat is minimized; on narrower screens always (it reads "Close chat"
+   while the chat is open) */
+.pk-chat-toggle {
+  display: none;
+  position: fixed;
+  right: 12px;
+  bottom: 16px;
+  z-index: 41;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
+  color: #3a1d00;
+  font: inherit;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #8a5a06, 0 8px 18px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+.pk-chat-toggle:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 3px;
+}
+
+@media (min-width: 1100px) {
+  .pk-chat-toggle:not(.is-open) { display: block; }
+}
 
 /* The lobby chat, dressed to match the table: dark glass with a gold frame,
    gold names and a gold Send chip. Only the look changes here;
@@ -889,6 +920,14 @@
   color: #ffe08a;
 }
 
+.pk .pkchat-minimize {
+  border-color: rgba(240, 180, 41, 0.55);
+  background: rgba(8, 3, 10, 0.8);
+  color: #ffe08a;
+}
+
+.pk .pkchat-notice { color: rgba(255, 224, 138, 0.7); }
+
 .pk .pkchat-mute[aria-pressed='true'] {
   background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
   color: #3a1d00;
@@ -912,22 +951,7 @@
 
   .pk .pk-side .pkchat-messages { height: min(260px, calc(100vh - 260px)); min-height: 120px; }
 
-  .pk-chat-toggle {
-    display: block;
-    position: fixed;
-    right: 12px;
-    bottom: 16px;
-    z-index: 41;
-    padding: 12px 20px;
-    border: 0;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
-    color: #3a1d00;
-    font: inherit;
-    font-weight: 800;
-    box-shadow: 0 3px 0 #8a5a06, 0 8px 18px rgba(0, 0, 0, 0.45);
-    cursor: pointer;
-  }
+  .pk-chat-toggle { display: block; }
 
   /* room under the buttons so the Chat button never covers them */
   .pk-inner { padding-bottom: 84px; }

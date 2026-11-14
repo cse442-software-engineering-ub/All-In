@@ -24,6 +24,8 @@ const HOME = '/home';
 const TURN_SECONDS = 20; // abandon branch: getGameState folds a player after 20 s
 const POKER_LOBBIES = '/lobbies';
 const CLOSED_MS = 3000;
+// at this width and up the chat sits beside the table (PokerTable.css)
+const WIDE_SCREEN = '(min-width: 1100px)';
 const RECONNECT_MS = 2000; // reopen the game stream after it drops
 const DEFAULT_AVATAR = 'avatars/default.png';
 const DEFAULT_TITLE = 'Rookie';
@@ -305,7 +307,12 @@ export default function PokerTable() {
   const [raw, setRaw] = useState(null); // the newest game update from the server
   const [gameOver, setGameOver] = useState(null); // { winner } once the server goes back to the waiting room
   const [closed, setClosed] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false); // the chat panel on narrower screens
+  // The chat starts open beside the table on wide screens and closed on
+  // narrower ones; its "-" button hides it on both (card 199)
+  const [chatOpen, setChatOpen] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.(WIDE_SCREEN).matches,
+  );
+  const chatToggle = useRef(null);
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
   const sending = useRef(false);
@@ -510,7 +517,7 @@ export default function PokerTable() {
 
         {/* The table on the left and, on wide screens, the chat beside it; on
             narrower screens the chat opens from the Chat button instead */}
-        <div className="pk-layout">
+        <div className={`pk-layout${chatOpen ? '' : ' is-chat-closed'}`}>
         <div className="pk-main">
         <div id="poker_table" className="pk-table">
           <PokerDealer />
@@ -560,14 +567,23 @@ export default function PokerTable() {
         </div>
 
         <aside id="poker_chat_panel" className={`pk-side${chatOpen ? ' is-open' : ''}`} aria-label="Chat">
-          <PokerChat lobbyId={saved.lobbyId} playerId={saved.playerId} />
+          <PokerChat
+            lobbyId={saved.lobbyId}
+            playerId={saved.playerId}
+            onMinimize={() => {
+              setChatOpen(false);
+              // keyboard players land on the button that brings it back
+              setTimeout(() => chatToggle.current?.focus(), 0);
+            }}
+          />
         </aside>
         </div>
 
         <button
           type="button"
           id="poker_chat_toggle"
-          className="pk-chat-toggle"
+          ref={chatToggle}
+          className={`pk-chat-toggle${chatOpen ? ' is-open' : ''}`}
           aria-expanded={chatOpen}
           aria-controls="poker_chat_panel"
           onClick={() => setChatOpen((o) => !o)}
