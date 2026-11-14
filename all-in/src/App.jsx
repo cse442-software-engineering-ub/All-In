@@ -22,6 +22,7 @@ import Roulette from './pages/Roulette.jsx';
 import PokerLobbiesPage from './pages/PokerLobbiesPage.jsx';
 import PokerTable from './pages/PokerTable.jsx';
 import SettingsLoader from './settings/SettingsLoader';
+import FriendRequestNotifier from './components/FriendRequestNotifier';
 import SettingsPage from './pages/SettingsPage';
 import './App.css';
 
@@ -31,6 +32,8 @@ function App() {
       {/* One background music player for every page (card 147) */}
       <BackgroundMusic />
       <SettingsLoader />
+      {/* "<name> sent you a friend request" pop-ups (card 198) */}
+      <FriendRequestNotifier />
       <Routes>
         {/* Outside AppLayout so the site header (title, level, balance)
             doesn't show on the settings page */}
