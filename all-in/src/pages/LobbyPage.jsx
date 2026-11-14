@@ -6,6 +6,7 @@ import {
   MAX_PLAYERS,
   NOT_A_MEMBER,
   clearCurrentLobby,
+  getLobbies,
   isLoggedOut,
   leaveCurrentLobby,
   loadCurrentLobby,
@@ -19,7 +20,10 @@ import './LobbyPage.css';
 // Poker Lobbies. It keeps the lobby_id and player_id the server returned
 // (src/api/poker.js saves them for this tab, with the entry cost) and follows
 // the lobby through getGameState.php, which keeps sending the players' names
-// (host first) and the last game's winner. "Leave Lobby" sends deleteLobby.php
+// and the last game's winner. Those names come in no set order (the server
+// keeps the members in a JSON column, which sorts them by their random player
+// ids), so the host's name is looked up in the lobby list (getLobbies.php)
+// and shown first with the Host tag (fixed with card 198). "Leave Lobby" sends deleteLobby.php
 // for the host and leaveLobby.php for anyone else, then goes back to Poker
 // Lobbies. When getGameState says the lobby is gone, "The host closed the
 // lobby" shows for 3 seconds before going back; when it says a game started,
@@ -37,8 +41,10 @@ export default function LobbyPage() {
   const { loggedIn, logout } = useAuth();
   const navigate = useNavigate();
   const [saved] = useState(loadCurrentLobby); // { lobbyId, playerId, isHost }
-  // { members: [usernames, host first], lastWinner } from getGameState
+  // { members: [usernames, in no set order], lastWinner } from getGameState
   const [room, setRoom] = useState(null);
+  // the host's username, from the lobby list; null until it's known
+  const [hostName, setHostName] = useState(null);
   const [closed, setClosed] = useState(''); // why the player is being sent back
   const [leaving, setLeaving] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -47,6 +53,22 @@ export default function LobbyPage() {
   const streamRef = useRef(null); // the AbortController of the open stream
 
   const goToLogin = useCallback(() => logout(), [logout]);
+
+  // Find who hosts this lobby: the lobby list names each lobby's host. Only
+  // needed once, since the host never changes.
+  useEffect(() => {
+    if (!loggedIn || !saved) return undefined;
+    let live = true;
+    getLobbies()
+      .then((list) => {
+        const mine = list.find((l) => String(l.id) === String(saved.lobbyId));
+        if (live && mine) setHostName(mine.host);
+      })
+      .catch(() => {
+        // no host name: the page still works, just without the Host tag
+      });
+    return () => { live = false; };
+  }, [loggedIn, saved]);
 
   // Follow this lobby through getGameState.php's stream of updates
   useEffect(() => {
@@ -139,8 +161,13 @@ export default function LobbyPage() {
       });
   };
 
-  const members = room?.members ?? null;
-  const host = members?.[0]; // the host made the lobby, so is listed first
+  // The host first, then everyone else in the order the server sent them
+  const members = room?.members
+    ? (hostName && room.members.includes(hostName)
+      ? [hostName, ...room.members.filter((m) => m !== hostName)]
+      : room.members)
+    : null;
+  const host = hostName && members?.includes(hostName) ? hostName : null;
   const count = members ? members.length : null;
   // Never fewer seats than players, even if the server let an extra one in
   const seats = Array.from({ length: Math.max(MAX_PLAYERS, count ?? 0) }, (_, i) => members?.[i] ?? null);
@@ -188,7 +215,7 @@ export default function LobbyPage() {
                         <span className="lb-player">
                           <span className="lb-badge" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
                           <span id={`lobby_seat_${i + 1}_name`} className="lb-username" title={name}>{name}</span>
-                          {i === 0 && <span className="lb-host-tag">Host</span>}
+                          {name === host && <span className="lb-host-tag">Host</span>}
                         </span>
                       </td>
                     )}

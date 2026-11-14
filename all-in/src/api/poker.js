@@ -60,7 +60,7 @@ export async function joinLobby({ lobbyId, gamePassword }) {
 // Follows one lobby through getGameState.php, which keeps the request open
 // and sends a "data: {...}" line each time it checks the lobby (an event
 // stream). onUpdate gets every update parsed:
-//   waiting room   { members: [usernames, host first], last_winner?: name }
+//   waiting room   { members: [usernames, in no set order], last_winner?: name }
 //   game started   { player_states: [...], ... }
 //   lobby gone     { errorMsg: "lobby can no longer be found, closing game" }
 // Resolves when the server ends the stream; rejects on a network error.
