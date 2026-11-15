@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { SOUNDS, attachMusicElement, detachMusicElement } from '../audio/sharedPlayer'
 
 // The site's background music (card 147, Story 24): one hidden, looping
@@ -12,23 +13,30 @@ import { SOUNDS, attachMusicElement, detachMusicElement } from '../audio/sharedP
 // quietly and the rest of the app carries on.
 const FIRST_INTERACTION = ['pointerdown', 'keydown', 'touchstart']
 
+// The poker pages (lobby list, lobby room and table) play "Poker Room"
+// instead of the casino track (card 195)
+const POKER_PAGES = ['/lobbies', '/lobby', '/poker']
+const trackFor = (path) => (POKER_PAGES.includes(path) ? SOUNDS.pokerRoom : SOUNDS.casinoLounge)
+
 export default function BackgroundMusic() {
   const audioRef = useRef(null)
+  const startedRef = useRef(false) // has the music started (after the first interaction)?
+  const { pathname } = useLocation()
+  const track = trackFor(pathname)
 
   useEffect(() => {
     const el = audioRef.current
     if (!el) return undefined
     attachMusicElement(el)
 
-    let started = false
     const stopListening = () => {
       FIRST_INTERACTION.forEach((type) => window.removeEventListener(type, start, true))
     }
     function start() {
-      if (started) return
+      if (startedRef.current) return
       el.play()
         .then(() => {
-          started = true
+          startedRef.current = true
           stopListening()
         })
         // blocked or the file failed to load: stay silent, try again on the next interaction
@@ -42,11 +50,22 @@ export default function BackgroundMusic() {
     }
   }, [])
 
+  // Sets the track, and swaps it when moving between the poker pages and the
+  // rest of the site. Changing src stops the element, so start the new track
+  // straight away if music was already playing.
+  const trackRef = useRef(null)
+  useEffect(() => {
+    const el = audioRef.current
+    if (!el || trackRef.current === track) return
+    trackRef.current = track
+    el.src = track
+    if (startedRef.current) el.play().catch(() => {})
+  }, [track])
+
   return (
     <audio
       id="bg_music"
       ref={audioRef}
-      src={SOUNDS.casinoLounge}
       loop
       preload="auto"
       hidden

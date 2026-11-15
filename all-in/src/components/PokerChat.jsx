@@ -40,7 +40,10 @@ function saveMuted(lobbyId, playerId, muted) {
   }
 }
 
-export default function PokerChat({ lobbyId, playerId }) {
+// onLatest (optional, card 172): called with the newest message
+// ({ contents, author, timestamp }), or null when there is none or the chat is
+// muted. The poker table shows it on its chat bar on smaller screens.
+export default function PokerChat({ lobbyId, playerId, onLatest }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -106,6 +109,12 @@ export default function PokerChat({ lobbyId, playerId }) {
       reloadNow.current = () => {}
     }
   }, [lobbyId, playerId, muted])
+
+  // Tell the table about the newest message
+  const latest = messages.length ? messages[messages.length - 1] : null
+  useEffect(() => {
+    if (onLatest) onLatest(latest)
+  }, [latest, onLatest])
 
   // Keep the newest message in view, unless the player scrolled up
   useEffect(() => {
