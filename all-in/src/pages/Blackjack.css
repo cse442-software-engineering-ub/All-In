@@ -85,6 +85,8 @@
 
 /* ---------- Table: leather rail + felt ---------- */
 .bjt-rail {
+  position: relative;
+  z-index: 2;   /* in front of the dealer's body, behind her hands */
   filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
 }
 
@@ -93,7 +95,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-height: 620px;
+  min-height: 560px;
   padding: 12px 20px 20px;
   overflow: hidden;
   /* straight-ish top, big curved bottom; the border is the padded rail */
@@ -231,21 +233,41 @@
 .bjt-swatch[aria-pressed='true'] { border-color: var(--gold-light); }
 
 /* ---------- Dealer ---------- */
+/* She stands above the table. No z-index on these two boxes, so her body
+   (z 1), the rail (z 2) and her hands (z 3) stack against each other. */
+.bjt-dealer-stand {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 262px;
+  margin-bottom: -30px;   /* the rail's top edge crosses her waist */
+}
+
 .bjt-dealer-zone {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin-top: 54px;   /* the cards land just in front of her hands */
 }
 
 .bjd {
   position: relative;
-  width: 170px;
-  margin-bottom: -46px;   /* cards land just in front of the dealer */
+  width: 236px;
 }
 
-.bjd-svg { display: block; width: 100%; height: auto; }
+.bjd-svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
+
+.bjd-hands {
+  position: absolute;
+  left: 0;
+  bottom: -62px;
+  z-index: 3;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
 
 .bjd-body {
   transform-box: fill-box;
@@ -262,11 +284,11 @@
 
 .bjd-arm {
   transform-box: fill-box;
-  transform-origin: 80% 100%;
+  transform-origin: 50% 0;
   transition: transform calc(0.18s * var(--speed)) ease-out;
 }
 
-.bjd.is-dealing .bjd-arm { transform: rotate(-24deg) translate(-6px, -4px); }
+.bjd.is-dealing .bjd-arm { transform: rotate(-28deg) translate(4px, 6px); }
 
 .bjd-bubble {
   position: absolute;
@@ -894,7 +916,10 @@ kbd {
   .bjt-shoe span { width: 30px; height: 28px; left: 8px; top: 7px; }
   .bjt-gear { top: 64px; right: 10px; }
   .bjt-settings { top: 108px; right: 10px; }
-  .bjd { width: 130px; margin-bottom: -36px; }
+  .bjt-dealer-stand { height: 172px; margin-bottom: -20px; }
+  .bjd { width: 150px; }
+  .bjd-hands { bottom: -42px; }
+  .bjt-dealer-zone { margin-top: 34px; }
   .bjd-bubble { left: auto; right: calc(100% - 20px); top: -4px; border-radius: 14px 14px 4px 14px; max-width: 150px; font-size: 0.85rem; }
   .bjt-player-zone { padding-top: 110px; gap: 12px; }
   .bjt-player-zone .bjt-card { --fy: -300px; }

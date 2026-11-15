@@ -510,6 +510,11 @@ export default function Blackjack() {
           <HowToPlayButton gameId="blackjack" />
         </div>
 
+        {/* the dealer stands behind the table: the rail hides her waist, her hands rest on the felt */}
+        <div className="bjt-dealer-stand">
+          <BlackjackDealer mood={mood} dealing={dealing} say={say} />
+        </div>
+
         <div className="bjt-rail">
           <section className={`bjt-felt${discarding ? ' is-discarding' : ''}`} aria-label="Blackjack table">
             <svg className="bjt-print" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -552,7 +557,6 @@ export default function Blackjack() {
             )}
 
             <div className="bjt-dealer-zone">
-              <BlackjackDealer mood={mood} dealing={dealing} say={say} />
               <div className="bjt-hand-row">
                 <TotalBadge codes={dealerCodes} blackjack={Boolean(results) && round?.dealer.blackjack} />
                 <ul id="bj_dealer_hand" className="bjt-cards is-dealer" aria-label="Dealer's cards">
