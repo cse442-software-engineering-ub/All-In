@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { blackjackAction } from '../api/blackjack.js'
@@ -518,13 +518,7 @@ export default function Blackjack() {
         <div className="bjt-rail">
           <section className={`bjt-felt${discarding ? ' is-discarding' : ''}`} aria-label="Blackjack table">
             <svg className="bjt-print" viewBox="0 0 1000 420" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-              <path id="bjt_arc1" d="M170 150 Q500 250 830 150" fill="none" />
-              <path id="bjt_arc2" d="M220 190 Q500 284 780 190" fill="none" />
-              <path id="bjt_arc3" d="M300 222 Q500 306 700 222" fill="none" />
               <path d="M90 115 Q500 240 910 115" fill="none" className="bjt-print-line" />
-              <text className="bjt-print-big"><textPath href="#bjt_arc1" startOffset="50%" textAnchor="middle">BLACKJACK PAYS 3 TO 2</textPath></text>
-              <text className="bjt-print-mid"><textPath href="#bjt_arc2" startOffset="50%" textAnchor="middle">Dealer must draw to 16 and stand on all 17s</textPath></text>
-              <text className="bjt-print-small"><textPath href="#bjt_arc3" startOffset="50%" textAnchor="middle">Insurance pays 2 to 1</textPath></text>
             </svg>
 
             <div className="bjt-discard" aria-hidden="true" />
@@ -552,7 +546,6 @@ export default function Blackjack() {
                     <button key={felt} type="button" className={`bjt-swatch felt-${felt}`} aria-pressed={prefs.felt === felt} aria-label={`${felt} felt`} onClick={() => updatePrefs({ felt })} />
                   ))}
                 </fieldset>
-                <p className="bjt-settings-note">Your picture comes from your <Link to="/profile">Profile</Link>.</p>
               </div>
             )}
 
