@@ -1,34 +1,114 @@
 /* The dealer behind the poker table (card 172). Sits above the table's top
-   edge, centred, with her hands overlapping the rail. */
+   edge, centred, with her hands resting on the rail. */
 .pk-dealer {
   position: absolute;
   z-index: 1;
   left: 50%;
-  bottom: calc(100% - 10px);
-  width: 190px;
+  bottom: calc(100% - 12px);
+  width: 210px;
   translate: -50% 0;
   pointer-events: none;
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.45));
 }
 
-.pk-dealer svg { display: block; width: 100%; height: auto; }
+.pk-dealer svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* Parts of her move around points in the drawing (its 220 x 180 grid) */
+.pk-dealer g { transform-box: view-box; }
+
+/* breathing: her body rises a touch, from the rail up */
+.pk-dealer .pkd-breathe {
+  transform-origin: 110px 180px;
+  animation: pkd-breathe 4.2s ease-in-out infinite;
+}
+
+/* her head moves with her breath and tilts now and then */
+.pk-dealer .pkd-head {
+  transform-origin: 110px 86px;
+  animation: pkd-head 9s ease-in-out infinite;
+}
+
+/* her hair sways a little at the sides of her face */
+.pk-dealer .pkd-lock-l { transform-origin: 92px 40px; animation: pkd-sway 5s ease-in-out infinite; }
+.pk-dealer .pkd-lock-r { transform-origin: 130px 40px; animation: pkd-sway 5s ease-in-out -2.5s infinite; }
+
+/* blinking: the lids close for a moment every few seconds */
+.pk-dealer .pkd-lids {
+  transform-origin: 110px 51px;
+  animation: pkd-blink 5.5s infinite;
+}
+
+@keyframes pkd-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.006, 1.014); }
+}
+
+@keyframes pkd-head {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-0.6px) rotate(0deg); }
+  45% { transform: translateY(-0.3px) rotate(1.4deg); }
+  60% { transform: translateY(-0.6px) rotate(1.4deg); }
+  75% { transform: translateY(0) rotate(0deg); }
+}
+
+@keyframes pkd-sway {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(0.8deg); }
+}
+
+@keyframes pkd-blink {
+  0%, 93%, 100% { transform: scaleY(0); }
+  95.5% { transform: scaleY(1); }
+}
+
+/* Thank you (someone tipped her): a happy bounce, a head tilt and a heart */
+.pk-dealer svg.is-thanks { animation: pkd-thanks 0.9s ease-out; transform-origin: 50% 100%; }
+.pk-dealer svg.is-thanks .pkd-head { animation: pkd-thanks-head 1.4s ease-in-out, pkd-head 9s ease-in-out 1.4s infinite; }
+
+@keyframes pkd-thanks {
+  0% { transform: translateY(0); }
+  30% { transform: translateY(-6px) scale(1.02); }
+  60% { transform: translateY(0) scale(1); }
+  80% { transform: translateY(-2px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes pkd-thanks-head {
+  0%, 100% { transform: rotate(0deg); }
+  40%, 70% { transform: rotate(2.4deg) translateY(-1px); }
+}
+
+.pk-dealer .pkd-heart {
+  position: absolute;
+  z-index: 2;
+  left: 58%;
+  top: 6%;
+  color: #ff3b7f;
+  font-size: 26px;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(255, 59, 127, 0.8);
+  opacity: 0;
+  animation: pkd-heart 1.6s ease-out forwards;
+}
+
+@keyframes pkd-heart {
+  0% { opacity: 0; transform: translate(0, 10px) scale(0.3) rotate(-10deg); }
+  25% { opacity: 1; transform: translate(4px, -6px) scale(1.15) rotate(6deg); }
+  100% { opacity: 0; transform: translate(14px, -46px) scale(0.9) rotate(-6deg); }
+}
 
 @media (max-width: 640px) {
-  .pk-dealer { width: 112px; bottom: calc(100% - 6px); }
-}
-
-/* a sparkle that twinkles on her earring */
-.pk-dealer .pkd-sparkle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pkd-sparkle 2.4s ease-in-out infinite;
-}
-
-@keyframes pkd-sparkle {
-  0%, 60%, 100% { opacity: 0; transform: scale(0.4); }
-  75% { opacity: 1; transform: scale(1.2); }
+  .pk-dealer { width: 124px; bottom: calc(100% - 7px); }
+  .pk-dealer .pkd-heart { font-size: 18px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk-dealer .pkd-sparkle { animation: none; opacity: 0.8; }
+  .pk-dealer .pkd-breathe,
+  .pk-dealer .pkd-head,
+  .pk-dealer .pkd-lock-l,
+  .pk-dealer .pkd-lock-r,
+  .pk-dealer svg.is-thanks,
+  .pk-dealer svg.is-thanks .pkd-head { animation: none; }
+  .pk-dealer .pkd-lids { animation: none; transform: scaleY(0); }
+  .pk-dealer .pkd-heart { animation-duration: 0.01s; }
 }
