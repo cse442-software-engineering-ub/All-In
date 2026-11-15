@@ -13,6 +13,7 @@ import {
   watchGameState,
 } from '../api/poker';
 import { startGame } from '../api/pokerGame';
+import { getProfile } from '../api/profile';
 import './LobbyPage.css';
 
 // Lobby (#/lobby, cards 164, 165 and 170): the lobby you created or joined on
@@ -39,6 +40,7 @@ export default function LobbyPage() {
   const [saved] = useState(loadCurrentLobby); // { lobbyId, playerId, isHost }
   // { members: [usernames, host first], lastWinner } from getGameState
   const [room, setRoom] = useState(null);
+  const [myName, setMyName] = useState(null); // your username, for when you're the host
   const [closed, setClosed] = useState(''); // why the player is being sent back
   const [leaving, setLeaving] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -49,6 +51,16 @@ export default function LobbyPage() {
   const goToLogin = useCallback(() => logout(), [logout]);
 
   // Follow this lobby through getGameState.php's stream of updates
+  // If you made the lobby, you're the host: get your username to mark you
+  useEffect(() => {
+    if (!saved?.isHost) return undefined;
+    let cancelled = false;
+    getProfile()
+      .then((res) => { if (!cancelled) setMyName(res.profile?.username ?? null); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [saved]);
+
   useEffect(() => {
     if (!loggedIn || !saved) return undefined;
     const controller = new AbortController();
@@ -73,7 +85,7 @@ export default function LobbyPage() {
         const key = JSON.stringify([update.members, update.last_winner ?? null]);
         if (key !== lastSeen) {
           lastSeen = key;
-          setRoom({ members: update.members.map(String), lastWinner: update.last_winner ?? null });
+          setRoom({ members: update.members.map(String), lastWinner: update.last_winner ?? null, host: update.host ?? null });
         }
       } else if (Array.isArray(update.player_states)) {
         // the host started a game
@@ -139,8 +151,17 @@ export default function LobbyPage() {
       });
   };
 
-  const members = room?.members ?? null;
-  const host = members?.[0]; // the host made the lobby, so is listed first
+  // Who the host is. getGameState's member list can't be trusted for this: the
+  // server keeps members in a MySQL JSON column, which re-sorts them by their
+  // random player ids, so the host isn't always first (card 190 bug: the
+  // player who joined showed as the host). So use, in order: the server's
+  // "host" if it sends one; your own name if you made the lobby; the host
+  // name saved when you joined (from the lobby list).
+  const host = room?.host ?? (saved.isHost ? myName : saved.host) ?? null;
+  // List the host first, then everyone else in the server's order
+  const members = room?.members
+    ? (host && room.members.includes(host) ? [host, ...room.members.filter((m) => m !== host)] : room.members)
+    : null;
   const count = members ? members.length : null;
   // Never fewer seats than players, even if the server let an extra one in
   const seats = Array.from({ length: Math.max(MAX_PLAYERS, count ?? 0) }, (_, i) => members?.[i] ?? null);
@@ -188,7 +209,7 @@ export default function LobbyPage() {
                         <span className="lb-player">
                           <span className="lb-badge" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
                           <span id={`lobby_seat_${i + 1}_name`} className="lb-username" title={name}>{name}</span>
-                          {i === 0 && <span className="lb-host-tag">Host</span>}
+                          {name === host && <span id={`lobby_seat_${i + 1}_host`} className="lb-host-tag">Host</span>}
                         </span>
                       </td>
                     )}
