@@ -249,7 +249,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 54px;   /* the cards land just in front of her hands */
+  margin-top: 28px;   /* the cards land just in front of her */
 }
 
 .bjd {
@@ -259,15 +259,6 @@
 
 .bjd-svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
 
-.bjd-hands {
-  position: absolute;
-  left: 0;
-  bottom: -62px;
-  z-index: 3;
-  width: 100%;
-  height: auto;
-  pointer-events: none;
-}
 
 .bjd-body {
   transform-box: fill-box;
@@ -282,13 +273,12 @@
   animation: bjd-blink 5.5s infinite;
 }
 
-.bjd-arm {
-  transform-box: fill-box;
-  transform-origin: 50% 0;
+.bjd-svg {
+  transform-origin: 50% 100%;
   transition: transform calc(0.18s * var(--speed)) ease-out;
 }
 
-.bjd.is-dealing .bjd-arm { transform: rotate(-28deg) translate(4px, 6px); }
+.bjd.is-dealing .bjd-svg { transform: translateY(4px) rotate(-1.5deg); }
 
 .bjd-bubble {
   position: absolute;
@@ -918,8 +908,7 @@ kbd {
   .bjt-settings { top: 108px; right: 10px; }
   .bjt-dealer-stand { height: 172px; margin-bottom: -20px; }
   .bjd { width: 150px; }
-  .bjd-hands { bottom: -42px; }
-  .bjt-dealer-zone { margin-top: 34px; }
+  .bjt-dealer-zone { margin-top: 20px; }
   .bjd-bubble { left: auto; right: calc(100% - 20px); top: -4px; border-radius: 14px 14px 4px 14px; max-width: 150px; font-size: 0.85rem; }
   .bjt-player-zone { padding-top: 110px; gap: 12px; }
   .bjt-player-zone .bjt-card { --fy: -300px; }
