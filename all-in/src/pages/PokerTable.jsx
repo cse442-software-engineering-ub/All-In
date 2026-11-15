@@ -6,7 +6,7 @@ import { ApiError } from '../api/client';
 import { clearCurrentLobby, deleteLobby, loadCurrentLobby } from '../api/poker';
 import { LEAVE_REFUSED, abandonLobby, isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
 import { getLevelInfo } from '../utils/level';
-import PokerChat from '../components/PokerChat';
+import PokerChat, { MUTE_NOTICE } from '../components/PokerChat';
 import PokerDealer from '../components/PokerDealer';
 import PokerWinPopup, { PokerGameWin } from '../components/PokerWinPopup';
 import { playPokerSound, playPokerSounds, pokerSoundsFor } from '../audio/pokerSounds';
@@ -26,6 +26,8 @@ const HOME = '/home';
 const TURN_SECONDS = 20; // abandon branch: getGameState folds a player after 20 s
 const POKER_LOBBIES = '/lobbies';
 const CLOSED_MS = 3000;
+// at this width and up the chat sits beside the table (PokerTable.css)
+const WIDE_SCREEN = '(min-width: 1100px)';
 const RECONNECT_MS = 2000; // reopen the game stream after it drops
 const DEFAULT_AVATAR = 'avatars/default.png';
 const DEFAULT_TITLE = 'Rookie';
@@ -310,7 +312,12 @@ export default function PokerTable() {
   const [gameOver, setGameOver] = useState(null); // { winner } once the server goes back to the waiting room
   // The lobby was deleted: 'game' (the host left mid-game, card 192) or 'lobby'
   const [closed, setClosed] = useState(null);
-  const [chatOpen, setChatOpen] = useState(false); // the chat panel on narrower screens
+  // The chat starts open on wide screens and closed on narrower ones; its "-"
+  // button hides it on both (card 199)
+  const [chatOpen, setChatOpen] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.(WIDE_SCREEN).matches,
+  );
+  const chatToggle = useRef(null);
   const [lastChat, setLastChat] = useState(null); // the newest chat message, for the chat bar
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
@@ -604,8 +611,8 @@ export default function PokerTable() {
         {/* Wide screens: the table across the top, then the chat (bottom left)
             and your seat and buttons (bottom right), like a real poker
             client. Narrower screens stack them, and the chat opens from the
-            Chat button. */}
-        <div className="pk-layout">
+            chat bar. The chat's "-" hides it on both (card 199). */}
+        <div className={`pk-layout${chatOpen ? '' : ' is-chat-closed'}`}>
         <div className="pk-main">
         <div id="poker_table" className="pk-table">
           <PokerDealer thanks={thanks} />
@@ -686,14 +693,24 @@ export default function PokerTable() {
         </section>
 
         <aside id="poker_chat_panel" className={`pk-side${chatOpen ? ' is-open' : ''}`} aria-label="Chat">
-          <PokerChat lobbyId={saved.lobbyId} playerId={saved.playerId} onLatest={setLastChat} />
+          <PokerChat
+            lobbyId={saved.lobbyId}
+            playerId={saved.playerId}
+            onLatest={setLastChat}
+            onMinimize={() => {
+              setChatOpen(false);
+              // keyboard players land on the chat bar that brings it back
+              setTimeout(() => chatToggle.current?.focus(), 0);
+            }}
+          />
         </aside>
         </div>
 
         <button
           type="button"
           id="poker_chat_toggle"
-          className="pk-chat-toggle"
+          ref={chatToggle}
+          className={`pk-chat-toggle${chatOpen ? ' is-open' : ''}`}
           aria-expanded={chatOpen}
           aria-controls="poker_chat_panel"
           onClick={() => setChatOpen((o) => !o)}
@@ -705,7 +722,9 @@ export default function PokerTable() {
           </svg>
           <span className="pk-chat-last">
             {lastChat
-              ? <><b>{lastChat.author}:</b> {lastChat.contents}</>
+              ? (lastChat.contents === MUTE_NOTICE
+                ? <span className="pk-chat-notice">{lastChat.author} muted the chat</span>
+                : <><b>{lastChat.author}:</b> {lastChat.contents}</>)
               : <span className="pk-chat-none">Chat</span>}
           </span>
           <span className="pk-sr">{chatOpen ? ' (close chat)' : ' (open chat)'}</span>

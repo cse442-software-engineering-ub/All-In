@@ -1024,7 +1024,55 @@
   .pk-layout > .pk-you .pk-actions { width: 100%; flex: none; }
 }
 
-.pk-chat-toggle { display: none; }
+/* The chat bar (card 172): the newest message along the bottom of the
+   screen; clicking it opens the chat. Smaller screens always show it (see
+   max-width: 1099px below). Card 199: the chat's "-" minimizes it, and on
+   wide screens the chat's corner then empties and the same bar appears, so
+   it can be brought back. */
+.pk-chat-toggle {
+  display: none;
+  position: fixed;
+  z-index: 41;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pk-chat-toggle:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: -3px;
+}
+
+.pk-layout.is-chat-closed > .pk-side { display: none; }
+
+@media (min-width: 1100px) {
+  .pk-chat-toggle:not(.is-open) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    border-top: 2px solid #a8700c;
+    border-radius: 16px 16px 0 0;
+    background: linear-gradient(180deg, #2e1426, #12070f);
+    color: #f6e9f0;
+    font-size: 0.9rem;
+    text-align: left;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.5);
+  }
+  .pk-chat-icon { flex: none; width: 20px; height: 20px; fill: #ffd166; }
+  .pk-chat-last { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .pk-chat-last b { color: #ffd166; font-weight: 700; }
+  .pk-chat-none { color: #ffe08a; font-weight: 700; }
+  .pk-chat-caret { flex: none; color: #ffd166; }
+  /* room under your buttons so the bar never covers them */
+  .pk-inner:has(> .pk-layout.is-chat-closed) { padding-bottom: 54px; }
+}
+
+/* a mute notice on the bar reads like it does in the chat */
+.pk-chat-last .pk-chat-notice { color: rgba(255, 224, 138, 0.8); font-style: italic; }
 
 /* The lobby chat, dressed to match the table: dark glass with a gold frame,
    gold names and a gold Send chip. Only the look changes here;
@@ -1078,6 +1126,14 @@
   color: #ffe08a;
 }
 
+.pk .pkchat-minimize {
+  border-color: rgba(240, 180, 41, 0.55);
+  background: rgba(8, 3, 10, 0.8);
+  color: #ffe08a;
+}
+
+.pk .pkchat-notice { color: rgba(255, 224, 138, 0.7); }
+
 .pk .pkchat-mute[aria-pressed='true'] {
   background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
   color: #3a1d00;
@@ -1103,23 +1159,6 @@
 
   .pk .pk-side .pkchat { height: auto; }
   .pk .pk-side .pkchat-messages { flex: none; height: min(260px, calc(100vh - 260px)); min-height: 120px; }
-
-  .pk-chat-toggle {
-    display: block;
-    position: fixed;
-    right: 12px;
-    bottom: 16px;
-    z-index: 41;
-    padding: 12px 20px;
-    border: 0;
-    border-radius: 999px;
-    background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
-    color: #3a1d00;
-    font: inherit;
-    font-weight: 800;
-    box-shadow: 0 3px 0 #8a5a06, 0 8px 18px rgba(0, 0, 0, 0.45);
-    cursor: pointer;
-  }
 
   /* room under the buttons so the Chat button never covers them */
   .pk-inner { padding-bottom: 84px; }

@@ -1,7 +1,7 @@
 import './SaveToast.css';
 
-// "Settings saved" / "Settings not saved" pop-up at the top of the page
-// (the sound settings on Profile). It never takes clicks, so it can't block
+// "Settings saved" / "Settings not saved" pop-up at the top of the
+// Settings page. It never takes clicks, so it can't block
 // the controls.
 // `toast` is { id, ok } or null; `visible` drives the fade.
 export default function SaveToast({ toast, visible }) {
