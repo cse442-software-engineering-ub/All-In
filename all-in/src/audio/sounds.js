@@ -6,6 +6,13 @@ import casinoLounge from '../assets/audio/casino-lounge.mp3'
 import ding from '../assets/audio/ding.mp3'
 import bonusSmall from '../assets/audio/bonus-small.mp3'
 import bonusBig from '../assets/audio/bonus-big.mp3'
+import pokerRoom from '../assets/audio/poker-room.mp3'
+import pokerDeal from '../assets/audio/poker-deal.mp3'
+import pokerChips from '../assets/audio/poker-chips.mp3'
+import pokerFold from '../assets/audio/poker-fold.mp3'
+import pokerCheck from '../assets/audio/poker-check.mp3'
+import pokerTurn from '../assets/audio/poker-turn.mp3'
+import pokerTick from '../assets/audio/poker-tick.mp3'
 
 export const SOUNDS = {
   // looping background music (card 146)
@@ -17,4 +24,13 @@ export const SOUNDS = {
   // and decides which prizes count as big.
   bonusSmall,
   bonusBig,
+  // poker (card 195): looping music on the poker pages, and the table's
+  // sound effects (played by src/audio/pokerSounds.js)
+  pokerRoom,
+  pokerDeal,
+  pokerChips,
+  pokerFold,
+  pokerCheck,
+  pokerTurn,
+  pokerTick,
 }

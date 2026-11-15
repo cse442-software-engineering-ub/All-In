@@ -77,7 +77,7 @@ function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
     setBusy(true);
     setError('');
     joinLobby({ lobbyId: lobby.id, gamePassword: password })
-      .then((joined) => onJoined({ ...joined, isHost: false, entryCost: lobby.entryCost }))
+      .then((joined) => onJoined({ ...joined, isHost: false, host: lobby.host, entryCost: lobby.entryCost }))
       .catch((err) => {
         if (isLoggedOut(err)) {
           onLoggedOut();
@@ -313,7 +313,7 @@ export default function PokerLobbiesPage() {
     if (quickJoin) return;
     setQuickJoin({ id: lobby.id });
     joinLobby({ lobbyId: lobby.id, gamePassword: '' })
-      .then((joined) => enterLobby({ ...joined, isHost: false, entryCost: lobby.entryCost }))
+      .then((joined) => enterLobby({ ...joined, isHost: false, host: lobby.host, entryCost: lobby.entryCost }))
       .catch((err) => {
         if (isLoggedOut(err)) {
           goToLogin();
