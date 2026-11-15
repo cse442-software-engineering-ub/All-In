@@ -13,6 +13,19 @@ import pokerFold from '../assets/audio/poker-fold.mp3'
 import pokerCheck from '../assets/audio/poker-check.mp3'
 import pokerTurn from '../assets/audio/poker-turn.mp3'
 import pokerTick from '../assets/audio/poker-tick.mp3'
+import blackjackDeal from '../assets/audio/blackjack-deal.wav'
+import blackjackFlip from '../assets/audio/blackjack-flip.wav'
+import blackjackChip from '../assets/audio/blackjack-chip.wav'
+import blackjackClear from '../assets/audio/blackjack-clear.wav'
+import blackjackTurn from '../assets/audio/blackjack-turn.wav'
+import blackjackInsurance from '../assets/audio/blackjack-insurance.wav'
+import blackjackWin from '../assets/audio/blackjack-win.wav'
+import blackjackBlackjack from '../assets/audio/blackjack-blackjack.wav'
+import blackjackLose from '../assets/audio/blackjack-lose.wav'
+import blackjackBust from '../assets/audio/blackjack-bust.wav'
+import blackjackPush from '../assets/audio/blackjack-push.wav'
+import blackjackShuffle from '../assets/audio/blackjack-shuffle.wav'
+import blackjackTick from '../assets/audio/blackjack-tick.wav'
 
 export const SOUNDS = {
   // looping background music (card 146)
@@ -33,4 +46,19 @@ export const SOUNDS = {
   pokerCheck,
   pokerTurn,
   pokerTick,
+  // blackjack (card 193): the table's sound effects, played by
+  // src/audio/blackjackSounds.js. Made by scripts/make-blackjack-audio.py.
+  blackjackDeal,
+  blackjackFlip,
+  blackjackChip,
+  blackjackClear,
+  blackjackTurn,
+  blackjackInsurance,
+  blackjackWin,
+  blackjackBlackjack,
+  blackjackLose,
+  blackjackBust,
+  blackjackPush,
+  blackjackShuffle,
+  blackjackTick,
 }
