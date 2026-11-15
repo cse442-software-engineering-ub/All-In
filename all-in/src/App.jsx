@@ -45,6 +45,9 @@ function App() {
             has its own header row with the balance chip, so it still needs
             BalanceProvider (AppLayout normally provides it) */}
         <Route path="/games/coin-flip" element={<BalanceProvider><CoinFlip /></BalanceProvider>} />
+        {/* The poker table needs the whole screen, so it skips the site
+            header too (card 172); it still needs BalanceProvider */}
+        <Route path="/poker" element={<BalanceProvider><PokerTable /></BalanceProvider>} />
         <Route element={<AppLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/create-account" element={<CreateAccountPage />} />
@@ -61,7 +64,6 @@ function App() {
           <Route path="/games/blackjack" element={<Blackjack />} />
           <Route path="/games/roulette" element={<Roulette />} />
           <Route path="/lobbies" element={<PokerLobbiesPage />} />
-          <Route path="/poker" element={<PokerTable />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
           <Route path="/games/:gameId" element={<GamePage />} />
           {/* Home's bottom nav: Leaderboard isn't built yet */}
