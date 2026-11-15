@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { ApiError, isInsufficientFunds } from '../api/client.js'
 import { spinRoulette } from '../api/roulette.js'
+import { playResult, playWheelSpin } from '../audio/gameSounds.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import './Roulette.css'
 import HowToPlayButton from '../components/HowToPlay.jsx'
@@ -191,6 +192,7 @@ export default function Roulette() {
       const whole = Math.ceil(prev / 360) * 360
       return whole + (reduce ? 0 : TURNS * 360) + ((360 - index * STEP) % 360)
     })
+    if (!reduce) playWheelSpin(SPIN_MS) // only while the wheel turns
     await wait(reduce ? 0 : SPIN_MS)
 
     const color = colorOf(number)
@@ -201,6 +203,7 @@ export default function Roulette() {
       `The ball landed on ${number} ${capital(color)}. `
       + (res.win ? `You win ${fmt(change)}!` : `You lose ${fmt(Math.abs(change))}.`),
     )
+    playResult(Boolean(res.win))
     // the header shows the saved balance, which is newBalance
     refreshBalance()
     spinLock.current = false

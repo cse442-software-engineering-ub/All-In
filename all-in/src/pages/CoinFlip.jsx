@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import * as api from '../api/coinflip.js'
+import { playCoinToss, playResult } from '../audio/gameSounds.js'
 import { isInsufficientFunds } from '../api/client.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import BalanceDisplay from '../components/BalanceDisplay.jsx'
@@ -100,6 +101,7 @@ export default function CoinFlip() {
     setPhase('flipping')
     setOutcome(null)
     setMessage('Flipping...')
+    playCoinToss()
     const minFlip = new Promise((resolve) => setTimeout(resolve, MIN_FLIP_MS))
     try {
       const [res] = await Promise.all([api.flipCoin({ guess: call, betAmount: bet }), minFlip])
@@ -109,6 +111,7 @@ export default function CoinFlip() {
       refreshBalance()
       setOutcome({ result, won, bet })
       setPhase('done')
+      playResult(won)
       setMessage(
         won
           ? `You won ${bet.toLocaleString()} coins!`
