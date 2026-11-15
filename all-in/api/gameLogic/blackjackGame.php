@@ -1,36 +1,49 @@
 <?php
 
-// Blackjack: one automatic round against the dealer for a bet (card 149).
-// The player draws to 17 and the dealer does the same; the rules are at the
-// top of blackjackHands.php.
+// Blackjack: one player action per request (card 140). The rules live in
+// blackjackHands.php; this file checks the login, loads the player's saved
+// table (shoe + round in progress) from blackjackRounds, applies the action,
+// moves the coins and saves everything in one transaction.
 //
 // Request (JSON body):
-//   {"authToken": <raw token returned by auth/login.php>, "betAmount": <positive int>}
+//   {"authToken": <raw token from auth/login.php>, "action": <action>,
+//    "betAmount": <int, only for "deal">}
+//
+//   action is one of:
+//     "state"         read only: the round in progress (or the last one)
+//     "deal"          start a round with betAmount (at least 1000)
+//     "insurance" / "no_insurance" / "even_money"   answer the insurance question
+//     "hit" / "stand" / "double" / "split" / "surrender"
 //
 // Response (JSON), always this full shape:
-//   {"success": true|false, "playerHand": [cards], "dealerHand": [cards],
-//    "playerTotal": <int>, "dealerTotal": <int>, "blackjack": <bool>,
-//    "result": "win" | "loss" | "push", "balanceChange": <int>,
-//    "newBalance": <int>, "errorMsg": <string>}
+//   {"success": bool, "round": <view or null>, "balance": int,
+//    "balanceChange": int, "shuffled": bool, "errorMsg": string}
 //
-//   Cards look like "AS", "10H", "QD", in the order they were drawn. Each hand
-//   has 2 or more cards. blackjack is true when the player won with 21 in
-//   their first 2 cards. balanceChange is +betAmount on a win, +1.5x
-//   betAmount (rounded down) on a blackjack, -betAmount on a loss and 0 on a
-//   push. newBalance is the balance after applying it. On an error the hands
-//   are [], the totals are 0, blackjack is false, result is "", balanceChange
-//   is 0, and newBalance is the current balance when it is known (0 otherwise).
+//   round is bjPublicView() from blackjackHands.php:
+//     phase: "betting" | "insurance" | "player" | "over"
+//     bet, activeHand, net (coins won or lost this round once it is over)
+//     hands: [{cards, total, soft, bet, doubled, fromSplit, status, result, net}]
+//     dealer: {cards (the hole card is "??" until the round is over), total, soft, blackjack}
+//     insurance: {stake, result: "" | "won" | "lost"}
+//     actions: the moves allowed now, e.g. ["hit", "stand", "double"]
+//     shoe: {cardsLeft, reshuffleNext}
+//   balanceChange is what this request did to the balance (the bet comes off
+//   on "deal", winnings go on when the round ends). shuffled is true when
+//   this deal started a fresh 6-deck shoe.
 //
-//   400 "invalid bet: must be a whole number greater than 0"  bet missing, 0, negative or not whole
-//   400 "insufficient funds"              bet is more than the balance
-//   401 "invalid auth token"              authToken missing, not text, or blank
-//   401 "invalid or expired auth token"   no such login, or it has expired
+//   405 "invalid request method"         not POST
+//   400 "malformed request: body must be a JSON object"
+//   401 "invalid auth token"             authToken missing, not text, or blank
+//   401 "invalid or expired auth token"  no such login, or it has expired
+//   400 "invalid action"                 action missing or not in the list
+//   400 "invalid bet: must be a whole number of at least 1000"
+//   400 "insufficient funds"             bet, double, split or insurance costs more than the balance
+//   400 "round in progress" / "no round in progress" / "action not allowed"
+//   400 "balance limit reached"          the win would go over the INT column
+//   404 "user data not found"
 //   500 "error connecting to database" / "database error"  nothing is saved
 //
-// authToken is the raw UUID login.php hands the client; userAuth stores
-// sha256(authToken), so we hash before looking it up (same as slotsGame.php).
-//
-// Accepts POST only. The server shuffles and deals; the client never does.
+// The server shuffles, deals and settles; the browser only shows the result.
 
 header('Content-Type: application/json');
 
@@ -40,29 +53,41 @@ ini_set('display_errors', '0');
 require_once __DIR__ . '/blackjackHands.php';
 
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
-const INVALID_BET_MSG = 'invalid bet: must be a whole number greater than 0';
+const BJ_ACTIONS = ['state', 'deal', 'insurance', 'no_insurance', 'even_money', 'hit', 'stand', 'double', 'split', 'surrender'];
 
-function respond(bool $success, array $playerHand, array $dealerHand, int $playerTotal, int $dealerTotal, bool $blackjack, string $result, int $balanceChange, int $newBalance, string $errorMsg, int $status = 200): void
+function respond(bool $success, ?array $round, int $balance, int $balanceChange, bool $shuffled, string $errorMsg, int $status = 200): void
 {
     http_response_code($status);
     echo json_encode([
         'success' => $success,
-        'playerHand' => $playerHand,
-        'dealerHand' => $dealerHand,
-        'playerTotal' => $playerTotal,
-        'dealerTotal' => $dealerTotal,
-        'blackjack' => $blackjack,
-        'result' => $result,
+        'round' => $round,
+        'balance' => $balance,
         'balanceChange' => $balanceChange,
-        'newBalance' => $newBalance,
-        'errorMsg' => $errorMsg
+        'shuffled' => $shuffled,
+        'errorMsg' => $errorMsg,
     ]);
     exit;
 }
 
-function fail(string $errorMsg, int $status = 400, int $newBalance = 0): void
+function fail(string $errorMsg, int $status = 400, int $balance = 0, ?array $round = null): void
 {
-    respond(false, [], [], 0, 0, false, '', 0, $newBalance, $errorMsg, $status);
+    respond(false, $round, $balance, 0, false, $errorMsg, $status);
+}
+
+// Closes the connection after a rollback, ignoring errors (we're failing anyway).
+function abandon(?mysqli $dbConn): void
+{
+    if ($dbConn === null) {
+        return;
+    }
+    try {
+        $dbConn->rollback();
+    } catch (Throwable $ignored) {
+    }
+    try {
+        $dbConn->close();
+    } catch (Throwable $ignored) {
+    }
 }
 
 // ---- read request ----
@@ -77,20 +102,20 @@ if (!is_array($data) || array_is_list($data)) {
     fail('malformed request: body must be a JSON object');
 }
 
-// ---- validate fields ----
-
 $authToken = $data['authToken'] ?? null;
 if (!is_string($authToken) || trim($authToken) === '') {
     fail('invalid auth token', 401);
 }
 
-// a missing bet gets the same message as a bad one
+$action = $data['action'] ?? null;
+if (!is_string($action) || !in_array($action, BJ_ACTIONS, true)) {
+    fail('invalid action');
+}
+
+// only "deal" reads the bet; a numeric string is accepted like the other games
 $betAmount = $data['betAmount'] ?? null;
 if (is_string($betAmount) && preg_match('/^\d+$/', $betAmount)) {
     $betAmount = (int)$betAmount;
-}
-if (!is_int($betAmount) || $betAmount <= 0) {
-    fail(INVALID_BET_MSG);
 }
 
 // ---- database ----
@@ -100,6 +125,7 @@ require_once __DIR__ . '/gameHistory.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
+$dbConn = null;
 try {
     $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 } catch (mysqli_sql_exception $e) {
@@ -118,12 +144,12 @@ try {
     $authQuery->close();
 
     if ($authRow === null || $authRow['uid'] === null) {
-        $dbConn->close();
+        abandon($dbConn);
         fail('invalid or expired auth token', 401);
     }
     $uid = $authRow['uid'];
 
-    // lock the user's row so two simultaneous deals can't spend the same coins
+    // lock the balance, then the table, so two quick clicks can't both act
     $dbConn->begin_transaction();
 
     $balanceQuery = $dbConn->prepare('SELECT balance FROM userData WHERE uid = ? FOR UPDATE');
@@ -133,32 +159,52 @@ try {
     $balanceQuery->close();
 
     if ($balanceRow === null) {
-        $dbConn->rollback();
-        $dbConn->close();
+        abandon($dbConn);
         fail('user data not found', 404);
     }
     $balance = max(0, (int)($balanceRow['balance'] ?? 0));
 
-    // also covers bets above the INT column's limit, since no balance can be that big
-    if ($betAmount > $balance) {
-        $dbConn->rollback();
-        $dbConn->close();
-        fail('insufficient funds', 400, $balance);
+    $stateQuery = $dbConn->prepare('SELECT state FROM blackjackRounds WHERE uid = ? FOR UPDATE');
+    $stateQuery->bind_param('s', $uid);
+    $stateQuery->execute();
+    $stateRow = $stateQuery->get_result()->fetch_assoc();
+    $stateQuery->close();
+
+    $state = $stateRow === null ? null : json_decode($stateRow['state'], true);
+    if (!is_array($state) || !array_key_exists('shoe', $state)) {
+        $state = bjEmptyState();
     }
 
-    // the whole round is played here, never in the browser
-    $round = blackjackDeal();
-    $balanceChange = blackjackPayout($round['result'], $round['blackjack'], $betAmount);
+    if ($action === 'state') {
+        $dbConn->commit();
+        $dbConn->close();
+        respond(true, bjPublicView($state, $balance), $balance, 0, false, '');
+    }
+
+    $before = $state;
+    $wasActive = bjRoundActive($state);
+
+    try {
+        $out = bjApply($state, $action, ['bet' => $betAmount], $balance);
+    } catch (BlackjackRuleError $e) {
+        abandon($dbConn);
+        fail($e->getMessage(), 400, $balance, bjPublicView($state, $balance));
+    }
+
+    $state = $out['state'];
+    $balanceChange = $out['credit'] - $out['debit'];
     $newBalance = $balance + $balanceChange;
 
     if ($newBalance > MAX_DB_INT) {
-        $dbConn->rollback();
-        $dbConn->close();
-        fail('balance limit reached', 400, $balance);
+        abandon($dbConn);
+        fail('balance limit reached', 400, $balance, bjPublicView($before, $balance));
     }
 
+    $view = bjPublicView($state, $newBalance);
+    $finished = ($wasActive || $action === 'deal') && $view['phase'] === 'over';
+
     // lifetimeGains counts winnings only (see Documents/databaseSchema.md)
-    $gain = $balanceChange > 0 ? $balanceChange : 0;
+    $gain = $finished && $view['net'] > 0 ? $view['net'] : 0;
 
     $update = $dbConn->prepare(
         'UPDATE userData SET balance = ?, lifetimeGains = COALESCE(lifetimeGains, 0) + ? WHERE uid = ?'
@@ -167,18 +213,24 @@ try {
     $update->execute();
     $update->close();
 
-    // saved in the same transaction as the balance (gameHistory.php, card 113)
-    recordGamePlay($dbConn, $uid, 'blackjack', $betAmount, $balanceChange, $now);
+    $json = json_encode($state);
+    $save = $dbConn->prepare(
+        'INSERT INTO blackjackRounds (uid, state) VALUES (?, ?) ON DUPLICATE KEY UPDATE state = VALUES(state)'
+    );
+    $save->bind_param('ss', $uid, $json);
+    $save->execute();
+    $save->close();
+
+    // one history entry per finished round, saved with the balance (gameHistory.php, card 113)
+    if ($finished) {
+        recordGamePlay($dbConn, $uid, 'blackjack', bjRoundStake($state['round']), $view['net'], $now);
+    }
 
     $dbConn->commit();
     $dbConn->close();
 } catch (mysqli_sql_exception $e) {
-    try {
-        $dbConn->rollback();
-        $dbConn->close();
-    } catch (Throwable $ignored) {
-    }
+    abandon($dbConn);
     fail('database error', 500);
 }
 
-respond(true, $round['player'], $round['dealer'], $round['playerTotal'], $round['dealerTotal'], $round['blackjack'], $round['result'], $balanceChange, $newBalance, '', 200);
+respond(true, $view, $newBalance, $balanceChange, $out['shuffled'], '');
