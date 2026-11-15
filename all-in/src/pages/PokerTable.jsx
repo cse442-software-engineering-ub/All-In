@@ -9,6 +9,7 @@ import { getLevelInfo } from '../utils/level';
 import PokerChat from '../components/PokerChat';
 import PokerDealer from '../components/PokerDealer';
 import PokerWinPopup, { PokerGameWin } from '../components/PokerWinPopup';
+import { playPokerSound, playPokerSounds, pokerSoundsFor } from '../audio/pokerSounds';
 import './PokerTable.css';
 
 // Poker table (#/poker, cards 169 and 170): an oval table with up to 5 seats
@@ -111,13 +112,23 @@ function BetChip({ id, amount }) {
 // Countdown ring on the avatar of the player whose turn it is: the ring
 // empties and the seconds count down to the server's deadline (curr_time_left,
 // counted on locally between updates). Red and pulsing for the last 5 s.
-function TurnTimer({ deadline }) {
+// mine: it's your turn, so the last 5 seconds tick (card 195). tickRef keeps
+// the last tick across server updates (each one restarts the timer), so a
+// second never ticks twice: { key: the turn, secs }.
+function TurnTimer({ deadline, mine = false, tickRef, turnKey }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, []);
   const secs = Math.max(0, Math.ceil((deadline.at - now) / 1000));
+  useEffect(() => {
+    if (!mine || !tickRef || secs < 1 || secs > 5) return;
+    const last = tickRef.current;
+    if (last && last.key === turnKey && secs >= last.secs) return;
+    tickRef.current = { key: turnKey, secs };
+    playPokerSound('tick');
+  }, [mine, secs, tickRef, turnKey]);
   const frac = Math.min(1, Math.max(0, (deadline.at - now) / (Math.max(TURN_SECONDS, deadline.total) * 1000)));
   return (
     <>
@@ -309,6 +320,8 @@ export default function PokerTable() {
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
   const sending = useRef(false);
+  const lastRaw = useRef(null); // the update before this one, to work out what to play
+  const lastTick = useRef(null); // the turn timer's last tick (see TurnTimer)
   const [win, setWin] = useState(null); // { amount, key }: you just won a hand
   const lastBalance = useRef(null); // your chips in the previous update
   const closeWin = useCallback(() => setWin(null), []);
@@ -381,6 +394,14 @@ export default function PokerTable() {
     if (before !== null && balance > before) setWin({ amount: balance - before, key: Date.now() });
   }, [raw, myName]);
 
+  // Sound effects for what changed since the last update (card 195)
+  useEffect(() => {
+    if (!raw || messageKind(raw) !== 'game' || !myName) return;
+    const before = lastRaw.current;
+    lastRaw.current = raw;
+    playPokerSounds(pokerSoundsFor(before, raw, myName));
+  }, [raw, myName]);
+
   // Turn timer: every update says how many seconds the current player has left
   useEffect(() => {
     if (!raw || messageKind(raw) !== 'game') return;
@@ -434,9 +455,11 @@ export default function PokerTable() {
 
   // Send a move. bet is your total for this round. A fold still sends the
   // bet to match (makeMove.php checks the bet before it looks at the fold).
-  const send = (folded, bet, text) => {
+  // sound: what your move sounds like, played straight away (card 195)
+  const send = (folded, bet, text, sound) => {
     if (sending.current) return;
     sending.current = true;
+    playPokerSound(sound);
     setNotice('');
     setMoved({ text, turnKey });
     makeMove({ lobbyId: saved.lobbyId, playerId: saved.playerId, folded, bet })
@@ -539,22 +562,22 @@ export default function PokerTable() {
               {win && !gameOver && (
                 <PokerWinPopup key={win.key} amount={win.amount} bigBlind={game.blinds[1]} onClose={closeWin} />
               )}
-              {game.turn === game.me && !game.out && deadline && <TurnTimer key={deadline.at} deadline={deadline} />}
+              {game.turn === game.me && !game.out && deadline && <TurnTimer key={deadline.at} deadline={deadline} mine tickRef={lastTick} turnKey={turnKey} />}
             </Who>
           </div>
           <div className="pk-actions">
             <p id="poker_message" className={`pk-message${myTurn ? ' is-turn' : ''}`} role="status">{message}</p>
             <div className="pk-btns">
               <button type="button" id="poker_fold" className="pk-btn is-fold" disabled={!myTurn}
-                onClick={() => send(true, foldBet, 'You folded.')}>Fold</button>
+                onClick={() => send(true, foldBet, 'You folded.', 'fold')}>Fold</button>
               <button type="button" id="poker_call" className="pk-btn is-call" disabled={!myTurn}
-                onClick={() => send(false, Math.min(game.betNeeded, max), toCall ? `You called ${fmt(Math.min(toCall, max))}.` : 'You checked.')}>
+                onClick={() => send(false, Math.min(game.betNeeded, max), toCall ? `You called ${fmt(Math.min(toCall, max))}.` : 'You checked.', toCall ? 'chips' : 'check')}>
                 {callText}
               </button>
             </div>
             {/* key: each new turn starts the dropdown fresh on Min */}
             <RaisePicker key={turnKey} options={options} low={low} max={max} enabled={myTurn}
-              onRaise={(v) => send(false, v, `You raised to ${fmt(v)}.`)} />
+              onRaise={(v) => send(false, v, `You raised to ${fmt(v)}.`, 'chips')} />
           </div>
         </section>
         </div>
