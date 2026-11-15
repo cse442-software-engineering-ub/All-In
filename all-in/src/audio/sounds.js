@@ -6,6 +6,10 @@ import casinoLounge from '../assets/audio/casino-lounge.mp3'
 import ding from '../assets/audio/ding.mp3'
 import bonusSmall from '../assets/audio/bonus-small.mp3'
 import bonusBig from '../assets/audio/bonus-big.mp3'
+import coinToss from '../assets/audio/coin-toss.mp3'
+import rouletteSpin from '../assets/audio/roulette-spin.mp3'
+import gameWin from '../assets/audio/game-win.mp3'
+import gameLose from '../assets/audio/game-lose.mp3'
 
 export const SOUNDS = {
   // looping background music (card 146)
@@ -17,4 +21,9 @@ export const SOUNDS = {
   // and decides which prizes count as big.
   bonusSmall,
   bonusBig,
+  // Coin Flip and Roulette (card 197), played by src/audio/gameSounds.js
+  coinToss,
+  rouletteSpin,
+  gameWin,
+  gameLose,
 }
