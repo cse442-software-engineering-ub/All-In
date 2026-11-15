@@ -10,6 +10,7 @@ import SlotsBackdrop from '../components/SlotsBackdrop.jsx'
 import CollectibleToast from '../components/CollectibleToast.jsx'
 import './LuckySevens.css'
 import HowToPlayButton from '../components/HowToPlay.jsx'
+import GameTips from '../components/GameTips.jsx'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 // Chip color for each preset bet, in the same order
@@ -124,6 +125,7 @@ export default function LuckySevens() {
           <h1 id="ls_heading" className="ls-heading">Lucky Sevens</h1>
           <HowToPlayButton gameId="slots" />
         </div>
+        <GameTips gameId="slots" />
 
         <div className="ls-machine">
           <section className="ls-cabinet">

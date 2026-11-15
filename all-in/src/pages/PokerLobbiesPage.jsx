@@ -16,6 +16,7 @@ import {
 } from '../api/poker';
 import './PokerLobbiesPage.css';
 import HowToPlayButton from '../components/HowToPlay.jsx';
+import GameTips from '../components/GameTips.jsx'
 
 // Poker Lobbies (#/lobbies, cards 163 and 165), opened from the Poker card on
 // Home. A table of lobbies waiting for players from api/poker/getLobbies.php,
@@ -339,6 +340,7 @@ export default function PokerLobbiesPage() {
           <h1 id="lobbies_title" className="pl-title">Poker Lobbies</h1>
           <HowToPlayButton gameId="poker" />
         </div>
+        <GameTips gameId="poker" />
 
         <section className="pl-panel" aria-labelledby="lobbies_title">
           {current && (
