@@ -5,6 +5,7 @@ import { getGameStats } from '../api/stats';
 import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
 import { STRATEGIES } from '../data/strategies';
+import { STATS_KEYS, tipFor } from '../utils/gameTips';
 import './StatisticsPage.css';
 
 // Statistics page in the casino theme, opened from the bottom bar; its
@@ -98,6 +99,45 @@ function GameRow({ game, open, onToggle }) {
         </div>
       )}
     </li>
+  );
+}
+
+// Personalized strategies (card 201): one tip per game, picked from this
+// player's own results in it (src/utils/gameTips.js), in a glowing purple
+// box above the general Strategies. `games` is the page's summarizeGames()
+// list; it's empty until getGameStats.php answers. Games of chance can't be
+// beaten, so the tips are about betting smarter, never promises to win.
+function PersonalStrategies({ games, loaded }) {
+  return (
+    <section id="stats_personal" className="stats-personal" aria-labelledby="stats_personal_heading">
+      <h2 id="stats_personal_heading" className="stats-personal-title">
+        <span aria-hidden="true">✨</span> Personalized Strategies
+      </h2>
+      <p className="stats-personal-sub">Based on how you've played each game so far</p>
+      {!loaded ? (
+        <p className="stats-personal-empty">Your tips appear once your statistics load.</p>
+      ) : (
+        <ul className="stats-personal-list">
+          {STRATEGIES.map((s) => {
+            const summary = games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
+            const played = summary ? summary.wins + summary.losses : 0;
+            const { stats, tip, tone } = tipFor(s.gameId, summary, s);
+            return (
+              <li key={s.gameId} id={`stats_personal_${s.gameId}`} className={`stats-personal-item is-${tone}`}>
+                {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}
+                <div>
+                  <p className="stats-personal-name">{s.name}</p>
+                  <p className="stats-personal-stats">{played ? stats : 'Not played yet'}</p>
+                  <p className="stats-personal-tip">
+                    {played ? tip : `Start with the smallest bet while you learn it. ${s.odds}`}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -233,6 +273,7 @@ export default function StatisticsPage() {
           </>
         )}
 
+        <PersonalStrategies games={games} loaded={status === 'loaded'} />
         <Strategies />
       </div>
     </div>

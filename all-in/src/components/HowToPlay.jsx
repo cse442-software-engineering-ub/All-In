@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { HOW_TO_PLAY } from '../data/howToPlay.js'
+import { STRATEGIES } from '../data/strategies.js'
 import './HowToPlay.css'
 
 // "How to play" for one game (card 89). HowToPlayButton goes in a game
 // page's title row; HowToPlayBox is the pop-up with the game's numbered
-// rules, also opened by the ? on the Home page game cards. The box closes
+// rules and, under them, the game's odds and tips (card 201, moved here
+// from the Statistics page), also opened by the ? on the Home page game cards. The box closes
 // with ✕, Escape or a click outside it, and is then removed from the page.
 // Nothing here changes the game or calls the server.
 
 export function HowToPlayBox({ gameId, onClose }) {
   const game = HOW_TO_PLAY[gameId]
+  const tips = STRATEGIES.find((s) => s.gameId === gameId)
   const closeRef = useRef(null)
   // Focus the box when it opens and give focus back to the opener on close
   useEffect(() => {
@@ -36,6 +39,15 @@ export function HowToPlayBox({ gameId, onClose }) {
         <ol id="howto_steps" className="howto-steps">
           {game.steps.map((step) => <li key={step}>{step}</li>)}
         </ol>
+        {tips && (
+          <section id="howto_tips" className="howto-tips" aria-labelledby="howto_tips_title">
+            <h3 id="howto_tips_title" className="howto-tips-title">Tips</h3>
+            <p className="howto-odds">{tips.odds}</p>
+            <ul className="howto-tips-list">
+              {tips.tips.map((tip) => <li key={tip}>{tip}</li>)}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   )
