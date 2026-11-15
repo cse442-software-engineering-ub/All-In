@@ -6,6 +6,9 @@ import casinoLounge from '../assets/audio/casino-lounge.mp3'
 import ding from '../assets/audio/ding.mp3'
 import bonusSmall from '../assets/audio/bonus-small.mp3'
 import bonusBig from '../assets/audio/bonus-big.mp3'
+import slotsLever from '../assets/audio/slots-lever.mp3'
+import slotsReels from '../assets/audio/slots-reels.mp3'
+import slotsWin from '../assets/audio/slots-win.mp3'
 import pokerRoom from '../assets/audio/poker-room.mp3'
 import pokerDeal from '../assets/audio/poker-deal.mp3'
 import pokerChips from '../assets/audio/poker-chips.mp3'
@@ -24,6 +27,12 @@ export const SOUNDS = {
   // and decides which prizes count as big.
   bonusSmall,
   bonusBig,
+  // Lucky Sevens (card 196): the lever when Spin is pressed, the reels while
+  // they roll (stopped when the last one lands) and a short win jingle. A
+  // losing spin plays nothing.
+  slotsLever,
+  slotsReels,
+  slotsWin,
   // poker (card 195): looping music on the poker pages, and the table's
   // sound effects (played by src/audio/pokerSounds.js)
   pokerRoom,

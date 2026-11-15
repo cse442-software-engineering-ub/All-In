@@ -1,5 +1,6 @@
-# Generates All In's original audio (card 146 / 152): the looping casino-lounge
-# background track and the small/big Daily Bonus sounds, as MP3 files.
+# Generates All In's original audio (card 146 / 152 / 196): the looping
+# casino-lounge background track, the small/big Daily Bonus sounds and the
+# Lucky Sevens reels-spinning sound, as MP3 files.
 # Usage (from all-in/): python3 scripts/make-audio.py src/assets/audio
 # Needs Python 3 with numpy, and ffmpeg with libmp3lame.
 import numpy as np, subprocess, sys, os
@@ -141,6 +142,45 @@ def jackpot():
     fade = np.ones(total); fade[-int(0.3*SR):] = np.linspace(1, 0, int(0.3*SR))
     return s*fade
 
+def reels_spin():
+    # Lucky Sevens reels spinning (card 196): fast soft blips running up and
+    # down a C-major arpeggio over a light tick, like a video slot. 3 s long;
+    # the game stops it with a short fade when the last reel lands (about
+    # 1.6 s), so a slow server still has sound until then. Its own random
+    # numbers, so the other sounds come out the same as before.
+    r = np.random.default_rng(12)
+    total = int(3.0*SR); s = np.zeros(total)
+
+    def tick(pitch, body, bright):
+        n = int(0.018*SR); t = np.arange(n)/SR
+        noise = r.standard_normal(n)*np.exp(-t/0.0025)
+        ping = np.sin(2*np.pi*pitch*t)*np.exp(-t/0.004)
+        thunk = np.sin(2*np.pi*body*t)*np.exp(-t/0.006)
+        return bright*(0.55*noise + 0.6*ping) + 0.5*thunk
+
+    notes = [84, 88, 91, 96, 91, 88]  # C6 E6 G6 C7 G6 E6
+    rate = 15.0  # blips per second
+    for i in range(int(3.0*rate) + 1):
+        start = int(i/rate*SR)
+        f = note_hz(notes[i % len(notes)])
+        t = np.arange(int(0.06*SR))/SR
+        blip = (np.sin(2*np.pi*f*t) + 0.3*np.sin(2*np.pi*2*f*t))*np.exp(-t/0.018)*np.minimum(1, t/0.002)
+        place_clip(s, 0.5*blip, start)
+        place_clip(s, 0.35*tick(3200, 220, 0.6), start)
+
+    # a light shimmer on top: band-passed noise (4-9 kHz), pulsing 5 times a second
+    spec = np.fft.rfft(r.standard_normal(total))
+    f = np.fft.rfftfreq(total, 1/SR)
+    shimmer = np.fft.irfft(spec/(1 + (4000/np.maximum(f, 1))**4)/(1 + (f/9000)**4), total)
+    shimmer /= np.max(np.abs(shimmer))
+    t = np.arange(total)/SR
+    s += 0.04*shimmer*(1 + 0.5*np.sin(2*np.pi*5*t))
+
+    s[:int(0.012*SR)] *= np.linspace(0, 1, int(0.012*SR))
+    s[-int(0.3*SR):] *= np.linspace(1, 0, int(0.3*SR))**2
+    # peak of -8 dBFS puts it at about -22 LUFS: under the win sound
+    return s/np.max(np.abs(s))*10**(-8.1/20)
+
 def write_mp3(sig, name, kbps):
     raw = os.path.join(OUT, name + '.f32')
     np.clip(sig, -1, 1).astype('<f4').tofile(raw)
@@ -151,3 +191,4 @@ def write_mp3(sig, name, kbps):
 write_mp3(lounge(), 'casino-lounge', 112)
 write_mp3(small_chime(), 'bonus-small', 96)
 write_mp3(jackpot(), 'bonus-big', 96)
+write_mp3(reels_spin(), 'slots-reels', 96)
