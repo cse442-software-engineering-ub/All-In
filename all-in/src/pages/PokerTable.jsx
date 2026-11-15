@@ -3,7 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getProfile } from '../api/profile';
 import { ApiError } from '../api/client';
-import { clearCurrentLobby, loadCurrentLobby } from '../api/poker';
+import { clearCurrentLobby, deleteLobby, loadCurrentLobby } from '../api/poker';
 import { LEAVE_REFUSED, abandonLobby, isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
 import { getLevelInfo } from '../utils/level';
 import PokerChat from '../components/PokerChat';
@@ -270,9 +270,11 @@ function RaisePicker({ options, low, max, enabled, onRaise }) {
   );
 }
 
-// The back arrow's box. 'confirm': Leave or Stay (Stay has focus, so Enter
-// doesn't leave by accident). 'host': the host can't leave mid-game; OK.
+// The back arrow's box. Stay has focus, so Enter doesn't leave by accident;
 // Esc and clicking outside close it.
+//   'confirm': a player leaving (Leave or Stay)
+//   'host':    the host leaving (card 192): a warning that it ends the game
+//              for everyone, then Leave & end game or Stay
 function LeaveBox({ kind, leaving, error, onLeave, onClose }) {
   const firstRef = useRef(null);
   useEffect(() => { firstRef.current?.focus({ preventScroll: true }); }, [kind]);
@@ -288,20 +290,16 @@ function LeaveBox({ kind, leaving, error, onLeave, onClose }) {
         aria-labelledby="poker_leave_title" aria-describedby="poker_leave_text" onClick={(e) => e.stopPropagation()}>
         <h2 id="poker_leave_title">{host ? "You're the host" : 'Leave the game?'}</h2>
         <p id="poker_leave_text">
-          {host ? "You're the host, so you can't leave until the game ends." : "You'll lose the chips you've put in."}
+          {host
+            ? 'If you leave, the game ends for everyone and the lobby closes. No one wins or loses their entry cost.'
+            : "You'll lose the chips you've put in."}
         </p>
         {error && <p id="poker_leave_error" className="pk-leave-error" role="alert">{error}</p>}
         <div className="pk-leave-btns">
-          {host ? (
-            <button ref={firstRef} type="button" id="poker_host_ok" className="pk-btn is-raise" onClick={onClose}>OK</button>
-          ) : (
-            <>
-              <button ref={firstRef} type="button" id="poker_leave_stay" className="pk-btn is-call" onClick={onClose} disabled={leaving}>Stay</button>
-              <button type="button" id="poker_leave_go" className="pk-btn is-fold" onClick={onLeave} disabled={leaving}>
-                {leaving ? 'Leaving…' : 'Leave'}
-              </button>
-            </>
-          )}
+          <button ref={firstRef} type="button" id="poker_leave_stay" className="pk-btn is-call" onClick={onClose} disabled={leaving}>Stay</button>
+          <button type="button" id={host ? 'poker_host_leave' : 'poker_leave_go'} className="pk-btn is-fold" onClick={onLeave} disabled={leaving}>
+            {leaving ? 'Leaving…' : host ? 'Leave & end game' : 'Leave'}
+          </button>
         </div>
       </div>
     </div>
@@ -315,7 +313,8 @@ export default function PokerTable() {
   const [myName, setMyName] = useState(null); // your username, to find your seat
   const [raw, setRaw] = useState(null); // the newest game update from the server
   const [gameOver, setGameOver] = useState(null); // { winner } once the server goes back to the waiting room
-  const [closed, setClosed] = useState(false);
+  // The lobby was deleted: 'game' (the host left mid-game, card 192) or 'lobby'
+  const [closed, setClosed] = useState(null);
   const [chatOpen, setChatOpen] = useState(false); // the chat panel on narrower screens
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
@@ -368,7 +367,7 @@ export default function PokerTable() {
             stopped = true;
             stop();
             clearCurrentLobby();
-            setClosed(true);
+            setClosed(sawGame ? 'game' : 'lobby');
             closeTimer = setTimeout(() => navigate(POKER_LOBBIES, { replace: true }), CLOSED_MS);
           }
         },
@@ -419,9 +418,17 @@ export default function PokerTable() {
     return (
       <div id="poker_page" className="pk">
         <div className="pk-inner">
-          <p id="poker_status" className="pk-message" role="status">
-            {closed ? 'The host closed the lobby' : 'Joining the game…'}
-          </p>
+          {closed === 'game' ? (
+            // The host left mid-game (card 192)
+            <div className="pk-overlay-box pk-ended" role="status">
+              <h2 id="poker_status">The host left, so the game has ended.</h2>
+              <p id="poker_status_detail">No one wins or loses their entry cost. Taking you back to Poker Lobbies…</p>
+            </div>
+          ) : (
+            <p id="poker_status" className="pk-message" role="status">
+              {closed ? 'The host closed the lobby' : 'Joining the game…'}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -492,8 +499,10 @@ export default function PokerTable() {
 
   const iWon = gameOver?.winner === game.me;
 
-  // The back arrow leaves the game: players confirm first and go Home; the
-  // host can't leave mid-game (the server would have to end it for everyone)
+  // The back arrow leaves the game. Players confirm and go Home
+  // (abandonLobby: the game skips them). The host is warned that leaving ends
+  // the game for everyone, then deleteLobby closes it (card 192); the other
+  // players' tables see the lobby is gone and say the host left.
   const onBack = () => {
     if (gameOver) { navigate(LOBBY); return; }
     setLeaveError('');
@@ -504,15 +513,21 @@ export default function PokerTable() {
     if (leaving) return;
     setLeaving(true);
     setLeaveError('');
-    abandonLobby({ lobbyId: saved.lobbyId, playerId: saved.playerId })
-      .then(() => {
-        clearCurrentLobby();
-        navigate(HOME);
-      })
+    const host = leaveBox === 'host';
+    const done = () => {
+      clearCurrentLobby();
+      navigate(HOME);
+    };
+    const leave = host
+      ? deleteLobby({ lobbyId: saved.lobbyId })
+      : abandonLobby({ lobbyId: saved.lobbyId, playerId: saved.playerId });
+    leave
+      .then(done)
       .catch((err) => {
         setLeaving(false);
         const msg = err instanceof ApiError ? err.message : '';
-        if (msg === LEAVE_REFUSED.host) setLeaveBox('host');
+        if (host && msg === 'lobby does not exist') done(); // already gone
+        else if (msg === LEAVE_REFUSED.host) setLeaveBox('host'); // the server says you're the host
         else if (msg === LEAVE_REFUSED.waiting) navigate(LOBBY);
         else setLeaveError("Couldn't leave the game. Try again.");
       });

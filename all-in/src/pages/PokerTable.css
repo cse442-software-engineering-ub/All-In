@@ -939,6 +939,9 @@
 .pk-leave-btns .pk-btn { flex: 1; max-width: 150px; }
 .pk-leave-error { margin: 0 0 10px; color: #ff8fa3; font-weight: 700; }
 
+/* the host left mid-game: shown to everyone else (card 192) */
+.pk-ended { max-width: 440px; margin: 16vh auto 0; text-align: center; }
+
 /* a player who left: their info and chips dimmed, with a bright red "LEFT" tag */
 .pk-seat.is-gone { opacity: 1; }
 .pk-seat.is-gone .pk-who,
