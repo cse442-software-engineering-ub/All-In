@@ -122,18 +122,6 @@
   z-index: 0;
 }
 
-.bjt-print text {
-  fill: #f6e7b8;
-  opacity: 0.6;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  letter-spacing: 2px;
-}
-
-.bjt-print-big { font-size: 30px; font-weight: 700; font-style: normal !important; }
-.bjt-print-mid { font-size: 19px; }
-.bjt-print-small { font-size: 15px; }
-
 .bjt-print-line {
   stroke: var(--gold);
   stroke-width: 2.5;
@@ -218,8 +206,6 @@
 .bjt-settings label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
 .bjt-settings fieldset { display: flex; gap: 8px; align-items: center; margin: 0; padding: 0; border: 0; }
 .bjt-settings legend { float: left; margin-right: 6px; }
-.bjt-settings-note { margin: 2px 0 0; color: var(--color-text-muted); font-size: 0.85rem; }
-.bjt-settings-note a { color: var(--gold-light); }
 
 .bjt-swatch {
   width: 26px;
@@ -231,6 +217,11 @@
 }
 
 .bjt-swatch[aria-pressed='true'] { border-color: var(--gold-light); }
+
+/* each swatch shows its own felt, not the table's current one */
+.bjt-swatch.felt-green { background: radial-gradient(circle, #1f7a4d, #0e4229); }
+.bjt-swatch.felt-blue { background: radial-gradient(circle, #1f5d8f, #0c2a47); }
+.bjt-swatch.felt-red { background: radial-gradient(circle, #8f2433, #45101a); }
 
 /* ---------- Dealer ---------- */
 /* She stands above the table. No z-index on these two boxes, so her body
