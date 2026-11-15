@@ -7,7 +7,7 @@ import { getProfile } from '../api/profile.js'
 import Avatar from '../components/Avatar.jsx'
 import BlackjackDealer from '../components/BlackjackDealer.jsx'
 import HowToPlayButton from '../components/HowToPlay.jsx'
-import { playTableSound } from '../audio/blackjackSounds.js'
+import { playTableSound, roundEndSound } from '../audio/blackjackSounds.js'
 import {
   CHIPS, MIN_BET, cardName, chipColor, chipsFor, dealerReaction, formatCoins,
   friendlyError, parseCard, resultTag, signed, sumChips, totalLabel,
@@ -29,7 +29,8 @@ const LOBBY = '/home'
 const PREFS_KEY = 'allin.blackjack.prefs'
 const STATS_KEY = 'allin.blackjack.stats'
 const LAST_BET_KEY = 'allin.blackjack.lastBet'
-const DEFAULT_PREFS = { muted: true, fast: false, felt: 'green', timer: false, autoNext: true }
+// sounds: the table's own switch (card 193); Profile's Sound Effects / Mute All still apply
+const DEFAULT_PREFS = { sounds: true, fast: false, felt: 'green', timer: false, autoNext: true }
 const EMPTY_STATS = { hands: 0, wins: 0, losses: 0, pushes: 0, blackjacks: 0, biggestWin: 0, streak: 0 }
 const TURN_SECONDS = 15
 const ACTION_KEYS = { h: 'hit', s: 'stand', d: 'double', p: 'split', r: 'surrender' }
@@ -172,7 +173,7 @@ export default function Blackjack() {
     const scale = reducedMotion ? 0.15 : prefsRef.current.fast ? 0.5 : 1
     timers.current.push(setTimeout(resolve, ms * scale))
   })
-  const sound = (name) => playTableSound(name, prefsRef.current.muted)
+  const sound = (name) => playTableSound(name, prefsRef.current.sounds)
   const commit = (next) => {
     tableRef.current = next
     setTable(next)
@@ -282,9 +283,7 @@ export default function Blackjack() {
     setStackState(target.net > 0 ? 'won' : target.net < 0 ? 'lost' : '')
 
     const results = target.hands.map((h) => h.result)
-    if (results.includes('blackjack')) sound('blackjack')
-    else if (target.net > 0) sound('win')
-    else if (results.every((r) => r === 'bust')) sound('bust')
+    sound(roundEndSound(target))
 
     setStats((s) => {
       const next = {
@@ -343,18 +342,27 @@ export default function Blackjack() {
         setShuffling(false)
       }
 
+      const before = round
       await animateTo(res.round)
       showBalance()
       setRound(res.round)
       if (action === 'deal') setChips([])
 
+      // a split hand that bust while the round goes on
+      const lastHand = before?.hands?.[before.activeHand]
+      const nowHand = res.round.hands[before?.activeHand ?? -1]
+      if (res.round.phase === 'player' && lastHand && nowHand?.status === 'bust') sound('bust')
+
       if (res.round.phase === 'insurance') {
+        sound('insurance')
         speak('Insurance?')
         setAnnounce('The dealer shows an Ace. Insurance is offered.')
       } else if (res.round.phase === 'over') {
         finishRound(res.round)
       } else {
         const hand = res.round.hands[res.round.activeHand]
+        // your turn starts, or play moves on to the next split hand
+        if (before?.phase !== 'player' || before.activeHand !== res.round.activeHand) sound('turn')
         setAnnounce(`Your hand: ${totalLabel(hand.cards)}. Dealer shows ${totalLabel([res.round.dealer.cards[0]])}.`)
       }
       setPhase(res.round.phase === 'betting' ? 'betting' : res.round.phase)
@@ -440,7 +448,12 @@ export default function Blackjack() {
   useEffect(() => {
     if (!prefs.timer || !turnKey) return undefined
     const t = setTimeout(() => act('stand'), TURN_SECONDS * 1000)
-    return () => clearTimeout(t)
+    // a tick each second for the last 5 seconds
+    const ticks = [5, 4, 3, 2, 1].map((left) => setTimeout(() => sound('tick'), (TURN_SECONDS - left) * 1000))
+    return () => {
+      clearTimeout(t)
+      ticks.forEach(clearTimeout)
+    }
   }, [turnKey, prefs.timer])
 
   // ---------- betting ----------
@@ -536,7 +549,7 @@ export default function Blackjack() {
             </button>
             {showSettings && (
               <div id="bj_settings" className="bjt-settings" role="dialog" aria-label="Table settings">
-                <label><input type="checkbox" checked={!prefs.muted} onChange={(e) => updatePrefs({ muted: !e.target.checked })} /> Table sounds</label>
+                <label><input type="checkbox" checked={prefs.sounds} onChange={(e) => updatePrefs({ sounds: e.target.checked })} /> Table sounds</label>
                 <label><input type="checkbox" checked={prefs.fast} onChange={(e) => updatePrefs({ fast: e.target.checked })} /> Fast animations</label>
                 <label><input type="checkbox" checked={prefs.timer} onChange={(e) => updatePrefs({ timer: e.target.checked })} /> {TURN_SECONDS}s turn timer</label>
                 <label><input type="checkbox" checked={prefs.autoNext} onChange={(e) => updatePrefs({ autoNext: e.target.checked })} /> Next hand by itself</label>
@@ -635,8 +648,8 @@ export default function Blackjack() {
                   ))}
                 </div>
                 <div className="bjt-bet-buttons">
-                  <button type="button" className="bjt-btn" disabled={busy || !chips.length} onClick={() => setChips([])}>Clear</button>
-                  <button type="button" className="bjt-btn" disabled={busy || !chips.length} onClick={() => setChips((c) => c.slice(0, -1))}>Undo</button>
+                  <button type="button" className="bjt-btn" disabled={busy || !chips.length} onClick={() => { setChips([]); sound('clear') }}>Clear</button>
+                  <button type="button" className="bjt-btn" disabled={busy || !chips.length} onClick={() => { setChips((c) => c.slice(0, -1)); sound('clear') }}>Undo</button>
                   <button type="button" className="bjt-btn" disabled={busy || !lastBet || balance === null || lastBet > balance} onClick={() => rebet(1)}>Rebet</button>
                   <button type="button" className="bjt-btn" disabled={busy || !lastBet || balance === null || lastBet * 2 > balance} onClick={() => rebet(2)}>Rebet x2</button>
                   <button type="button" id="bj_deal_button" className="bjt-deal" disabled={busy || bet < MIN_BET} onClick={() => act('deal')}>
