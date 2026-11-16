@@ -2,7 +2,8 @@
 // page, by game id (the same ids as howToPlay.js and gameArt.js). The odds
 // match the PHP game code: slotsGame.php picks 3 of 5 symbols at random,
 // coinFlipGame.php is random_int(0, 1), rouletteRules.php spins 0 to 36, and
-// blackjackGame.php plays both hands by itself (draw to 17). Nothing here
+// blackjackHands.php deals from a 6-deck shoe and the dealer stands on all
+// 17s (you choose Hit, Stand, Double, Split, Surrender). Nothing here
 // comes from the server.
 export const STRATEGIES = [
   {
@@ -28,11 +29,14 @@ export const STRATEGIES = [
   {
     gameId: 'blackjack',
     name: 'Blackjack',
-    odds: 'Both hands play by themselves and draw to 17, so luck decides each round.',
+    odds: 'Your choices matter here: playing each hand well keeps the house edge under 1%.',
     tips: [
-      'The only choice you make is the bet, so keep it a small part of your balance.',
-      'Blackjack (21 on the first two cards) pays 1.5 times your bet.',
-      'A tie gives your bet back, so you lose nothing on a push.',
+      'Stand on 17 or more (but hit Ace + 6, where the Ace can still count as 1). Always hit on 11 or less: you can\'t bust.',
+      'When the dealer shows 2 to 6, stand on 13 or more and let the dealer risk busting.',
+      'When the dealer shows 7 or higher, keep hitting until you reach 17.',
+      'Double on 11, and on 10 unless the dealer shows a 10 or an Ace.',
+      'Always split Aces and 8s. Never split 10s or 5s.',
+      'Skip insurance: over time it loses more than it saves.',
     ],
   },
   {

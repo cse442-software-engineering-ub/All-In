@@ -175,7 +175,6 @@ export default function CoinFlip() {
           <BalanceDisplay />
           <HowToPlayButton gameId="coin-flip" />
         </header>
-        <GameTips gameId="coin-flip" />
 
         <main className="cf-main">
           <p className="cf-eyebrow cf-eyebrow--muted cf-intro">Select your call &amp; bet</p>
@@ -277,6 +276,7 @@ export default function CoinFlip() {
             </section>
           </div>
         </main>
+        <GameTips gameId="coin-flip" />
       </div>
 
       {showNsf && (

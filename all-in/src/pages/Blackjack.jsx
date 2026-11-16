@@ -7,6 +7,7 @@ import { getProfile } from '../api/profile.js'
 import Avatar from '../components/Avatar.jsx'
 import BlackjackDealer from '../components/BlackjackDealer.jsx'
 import HowToPlayButton from '../components/HowToPlay.jsx'
+import GameTips from '../components/GameTips.jsx'
 import { playTableSound, roundEndSound } from '../audio/blackjackSounds.js'
 import {
   CHIPS, MIN_BET, cardName, chipColor, chipsFor, dealerReaction, formatCoins,
@@ -707,6 +708,8 @@ export default function Blackjack() {
         </details>
 
         <p className="bjt-sr" aria-live="polite">{announce}</p>
+
+        <GameTips gameId="blackjack" />
 
         {outOfChips && (
           <div className="bjt-modal-backdrop">

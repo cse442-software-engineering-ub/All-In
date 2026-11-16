@@ -8,6 +8,7 @@ import { LEAVE_REFUSED, abandonLobby, isLobbyGone, makeMove, messageKind, openGa
 import { getLevelInfo } from '../utils/level';
 import PokerChat, { MUTE_NOTICE } from '../components/PokerChat';
 import PokerDealer from '../components/PokerDealer';
+import GameTips from '../components/GameTips';
 import PokerWinPopup, { PokerGameWin } from '../components/PokerWinPopup';
 import { playPokerSound, playPokerSounds, pokerSoundsFor } from '../audio/pokerSounds';
 import { dealerLine, pokerEventsFor } from '../api/pokerEvents';
@@ -705,6 +706,7 @@ export default function PokerTable() {
           />
         </aside>
         </div>
+        <GameTips gameId="poker" />
 
         <button
           type="button"

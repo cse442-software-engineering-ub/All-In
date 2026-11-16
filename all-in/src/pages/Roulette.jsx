@@ -236,7 +236,6 @@ export default function Roulette() {
           <h1 id="roulette_title" className="ro-heading">Roulette</h1>
           <HowToPlayButton gameId="roulette" />
         </div>
-        <GameTips gameId="roulette" />
 
         <section className="ro-table">
           <div id="roulette_wheel" className={`ro-wheel${spinning ? ' is-spinning' : ''}`}>
@@ -317,6 +316,7 @@ export default function Roulette() {
             </ol>
           </div>
         </section>
+        <GameTips gameId="roulette" />
       </div>
 
       {showNsf && (
