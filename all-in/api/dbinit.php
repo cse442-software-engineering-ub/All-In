@@ -67,5 +67,18 @@ if ($dbConn->query($pokerLobbyCmd) === true){
     echo "error creating playerLobbies table\n";
 }
 
+// Blackjack (card 140): each player's shoe and round in progress, as the
+// JSON state from api/gameLogic/blackjackHands.php
+$blackjackRoundsCmd = "CREATE TABLE IF NOT EXISTS blackjackRounds (
+    uid CHAR(36) PRIMARY KEY,
+    state JSON NOT NULL
+)";
+
+if ($dbConn->query($blackjackRoundsCmd) === true){
+    echo "successfully created blackjackRounds table\n";
+} else {
+    echo "error creating blackjackRounds table\n";
+}
+
 $dbConn->close();
 echo "reset complete\n";

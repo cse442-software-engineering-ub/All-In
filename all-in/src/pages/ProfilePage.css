@@ -421,9 +421,19 @@
 .profile-cols {
   display: grid;
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: 22px;
+  /* Level and Friends on top; Collector Items fills the rest, both columns
+     wide (card 198) */
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "level friends"
+    "collect collect";
+  column-gap: 22px;
   height: 560px;
 }
+
+.profile-col-level { grid-area: level; }
+.profile-col-friends { grid-area: friends; }
+.profile-col-collect { grid-area: collect; }
 
 .profile-col {
   display: flex;
@@ -547,7 +557,8 @@
 /* As many medals per row as fit (components/Medal.jsx draws each one) */
 .profile-medals {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  /* auto-fit: the medals spread across the whole width */
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
   gap: 14px 8px;
   padding: 4px 2px;
 }
@@ -557,6 +568,12 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* The Friends box (card 198) only holds one row, so it is as tall as that
+   row instead of stretching down to match Collector Items */
+.profile-settings.profile-scrollbox {
+  flex: none;
 }
 
 .profile-row {
@@ -573,17 +590,7 @@
   transition: border-color 0.15s, background 0.15s;
 }
 
-/* Change Password is a button (it opens a pop-up) drawn like the link rows */
-button.profile-row {
-  width: 100%;
-  background: none;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-a.profile-row:hover,
-button.profile-row:hover {
+a.profile-row:hover {
   border-color: var(--color-accent-pink);
   background: rgba(255, 45, 149, 0.08);
 }
@@ -608,58 +615,6 @@ button.profile-row:hover {
   font-size: 1.4rem;
 }
 
-.profile-switch {
-  position: relative;
-  flex: none;
-  width: 48px;
-  height: 28px;
-  padding: 0;
-  border: 0;
-  border-radius: 999px;
-  background: #4a5068;
-  cursor: pointer;
-}
-
-.profile-switch::after {
-  content: '';
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: #ffffff;
-  transition: left 0.15s;
-}
-
-.profile-switch[aria-checked='true'] {
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
-  box-shadow: 0 0 12px rgba(255, 45, 149, 0.5);
-}
-
-.profile-switch[aria-checked='true']::after {
-  left: 24px;
-}
-
-.profile-logout {
-  flex: none;
-  width: 100%;
-  margin-top: 12px;
-  padding: 10px;
-  border: 1.5px solid var(--color-error);
-  border-radius: 999px;
-  background: rgba(255, 92, 122, 0.08);
-  color: var(--color-error);
-  font: 700 1.05rem var(--font-body);
-  cursor: pointer;
-  transition: background 0.15s, box-shadow 0.15s;
-}
-
-.profile-logout:hover {
-  background: rgba(255, 92, 122, 0.18);
-  box-shadow: 0 0 16px rgba(255, 92, 122, 0.35);
-}
-
 /* shown instead of the profile when profile.php can't be loaded */
 .profile-error {
   margin: 0;
@@ -674,8 +629,6 @@ button.profile-row:hover {
 .profile-avatar:focus-visible,
 .profile-picker-item:focus-visible,
 .profile-picker-close:focus-visible,
-.profile-switch:focus-visible,
-.profile-logout:focus-visible,
 .profile-back:focus-visible,
 .profile-row:focus-visible {
   outline: 2px solid var(--color-accent);
@@ -726,7 +679,12 @@ button.profile-row:hover {
 /* ---------- Tablets and phones: everything stacks, the page scrolls ---------- */
 @media (max-width: 900px) {
   .profile-page { width: auto; padding: 20px 24px 48px; }
-  .profile-cols { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .profile-cols {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: "level" "collect" "friends";
+    height: auto;
+  }
   /* the page scrolls here, so the boxes show everything instead */
   .profile-scrollbox { flex: none; }
   .profile-scrollarea { overflow: visible; padding-right: 0; }

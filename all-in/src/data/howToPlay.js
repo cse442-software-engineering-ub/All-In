@@ -24,11 +24,13 @@ export const HOW_TO_PLAY = {
   blackjack: {
     name: 'Blackjack',
     steps: [
-      'Pick a bet, then press Deal.',
-      'Cards count their number, J, Q and K count 10, and an Ace counts 11 or 1.',
-      "Your hand, then the dealer's, draws cards by itself until it reaches 17 or more.",
-      'Over 21 is a bust and loses. Otherwise the higher total wins your bet, and a tie returns it.',
-      '21 with your first two cards is Blackjack and pays 1.5 times your bet.',
+      'Click chips to build your bet (at least 1,000), then press Deal. Undo, Clear and Rebet change the bet.',
+      'Cards count their number, J, Q and K count 10, and an Ace counts 11 or 1. Get closer to 21 than the dealer without going over.',
+      'Hit (H) takes a card. Stand (S) keeps your hand. Double (D) doubles your bet for exactly one more card.',
+      'Split (P) turns two cards of the same value into two hands, each with its own bet (up to 4 hands). Split Aces get one card each.',
+      'Surrender (R), only as your first move, gives up the hand and returns half your bet.',
+      'If the dealer shows an Ace you are offered Insurance (half your bet, pays 2 to 1 if the dealer has Blackjack).',
+      'The dealer draws to 16 and stands on all 17s. Over 21 is a bust. A win pays 1 to 1, a tie returns your bet, and Blackjack (21 with your first two cards) pays 3 to 2.',
     ],
   },
   roulette: {

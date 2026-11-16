@@ -189,10 +189,11 @@ function updateMusicVolume() {
   if (music.gain) music.gain.gain.value = volume;
 }
 
-// Shows a notification. kind is 'general' or 'dailyBonus'. There are no
-// notification settings, so it's always shown. Returns true.
-export function notify(message, kind = 'general') {
-  const notification = { id: Date.now() + Math.random(), message, kind };
+// Shows a notification. kind is 'general', 'dailyBonus' or 'friendRequest'.
+// With href (e.g. '#/friends') the notification is a link there. There are
+// no notification settings, so it's always shown. Returns true.
+export function notify(message, kind = 'general', { href } = {}) {
+  const notification = { id: Date.now() + Math.random(), message, kind, href };
   notificationListeners.forEach((listener) => listener(notification));
   return true;
 }

@@ -1,5 +1,5 @@
-/* The bar at the bottom of the screen (Home). Settings moved onto Profile
-   (card 181), so it has three buttons. A page can set
+/* The bar at the bottom of the screen (Home and Settings): Leaderboard,
+   Profile, Statistics and Settings (back since card 198). A page can set
    --nav-height and --max-width to fit it to its own layout; otherwise it's
    72px tall (80px on desktop) and 480px wide. Colors come from the shared
    casino tokens in App.css, so it looks the same on every page. */
@@ -15,7 +15,7 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   background: rgba(8, 11, 34, 0.92);
   backdrop-filter: blur(10px);
   border-top: 2px solid rgba(240, 180, 41, 0.55);

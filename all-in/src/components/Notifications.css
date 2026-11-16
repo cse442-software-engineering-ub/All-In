@@ -23,3 +23,23 @@
 .notification-dailyBonus {
   border-color: var(--app-gold);
 }
+
+/* Friend requests (card 198): pink, like the Friends page, and a link to it */
+.notification-friendRequest {
+  border-color: #ff2d95;
+}
+
+.notification-link {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.notification-link:hover {
+  border-color: var(--app-gold);
+}
+
+.notification-link:focus-visible {
+  outline: 2px solid var(--app-gold);
+  outline-offset: 2px;
+}

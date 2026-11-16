@@ -14,6 +14,7 @@ import coinIcon from '../assets/games/coin-icon.svg'
 import '../styles/theme.css'
 import './CoinFlip.css'
 import HowToPlayButton from '../components/HowToPlay.jsx'
+import GameTips from '../components/GameTips.jsx'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 const LOBBY = '/home' // Home, where all the game cards are (card 89)
@@ -164,6 +165,7 @@ export default function CoinFlip() {
           <BalanceDisplay />
           <HowToPlayButton gameId="coin-flip" />
         </header>
+        <GameTips gameId="coin-flip" />
 
         <main className="cf-main">
           <p className="cf-eyebrow cf-eyebrow--muted cf-intro">Select your call &amp; bet</p>

@@ -6,8 +6,6 @@ import { useAuth } from '../context/AuthContext';
 import { getLevelInfo } from '../utils/level';
 import Medal from '../components/Medal';
 import ProfileBackdrop from '../components/ProfileBackdrop';
-import SoundSettings from '../components/SoundSettings';
-import ChangePasswordModal from '../components/ChangePasswordModal';
 import './ProfilePage.css';
 
 const DEFAULT_AVATAR = 'avatars/default.png';
@@ -31,9 +29,9 @@ const COLLECTIBLES = [
   { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem' },
 ];
 
-// Account Settings: Change Password opens a pop-up (card 184), Friends is a
-// link, and the sound settings come below them (card 181).
-const SETTINGS_LINKS = [
+// The Friends box (card 198): everything else that used to be here (Change
+// Password, the sound settings and Log Out) is on the Settings page again.
+const FRIEND_LINKS = [
   { icon: '👥', label: 'Friends', to: '/friends' },
 ];
 
@@ -43,8 +41,6 @@ function ProfilePage() {
 
   // 'loading' until profile.php answers, then 'loaded' or 'error'
   const [status, setStatus] = useState('loading');
-  // the Change Password pop-up (card 184)
-  const [passwordOpen, setPasswordOpen] = useState(false);
   const [profile, setProfile] = useState(null);
 
   // api/avatars.json: null while loading, false if it couldn't be loaded
@@ -140,7 +136,7 @@ function ProfilePage() {
           <Link to="/home" className="profile-back" aria-label="Back to Home">←</Link>
           <div>
             <h1 id="profile_heading">Profile</h1>
-            <p>Manage your avatar, level, and account</p>
+            <p>Manage your avatar, level, and friends</p>
           </div>
         </div>
 
@@ -157,39 +153,19 @@ function ProfilePage() {
             onClosePicker={() => setPickerOpen(false)}
             onPick={handlePick}
             avatarMsg={avatarMsg}
-            onNotLoggedIn={sendToLogin}
-            onChangePassword={() => setPasswordOpen(true)}
-            onLogOut={() => {
-              // Drop the saved login and go to the landing page (Story 12)
-              logout();
-              navigate('/', { replace: true });
-            }}
           />
         )}
       </div>
 
-      {passwordOpen && (
-        <ChangePasswordModal
-          onClose={() => setPasswordOpen(false)}
-          onLoggedOut={sendToLogin}
-          onDone={() => {
-            // The server ended this login, so drop it and ask for the new
-            // password on the login page
-            navigate('/login', { replace: true, state: { passwordReset: true } });
-            logout();
-          }}
-        />
-      )}
     </div>
   );
 }
 
 // Everything below the page heading, drawn from profile.php's data, inside
-// the gold frame: the player card on top, then Level and Collector Items on
-// the left and Account Settings on the right (stacked on phones).
+// the gold frame: the player card on top, then Level and Friends side by
+// side, then Collector Items across the whole width (stacked on phones).
 function ProfileDetails({
   profile, avatars, pickerOpen, onTogglePicker, onClosePicker, onPick, avatarMsg,
-  onNotLoggedIn, onChangePassword, onLogOut,
 }) {
   const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
   const title = profile.title || DEFAULT_TITLE;
@@ -243,8 +219,10 @@ function ProfileDetails({
         )}
       </section>
 
+      {/* Level and Friends side by side, Collector Items across the whole
+          width under them (card 198); on phones they stack */}
       <div className="profile-cols">
-        <div className="profile-col">
+        <div className="profile-col profile-col-level">
           <div className="profile-section-head">
             <span className="profile-section-icon" aria-hidden="true">⭐</span>
             <h2>Level</h2>
@@ -264,7 +242,9 @@ function ProfileDetails({
               </div>
             </div>
           </section>
+        </div>
 
+        <div className="profile-col profile-col-collect">
           <div className="profile-section-head">
             <span className="profile-section-icon" aria-hidden="true">🏆</span>
             <h2>Collector Items</h2>
@@ -283,28 +263,21 @@ function ProfileDetails({
           </section>
         </div>
 
-        <div className="profile-col">
+        <div className="profile-col profile-col-friends">
           <div className="profile-section-head">
-            <span className="profile-section-icon" aria-hidden="true">⚙️</span>
-            <h2>Account Settings</h2>
+            <span className="profile-section-icon" aria-hidden="true">👥</span>
+            <h2 id="profile_friends_heading">Friends</h2>
           </div>
           <section className="profile-card profile-scrollbox profile-settings">
             <div className="profile-scrollarea">
-              <button type="button" id="profile_change_password" className="profile-row" onClick={onChangePassword}>
-                <span className="profile-row-icon">🔑</span>
-                <span className="profile-row-text">Change Password</span>
-                <span className="profile-row-chevron">›</span>
-              </button>
-              {SETTINGS_LINKS.map((row) => (
+              {FRIEND_LINKS.map((row) => (
                 <Link key={row.to} to={row.to} className="profile-row">
                   <span className="profile-row-icon">{row.icon}</span>
                   <span className="profile-row-text">{row.label}</span>
                   <span className="profile-row-chevron">›</span>
                 </Link>
               ))}
-              <SoundSettings onNotLoggedIn={onNotLoggedIn} />
             </div>
-            <button id="profile_logout" type="button" className="profile-logout" onClick={onLogOut}>⎋ Log Out</button>
           </section>
         </div>
       </div>

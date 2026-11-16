@@ -62,3 +62,5 @@ Each task card names the file its test uses.
 | `roulette_logged_out.json` | `rouletteGame.php`: an expired or missing login | card 175 |
 | `roulette_bad_bet.json` | `rouletteGame.php`: a bet type the server doesn't know | card 175 |
 | `roulette_not_json.txt` | `rouletteGame.php`: a reply that isn't JSON | card 175 |
+| `slots_win.json` | `api/slotsGame.php`: three BELLs, a 1000 bet pays 3000 (nothing unlocked) | card 196 |
+| `slots_loss.json` | `slotsGame.php`: 7, CHERRY, BAR, no match, -1000 | card 196 |

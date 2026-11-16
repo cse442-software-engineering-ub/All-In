@@ -3,12 +3,14 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getProfile } from '../api/profile';
 import { ApiError } from '../api/client';
-import { clearCurrentLobby, loadCurrentLobby } from '../api/poker';
+import { clearCurrentLobby, deleteLobby, loadCurrentLobby } from '../api/poker';
 import { LEAVE_REFUSED, abandonLobby, isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
 import { getLevelInfo } from '../utils/level';
-import PokerChat from '../components/PokerChat';
+import PokerChat, { MUTE_NOTICE } from '../components/PokerChat';
 import PokerDealer from '../components/PokerDealer';
 import PokerWinPopup, { PokerGameWin } from '../components/PokerWinPopup';
+import { playPokerSound, playPokerSounds, pokerSoundsFor } from '../audio/pokerSounds';
+import { dealerLine, pokerEventsFor } from '../api/pokerEvents';
 import './PokerTable.css';
 
 // Poker table (#/poker, cards 169 and 170): an oval table with up to 5 seats
@@ -24,6 +26,8 @@ const HOME = '/home';
 const TURN_SECONDS = 20; // abandon branch: getGameState folds a player after 20 s
 const POKER_LOBBIES = '/lobbies';
 const CLOSED_MS = 3000;
+// at this width and up the chat sits beside the table (PokerTable.css)
+const WIDE_SCREEN = '(min-width: 1100px)';
 const RECONNECT_MS = 2000; // reopen the game stream after it drops
 const DEFAULT_AVATAR = 'avatars/default.png';
 const DEFAULT_TITLE = 'Rookie';
@@ -70,7 +74,8 @@ function PlayingCard({ card, mark }) {
   );
 }
 
-// Avatar, title, name, LEVEL pill and chips, styled like the Profile page
+// Avatar with a chip-count bubble, then title, name and LEVEL pill, styled
+// like the Profile page
 // children: shown on the avatar (your win chip)
 function Who({ idBase, player, smallBlind, bigBlind, children }) {
   const pr = { title: player.title, level: getLevelInfo(player.lifetimeGains).level };
@@ -85,6 +90,10 @@ function Who({ idBase, player, smallBlind, bigBlind, children }) {
             {bigBlind && <span className="pk-tag is-bb">BB</span>}
           </span>
         )}
+        {/* how many chips they have, in a bubble under the avatar */}
+        <span id={`${idBase}_chips`} className="pk-chips">
+          {fmt(player.balance)}<span className="pk-sr"> chips</span>
+        </span>
         {children}
       </div>
       <div className="pk-who-text">
@@ -92,7 +101,6 @@ function Who({ idBase, player, smallBlind, bigBlind, children }) {
         <div id={`${idBase}_name`} className="pk-name" title={player.username}>{player.username}</div>
         <div className="pk-pills">
           <span id={`${idBase}_level`} className="pk-level">LEVEL {pr.level ?? 1}</span>
-          <span id={`${idBase}_chips`} className="pk-chips">{fmt(player.balance)} chips</span>
         </div>
       </div>
     </div>
@@ -103,7 +111,7 @@ function BetChip({ id, amount }) {
   // The slot always takes room, so cards don't move when a bet appears
   return (
     <div id={id} className="pk-bet" style={amount ? undefined : { visibility: 'hidden' }}>
-      <i aria-hidden="true" />{fmt(amount || 0)}
+      {fmt(amount || 0)}
     </div>
   );
 }
@@ -111,13 +119,23 @@ function BetChip({ id, amount }) {
 // Countdown ring on the avatar of the player whose turn it is: the ring
 // empties and the seconds count down to the server's deadline (curr_time_left,
 // counted on locally between updates). Red and pulsing for the last 5 s.
-function TurnTimer({ deadline }) {
+// mine: it's your turn, so the last 5 seconds tick (card 195). tickRef keeps
+// the last tick across server updates (each one restarts the timer), so a
+// second never ticks twice: { key: the turn, secs }.
+function TurnTimer({ deadline, mine = false, tickRef, turnKey }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, []);
   const secs = Math.max(0, Math.ceil((deadline.at - now) / 1000));
+  useEffect(() => {
+    if (!mine || !tickRef || secs < 1 || secs > 5) return;
+    const last = tickRef.current;
+    if (last && last.key === turnKey && secs >= last.secs) return;
+    tickRef.current = { key: turnKey, secs };
+    playPokerSound('tick');
+  }, [mine, secs, tickRef, turnKey]);
   const frac = Math.min(1, Math.max(0, (deadline.at - now) / (Math.max(TURN_SECONDS, deadline.total) * 1000)));
   return (
     <>
@@ -152,7 +170,7 @@ function Seat({ n, player, spot, game, deadline }) {
   );
   const bet = <BetChip id={`${id}_bet`} amount={player.bet} />;
   const side = x < 10 ? 'is-left' : x > 90 ? 'is-right' : null; // pushed to the very edge on narrow phones
-  const cls = ['pk-seat', side, isTurn && 'is-turn', player.folded && 'is-folded', out && 'is-out', gone && 'is-gone', won && 'is-winner']
+  const cls = ['pk-seat', side, y < 50 ? 'is-top' : 'is-bottom', isTurn && 'is-turn', player.folded && 'is-folded', out && 'is-out', gone && 'is-gone', won && 'is-winner']
     .filter(Boolean).join(' ');
   return (
     <div id={id} className={cls} style={{ left: `${x}%`, top: `${y}%` }}>
@@ -162,16 +180,20 @@ function Seat({ n, player, spot, game, deadline }) {
   );
 }
 
-// The raise dropdown: Min, ½ Pot, Pot, All-in and a Custom box
-function RaisePicker({ options, low, max, enabled, onRaise }) {
+// Raise (card 172 move bar): the bar's Raise button opens a panel above it
+// with a slider from the smallest raise to all your chips, quick Min, ½ Pot,
+// Pot and All-in amounts, and a button to confirm. Same rules as before:
+// low is the smallest raise, max is all your chips. Esc or Cancel closes it.
+function RaisePanel({ options, low, max, enabled, onRaise }) {
   const [open, setOpen] = useState(false);
-  const [pick, setPick] = useState('min');
-  const [custom, setCustom] = useState('');
+  const [value, setValue] = useState(low);
   const boxRef = useRef(null);
+  const sliderRef = useRef(null);
 
-  // Click anywhere else, or press Escape, to close the menu
+  useEffect(() => { if (!enabled) setOpen(false); }, [enabled]);
   useEffect(() => {
     if (!open) return undefined;
+    sliderRef.current?.focus({ preventScroll: true });
     const onDown = (e) => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
     const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', onDown);
@@ -182,86 +204,74 @@ function RaisePicker({ options, low, max, enabled, onRaise }) {
     };
   }, [open]);
 
-  useEffect(() => { if (!enabled) setOpen(false); }, [enabled]);
-
-  const choice = options.find((o) => o.key === pick);
-  let value = choice ? choice.amount : Number(custom.trim());
-  let error = '';
-  if (!choice) {
-    const raw = custom.trim();
-    if (raw === '' || !/^-?\d+$/.test(raw)) error = 'Enter a whole number of chips.';
-    else if (value < low) error = `The smallest raise is to ${fmt(low)}.`;
-    else if (value > max) error = `You only have ${fmt(max)} chips.`;
-  }
-  if (error) value = null;
-
-  const label = choice ? `${choice.label} · ${fmt(choice.amount)}` : `Custom${custom.trim() ? ` · ${custom.trim()}` : ''}`;
-  const buttonText = value === null ? 'Raise' : value >= max ? `All-in ${fmt(max)}` : `Raise to ${fmt(value)}`;
+  const amount = Math.min(max, Math.max(low, Math.round(Number(value) || low)));
+  const allIn = amount >= max;
+  const fill = max > low ? ((amount - low) / (max - low)) * 100 : 100;
+  const confirm = () => { setOpen(false); onRaise(amount); };
 
   return (
-    <div className="pk-raise">
-      <div className="pk-raise-row">
-        <div className="pk-dd" ref={boxRef}>
-          <button
-            type="button"
-            id="poker_raise_choice"
-            className={`pk-dd-btn${error && enabled ? ' is-bad' : ''}`}
-            aria-haspopup="listbox"
-            aria-expanded={open}
-            disabled={!enabled}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <span>{label}</span><span aria-hidden="true">▾</span>
-          </button>
-          {open && (
-            <div id="poker_raise_menu" className="pk-dd-menu" role="listbox">
-              <div className="pk-dd-title">Raise your total bet to</div>
-              {options.map((o) => (
-                <button
-                  key={o.key}
-                  type="button"
-                  id={`poker_raise_${o.key}`}
-                  className="pk-dd-opt"
-                  role="option"
-                  aria-selected={pick === o.key}
-                  onClick={() => { setPick(o.key); setCustom(''); setOpen(false); }}
-                >
-                  <span>{o.label}</span><b>{fmt(o.amount)}</b>
-                </button>
-              ))}
-              <label className="pk-dd-custom">
-                <span>Custom</span>
-                <input
-                  id="poker_raise_input"
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="Amount"
-                  value={custom}
-                  onChange={(e) => { setPick('custom'); setCustom(e.target.value); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') setOpen(false); }}
-                />
-              </label>
-            </div>
-          )}
+    <div className="pk-raisebox" ref={boxRef}>
+      <button
+        type="button"
+        id="poker_raise_open"
+        className={`pk-btn is-raise${open ? ' is-open' : ''}`}
+        aria-expanded={open}
+        aria-controls="poker_raise_panel"
+        disabled={!enabled}
+        onClick={() => { setValue(low); setOpen((o) => !o); }}
+      >
+        Raise
+      </button>
+      {open && (
+        <div id="poker_raise_panel" className="pk-raisepanel" role="dialog" aria-label="Raise">
+          <div className="pk-raise-top">
+            <span className="pk-raise-label">Raise to</span>
+            <output id="poker_raise_amount" htmlFor="poker_raise_slider" className="pk-raise-amount">
+              {allIn ? `All-in ${fmt(max)}` : fmt(amount)}
+            </output>
+            <button type="button" id="poker_raise_cancel" className="pk-raise-x" aria-label="Cancel" onClick={() => setOpen(false)}>×</button>
+          </div>
+          <input
+            id="poker_raise_slider"
+            ref={sliderRef}
+            className="pk-slider"
+            type="range"
+            min={low}
+            max={max}
+            step="1"
+            value={amount}
+            disabled={max <= low}
+            style={{ '--fill': `${fill}%` }}
+            aria-label="Raise amount"
+            aria-valuetext={`${fmt(amount)} chips`}
+            onChange={(e) => setValue(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') confirm(); }}
+          />
+          <div className="pk-raise-ends" aria-hidden="true"><span>{fmt(low)}</span><span>{fmt(max)}</span></div>
+          <div className="pk-presets">
+            {options.map((o) => (
+              <button key={o.key} type="button" id={`poker_raise_${o.key}`}
+                className={`pk-preset${o.amount === amount ? ' is-on' : ''}`} onClick={() => setValue(o.amount)}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <div className="pk-raise-go">
+            <button type="button" id="poker_raise" className="pk-btn is-raise" onClick={confirm}>
+              {allIn ? `All-in ${fmt(max)}` : `Raise to ${fmt(amount)}`}
+            </button>
+          </div>
         </div>
-        <button
-          type="button"
-          id="poker_raise"
-          className="pk-btn is-raise"
-          disabled={!enabled || value === null}
-          onClick={() => onRaise(value)}
-        >
-          {buttonText}
-        </button>
-      </div>
-      <p id="poker_raise_error" className="pk-raise-error" role="alert">{enabled ? error : ''}</p>
+      )}
     </div>
   );
 }
 
-// The back arrow's box. 'confirm': Leave or Stay (Stay has focus, so Enter
-// doesn't leave by accident). 'host': the host can't leave mid-game; OK.
+// The back arrow's box. Stay has focus, so Enter doesn't leave by accident;
 // Esc and clicking outside close it.
+//   'confirm': a player leaving (Leave or Stay)
+//   'host':    the host leaving (card 192): a warning that it ends the game
+//              for everyone, then Leave & end game or Stay
 function LeaveBox({ kind, leaving, error, onLeave, onClose }) {
   const firstRef = useRef(null);
   useEffect(() => { firstRef.current?.focus({ preventScroll: true }); }, [kind]);
@@ -277,20 +287,16 @@ function LeaveBox({ kind, leaving, error, onLeave, onClose }) {
         aria-labelledby="poker_leave_title" aria-describedby="poker_leave_text" onClick={(e) => e.stopPropagation()}>
         <h2 id="poker_leave_title">{host ? "You're the host" : 'Leave the game?'}</h2>
         <p id="poker_leave_text">
-          {host ? "You're the host, so you can't leave until the game ends." : "You'll lose the chips you've put in."}
+          {host
+            ? 'If you leave, the game ends for everyone and the lobby closes. No one wins or loses their entry cost.'
+            : "You'll lose the chips you've put in."}
         </p>
         {error && <p id="poker_leave_error" className="pk-leave-error" role="alert">{error}</p>}
         <div className="pk-leave-btns">
-          {host ? (
-            <button ref={firstRef} type="button" id="poker_host_ok" className="pk-btn is-raise" onClick={onClose}>OK</button>
-          ) : (
-            <>
-              <button ref={firstRef} type="button" id="poker_leave_stay" className="pk-btn is-call" onClick={onClose} disabled={leaving}>Stay</button>
-              <button type="button" id="poker_leave_go" className="pk-btn is-fold" onClick={onLeave} disabled={leaving}>
-                {leaving ? 'Leaving…' : 'Leave'}
-              </button>
-            </>
-          )}
+          <button ref={firstRef} type="button" id="poker_leave_stay" className="pk-btn is-call" onClick={onClose} disabled={leaving}>Stay</button>
+          <button type="button" id={host ? 'poker_host_leave' : 'poker_leave_go'} className="pk-btn is-fold" onClick={onLeave} disabled={leaving}>
+            {leaving ? 'Leaving…' : host ? 'Leave & end game' : 'Leave'}
+          </button>
         </div>
       </div>
     </div>
@@ -304,11 +310,52 @@ export default function PokerTable() {
   const [myName, setMyName] = useState(null); // your username, to find your seat
   const [raw, setRaw] = useState(null); // the newest game update from the server
   const [gameOver, setGameOver] = useState(null); // { winner } once the server goes back to the waiting room
-  const [closed, setClosed] = useState(false);
-  const [chatOpen, setChatOpen] = useState(false); // the chat panel on narrower screens
+  // The lobby was deleted: 'game' (the host left mid-game, card 192) or 'lobby'
+  const [closed, setClosed] = useState(null);
+  // The chat starts open on wide screens and closed on narrower ones; its "-"
+  // button hides it on both (card 199)
+  const [chatOpen, setChatOpen] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia?.(WIDE_SCREEN).matches,
+  );
+  const chatToggle = useRef(null);
+  const [lastChat, setLastChat] = useState(null); // the newest chat message, for the chat bar
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
   const sending = useRef(false);
+  const lastRaw = useRef(null); // the update before this one, to work out what to play
+  const lastTick = useRef(null); // the turn timer's last tick (see TurnTimer)
+  // What the dealer is saying: the last two moves, { id, text } (card 172)
+  const [says, setSays] = useState([]);
+  const sayId = useRef(0);
+  const sayTimer = useRef(null);
+  // Tip the dealer (card 172): only an animation, it never costs real chips.
+  // tip: the chip in flight { id, x, y, dx, dy } and where the -25 shows;
+  // thanks: counts tips, so the dealer plays her thank-you each time
+  const [tip, setTip] = useState(null);
+  const [thanks, setThanks] = useState(0);
+  const [tipOpen, setTipOpen] = useState(false); // the "Tip the dealer?" bubble
+  const tipBoxRef = useRef(null);
+  const tipTimers = useRef([]);
+
+  useEffect(() => {
+    if (!tipOpen) return undefined;
+    const onDown = (e) => { if (tipBoxRef.current && !tipBoxRef.current.contains(e.target)) setTipOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setTipOpen(false); };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [tipOpen]);
+
+  // Adds a line to what the dealer is saying: she keeps the last two and
+  // goes quiet 5 s after the last one
+  const dealerSays = useCallback((text) => {
+    setSays((old) => [...old, { id: ++sayId.current, text }].slice(-2));
+    clearTimeout(sayTimer.current);
+    sayTimer.current = setTimeout(() => setSays([]), 5000);
+  }, []);
   const [win, setWin] = useState(null); // { amount, key }: you just won a hand
   const lastBalance = useRef(null); // your chips in the previous update
   const closeWin = useCallback(() => setWin(null), []);
@@ -355,7 +402,7 @@ export default function PokerTable() {
             stopped = true;
             stop();
             clearCurrentLobby();
-            setClosed(true);
+            setClosed(sawGame ? 'game' : 'lobby');
             closeTimer = setTimeout(() => navigate(POKER_LOBBIES, { replace: true }), CLOSED_MS);
           }
         },
@@ -381,6 +428,21 @@ export default function PokerTable() {
     if (before !== null && balance > before) setWin({ amount: balance - before, key: Date.now() });
   }, [raw, myName]);
 
+  // Sound effects for what changed since the last update (card 195)
+  useEffect(() => {
+    if (!raw || messageKind(raw) !== 'game' || !myName) return;
+    const before = lastRaw.current;
+    lastRaw.current = raw;
+    playPokerSounds(pokerSoundsFor(before, raw, myName));
+    // ...and the dealer says what happened (card 172). Her bubble keeps the
+    // last two lines and goes quiet 5 s after the last one.
+    pokerEventsFor(before, raw, myName).map(dealerLine).filter(Boolean).forEach(dealerSays);
+  }, [raw, myName, dealerSays]);
+  useEffect(() => () => {
+    clearTimeout(sayTimer.current);
+    tipTimers.current.forEach(clearTimeout);
+  }, []);
+
   // Turn timer: every update says how many seconds the current player has left
   useEffect(() => {
     if (!raw || messageKind(raw) !== 'game') return;
@@ -398,9 +460,17 @@ export default function PokerTable() {
     return (
       <div id="poker_page" className="pk">
         <div className="pk-inner">
-          <p id="poker_status" className="pk-message" role="status">
-            {closed ? 'The host closed the lobby' : 'Joining the game…'}
-          </p>
+          {closed === 'game' ? (
+            // The host left mid-game (card 192)
+            <div className="pk-overlay-box pk-ended" role="status">
+              <h2 id="poker_status">The host left, so the game has ended.</h2>
+              <p id="poker_status_detail">No one wins or loses their entry cost. Taking you back to Poker Lobbies…</p>
+            </div>
+          ) : (
+            <p id="poker_status" className="pk-message" role="status">
+              {closed ? 'The host closed the lobby' : 'Joining the game…'}
+            </p>
+          )}
         </div>
       </div>
     );
@@ -434,9 +504,11 @@ export default function PokerTable() {
 
   // Send a move. bet is your total for this round. A fold still sends the
   // bet to match (makeMove.php checks the bet before it looks at the fold).
-  const send = (folded, bet, text) => {
+  // sound: what your move sounds like, played straight away (card 195)
+  const send = (folded, bet, text, sound) => {
     if (sending.current) return;
     sending.current = true;
+    playPokerSound(sound);
     setNotice('');
     setMoved({ text, turnKey });
     makeMove({ lobbyId: saved.lobbyId, playerId: saved.playerId, folded, bet })
@@ -454,7 +526,7 @@ export default function PokerTable() {
   else if (game.out) message = "You're out of chips. You can keep watching.";
   else if (myTurn) message = toCall ? `Your turn: ${fmt(toCall)} to call` : 'Your turn';
   else if (game.result) message = 'Next hand starts in a moment…';
-  else if (game.turn) message = `Waiting for ${game.turn}…`;
+  // whose turn it is already shows on their seat (Thinking… and the timer)
 
   let banner = '';
   if (game.result) {
@@ -469,27 +541,55 @@ export default function PokerTable() {
 
   const iWon = gameOver?.winner === game.me;
 
-  // The back arrow leaves the game: players confirm first and go Home; the
-  // host can't leave mid-game (the server would have to end it for everyone)
+  // The back arrow leaves the game. Players confirm and go Home
+  // (abandonLobby: the game skips them). The host is warned that leaving ends
+  // the game for everyone, then deleteLobby closes it (card 192); the other
+  // players' tables see the lobby is gone and say the host left.
   const onBack = () => {
     if (gameOver) { navigate(LOBBY); return; }
     setLeaveError('');
     setLeaveBox(saved.isHost ? 'host' : 'confirm');
   };
   const closeLeaveBox = () => { if (!leaving) setLeaveBox(null); };
+
+  // Tip the dealer: a chip flies from your chip bubble to her, "-25" floats
+  // off your chips and she thanks you. Just for fun: nothing is sent to the
+  // server and your chips don't change.
+  const tipDealer = () => {
+    setTipOpen(false);
+    if (tip) return;
+    const from = document.getElementById('poker_my_chips')?.getBoundingClientRect();
+    const to = document.querySelector('.pk-dealer')?.getBoundingClientRect();
+    if (!from || !to) return;
+    const x = from.left + from.width / 2;
+    const y = from.top + from.height / 2;
+    setTip({ id: Date.now(), x, y, dx: to.left + to.width * 0.5 - x, dy: to.top + to.height * 0.62 - y });
+    playPokerSound('chips');
+    tipTimers.current.push(setTimeout(() => {
+      setThanks((n) => n + 1);
+      dealerSays('Thank you, darling! ♥');
+    }, 850));
+    tipTimers.current.push(setTimeout(() => setTip(null), 1500));
+  };
   const leaveGame = () => {
     if (leaving) return;
     setLeaving(true);
     setLeaveError('');
-    abandonLobby({ lobbyId: saved.lobbyId, playerId: saved.playerId })
-      .then(() => {
-        clearCurrentLobby();
-        navigate(HOME);
-      })
+    const host = leaveBox === 'host';
+    const done = () => {
+      clearCurrentLobby();
+      navigate(HOME);
+    };
+    const leave = host
+      ? deleteLobby({ lobbyId: saved.lobbyId })
+      : abandonLobby({ lobbyId: saved.lobbyId, playerId: saved.playerId });
+    leave
+      .then(done)
       .catch((err) => {
         setLeaving(false);
         const msg = err instanceof ApiError ? err.message : '';
-        if (msg === LEAVE_REFUSED.host) setLeaveBox('host');
+        if (host && msg === 'lobby does not exist') done(); // already gone
+        else if (msg === LEAVE_REFUSED.host) setLeaveBox('host'); // the server says you're the host
         else if (msg === LEAVE_REFUSED.waiting) navigate(LOBBY);
         else setLeaveError("Couldn't leave the game. Try again.");
       });
@@ -508,20 +608,50 @@ export default function PokerTable() {
           <div id="poker_blinds" className="pk-blinds">Blinds {game.blinds[0]} / {game.blinds[1]}</div>
         </div>
 
-        {/* The table on the left and, on wide screens, the chat beside it; on
-            narrower screens the chat opens from the Chat button instead */}
-        <div className="pk-layout">
+        {/* Wide screens: the table across the top, then the chat (bottom left)
+            and your seat and buttons (bottom right), like a real poker
+            client. Narrower screens stack them, and the chat opens from the
+            chat bar. The chat's "-" hides it on both (card 199). */}
+        <div className={`pk-layout${chatOpen ? '' : ' is-chat-closed'}`}>
         <div className="pk-main">
         <div id="poker_table" className="pk-table">
-          <PokerDealer />
-          <span className="pk-felt-logo" aria-hidden="true">ALL <b>IN</b></span>
+          <PokerDealer thanks={thanks} />
+          {/* click the dealer to tip her (just for fun, it doesn't use your chips) */}
+          <div className="pk-tipwrap" ref={tipBoxRef}>
+            <button type="button" id="poker_dealer" className="pk-dealer-hit" aria-label="The dealer: tip her"
+              aria-expanded={tipOpen} aria-controls="poker_tip_box" disabled={Boolean(gameOver)}
+              onClick={() => setTipOpen((o) => !o)} />
+            {tipOpen && (
+              <div id="poker_tip_box" className="pk-tipbox" role="dialog" aria-label="Tip the dealer">
+                <p>Tip the dealer? <span aria-hidden="true">♥</span></p>
+                <div className="pk-tipbox-btns">
+                  <button type="button" id="poker_tip" className="pk-btn is-raise" onClick={tipDealer} disabled={Boolean(tip)}>Tip 25</button>
+                  <button type="button" id="poker_tip_close" className="pk-btn is-ghost" onClick={() => setTipOpen(false)}>No thanks</button>
+                </div>
+                <small>Just for fun: it doesn't use your chips.</small>
+              </div>
+            )}
+          </div>
+          {/* the dealer calls out every move */}
+          <div id="poker_dealer_says" className={`pk-says${says.length ? ' is-on' : ''}`} role="status" aria-live="polite">
+            {/* key: each new line pops the bubble again */}
+            <div key={says.length ? says[says.length - 1].id : 0} className="pk-says-pop">
+              <span className="pk-says-outline" aria-hidden="true" />
+              <span className="pk-says-lines" aria-hidden="true" />
+              <i className="pk-says-heart" aria-hidden="true">♥</i>
+              {says.map((s, i) => (
+                <p key={s.id} className={i === says.length - 1 ? 'is-new' : 'is-old'}>{s.text}</p>
+              ))}
+            </div>
+          </div>
           <div className="pk-center">
             <div id="poker_stage" className="pk-stage">{game.stage}</div>
             {banner && <div id="poker_hand_result" className="pk-banner" role="status">{banner}</div>}
+            {/* the pot above the board, where your own cards never cover it */}
+            {game.pot > 0 && <div id="poker_pot" className="pk-pot">Pot: {fmt(game.pot)}</div>}
             <div id="poker_community" className="pk-community">
               {community.map((c, i) => <PlayingCard key={i} card={c} mark={markOf(c)} />)}
             </div>
-            {game.pot > 0 && <div id="poker_pot" className="pk-pot"><i aria-hidden="true" />Pot {fmt(game.pot)}</div>}
           </div>
           {others.map((p, i) => <Seat key={p.username} n={i + 1} player={p} spot={spots[i + 1]} game={game} deadline={deadline} />)}
           <div className="pk-mybet"><BetChip id="poker_my_bet" amount={me.bet} /></div>
@@ -531,50 +661,86 @@ export default function PokerTable() {
           {game.out ? null : game.myCards.map((c) => <PlayingCard key={c} card={c} mark={markOf(c)} />)}
         </div>
 
+        </div>
+
         <section className={`pk-you${myTurn ? ' is-turn' : ''}`} aria-label="Your seat">
           <div className="pk-yourinfo">
-            <div id="poker_my_hand_name" className="pk-handname">{game.out ? '' : game.myHand}</div>
             <Who idBase="poker_my" player={me} smallBlind={game.smallBlind === game.me}
               bigBlind={game.bigBlind === game.me}>
               {win && !gameOver && (
                 <PokerWinPopup key={win.key} amount={win.amount} bigBlind={game.blinds[1]} onClose={closeWin} />
               )}
-              {game.turn === game.me && !game.out && deadline && <TurnTimer key={deadline.at} deadline={deadline} />}
+              {game.turn === game.me && !game.out && deadline && <TurnTimer key={deadline.at} deadline={deadline} mine tickRef={lastTick} turnKey={turnKey} />}
             </Who>
           </div>
           <div className="pk-actions">
-            <p id="poker_message" className={`pk-message${myTurn ? ' is-turn' : ''}`} role="status">{message}</p>
+            <div className="pk-bar-top">
+              <p id="poker_message" className={`pk-message${myTurn ? ' is-turn' : ''}`} role="status">{message}</p>
+              {!game.out && game.myHand && <span id="poker_my_hand_name" className="pk-handname">{game.myHand}</span>}
+            </div>
             <div className="pk-btns">
               <button type="button" id="poker_fold" className="pk-btn is-fold" disabled={!myTurn}
-                onClick={() => send(true, foldBet, 'You folded.')}>Fold</button>
+                onClick={() => send(true, foldBet, 'You folded.', 'fold')}>Fold</button>
               <button type="button" id="poker_call" className="pk-btn is-call" disabled={!myTurn}
-                onClick={() => send(false, Math.min(game.betNeeded, max), toCall ? `You called ${fmt(Math.min(toCall, max))}.` : 'You checked.')}>
+                onClick={() => send(false, Math.min(game.betNeeded, max), toCall ? `You called ${fmt(Math.min(toCall, max))}.` : 'You checked.', toCall ? 'chips' : 'check')}>
                 {callText}
               </button>
+              {/* key: each new turn starts the slider fresh at the smallest raise */}
+              <RaisePanel key={turnKey} options={options} low={low} max={max} enabled={myTurn}
+                onRaise={(v) => send(false, v, v >= max ? `You went all in for ${fmt(v)}.` : `You raised to ${fmt(v)}.`, 'chips')} />
             </div>
-            {/* key: each new turn starts the dropdown fresh on Min */}
-            <RaisePicker key={turnKey} options={options} low={low} max={max} enabled={myTurn}
-              onRaise={(v) => send(false, v, `You raised to ${fmt(v)}.`)} />
           </div>
         </section>
-        </div>
 
         <aside id="poker_chat_panel" className={`pk-side${chatOpen ? ' is-open' : ''}`} aria-label="Chat">
-          <PokerChat lobbyId={saved.lobbyId} playerId={saved.playerId} />
+          <PokerChat
+            lobbyId={saved.lobbyId}
+            playerId={saved.playerId}
+            onLatest={setLastChat}
+            onMinimize={() => {
+              setChatOpen(false);
+              // keyboard players land on the chat bar that brings it back
+              setTimeout(() => chatToggle.current?.focus(), 0);
+            }}
+          />
         </aside>
         </div>
 
         <button
           type="button"
           id="poker_chat_toggle"
-          className="pk-chat-toggle"
+          ref={chatToggle}
+          className={`pk-chat-toggle${chatOpen ? ' is-open' : ''}`}
           aria-expanded={chatOpen}
           aria-controls="poker_chat_panel"
           onClick={() => setChatOpen((o) => !o)}
         >
-          {chatOpen ? 'Close chat' : 'Chat'}
+          {/* smaller screens: a bar along the bottom with the newest message;
+              tap it to open every message above it */}
+          <svg className="pk-chat-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-4 3.5V17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
+          </svg>
+          <span className="pk-chat-last">
+            {lastChat
+              ? (lastChat.contents === MUTE_NOTICE
+                ? <span className="pk-chat-notice">{lastChat.author} muted the chat</span>
+                : <><b>{lastChat.author}:</b> {lastChat.contents}</>)
+              : <span className="pk-chat-none">Chat</span>}
+          </span>
+          <span className="pk-sr">{chatOpen ? ' (close chat)' : ' (open chat)'}</span>
+          <span className={`pk-chat-caret${chatOpen ? ' is-open' : ''}`} aria-hidden="true">▴</span>
         </button>
       </div>
+
+      {/* the tip in flight, and the -25 off your chips (just an animation) */}
+      {tip && (
+        <>
+          <span key={`c${tip.id}`} className="pk-tipcoin" aria-hidden="true"
+            style={{ left: tip.x, top: tip.y, '--dx': `${tip.dx}px`, '--dy': `${tip.dy}px` }} />
+          <span key={`m${tip.id}`} id="poker_tip_minus" className="pk-tipminus" aria-hidden="true"
+            style={{ left: tip.x, top: tip.y }}>−25</span>
+        </>
+      )}
 
       {leaveBox && (
         <LeaveBox kind={leaveBox} leaving={leaving} error={leaveError} onLeave={leaveGame} onClose={closeLeaveBox} />

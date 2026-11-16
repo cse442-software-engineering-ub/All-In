@@ -16,6 +16,7 @@ import {
 } from '../api/poker';
 import './PokerLobbiesPage.css';
 import HowToPlayButton from '../components/HowToPlay.jsx';
+import GameTips from '../components/GameTips.jsx'
 
 // Poker Lobbies (#/lobbies, cards 163 and 165), opened from the Poker card on
 // Home. A table of lobbies waiting for players from api/poker/getLobbies.php,
@@ -77,7 +78,7 @@ function JoinBox({ lobby, onJoined, onLoggedOut, onCancel }) {
     setBusy(true);
     setError('');
     joinLobby({ lobbyId: lobby.id, gamePassword: password })
-      .then((joined) => onJoined({ ...joined, isHost: false, entryCost: lobby.entryCost }))
+      .then((joined) => onJoined({ ...joined, isHost: false, host: lobby.host, entryCost: lobby.entryCost }))
       .catch((err) => {
         if (isLoggedOut(err)) {
           onLoggedOut();
@@ -313,7 +314,7 @@ export default function PokerLobbiesPage() {
     if (quickJoin) return;
     setQuickJoin({ id: lobby.id });
     joinLobby({ lobbyId: lobby.id, gamePassword: '' })
-      .then((joined) => enterLobby({ ...joined, isHost: false, entryCost: lobby.entryCost }))
+      .then((joined) => enterLobby({ ...joined, isHost: false, host: lobby.host, entryCost: lobby.entryCost }))
       .catch((err) => {
         if (isLoggedOut(err)) {
           goToLogin();
@@ -339,6 +340,7 @@ export default function PokerLobbiesPage() {
           <h1 id="lobbies_title" className="pl-title">Poker Lobbies</h1>
           <HowToPlayButton gameId="poker" />
         </div>
+        <GameTips gameId="poker" />
 
         <section className="pl-panel" aria-labelledby="lobbies_title">
           {current && (

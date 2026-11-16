@@ -22,6 +22,8 @@ import Roulette from './pages/Roulette.jsx';
 import PokerLobbiesPage from './pages/PokerLobbiesPage.jsx';
 import PokerTable from './pages/PokerTable.jsx';
 import SettingsLoader from './settings/SettingsLoader';
+import FriendRequestNotifier from './components/FriendRequestNotifier';
+import SettingsPage from './pages/SettingsPage';
 import './App.css';
 
 function App() {
@@ -30,10 +32,12 @@ function App() {
       {/* One background music player for every page (card 147) */}
       <BackgroundMusic />
       <SettingsLoader />
+      {/* "<name> sent you a friend request" pop-ups (card 198) */}
+      <FriendRequestNotifier />
       <Routes>
-        {/* The sound settings are on Profile now (card 181); old links to
-            Settings open Profile */}
-        <Route path="/settings" element={<Navigate to="/profile" replace />} />
+        {/* Outside AppLayout so the site header (title, level, balance)
+            doesn't show on the settings page */}
+        <Route path="/settings" element={<SettingsPage />} />
         {/* Outside AppLayout: the landing page covers the whole screen and
             has its own top bar, so the site header would cover its Login button */}
         <Route path="/" element={<LandingPage />} />
@@ -41,6 +45,9 @@ function App() {
             has its own header row with the balance chip, so it still needs
             BalanceProvider (AppLayout normally provides it) */}
         <Route path="/games/coin-flip" element={<BalanceProvider><CoinFlip /></BalanceProvider>} />
+        {/* The poker table needs the whole screen, so it skips the site
+            header too (card 172); it still needs BalanceProvider */}
+        <Route path="/poker" element={<BalanceProvider><PokerTable /></BalanceProvider>} />
         <Route element={<AppLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/create-account" element={<CreateAccountPage />} />
@@ -57,7 +64,6 @@ function App() {
           <Route path="/games/blackjack" element={<Blackjack />} />
           <Route path="/games/roulette" element={<Roulette />} />
           <Route path="/lobbies" element={<PokerLobbiesPage />} />
-          <Route path="/poker" element={<PokerTable />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
           <Route path="/games/:gameId" element={<GamePage />} />
           {/* Home's bottom nav: Leaderboard isn't built yet */}

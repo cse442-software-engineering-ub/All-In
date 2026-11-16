@@ -8,6 +8,7 @@ import { playResult, playWheelSpin } from '../audio/gameSounds.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import './Roulette.css'
 import HowToPlayButton from '../components/HowToPlay.jsx'
+import GameTips from '../components/GameTips.jsx'
 
 // Roulette (#/games/roulette, card 175). The player picks one bet (Red,
 // Black, Odd, Even, 1-18, 19-36 or one number 0-36) and a chip, and presses
@@ -225,6 +226,7 @@ export default function Roulette() {
           <h1 id="roulette_title" className="ro-heading">Roulette</h1>
           <HowToPlayButton gameId="roulette" />
         </div>
+        <GameTips gameId="roulette" />
 
         <section className="ro-table">
           <div id="roulette_wheel" className={`ro-wheel${spinning ? ' is-spinning' : ''}`}>
