@@ -7,6 +7,7 @@ import { getProfile } from '../api/profile.js'
 import Avatar from '../components/Avatar.jsx'
 import BlackjackDealer from '../components/BlackjackDealer.jsx'
 import HowToPlayButton from '../components/HowToPlay.jsx'
+import GameTips from '../components/GameTips.jsx'
 import { playTableSound, roundEndSound } from '../audio/blackjackSounds.js'
 import {
   CHIPS, MIN_BET, cardName, chipColor, chipsFor, dealerReaction, formatCoins,
@@ -522,6 +523,7 @@ export default function Blackjack() {
           <h1 id="bj_heading" className="bjt-heading">Blackjack</h1>
           <HowToPlayButton gameId="blackjack" />
         </div>
+        <GameTips gameId="blackjack" />
 
         {/* the dealer stands behind the table: the rail hides her waist, her hands rest on the felt */}
         <div className="bjt-dealer-stand">
