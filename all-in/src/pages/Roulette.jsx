@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import { ApiError, isInsufficientFunds } from '../api/client.js'
 import { spinRoulette } from '../api/roulette.js'
+import { playResult, playWheelSpin, stopGameSounds } from '../audio/gameSounds.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import './Roulette.css'
 import HowToPlayButton from '../components/HowToPlay.jsx'
@@ -127,6 +128,16 @@ export default function Roulette() {
   // Set right away on Spin, before React re-renders, so a fast double-click
   // can't send two bets
   const spinLock = useRef(false)
+  // true once the player has left the page, so a spin that is still going
+  // plays no spin or result sound on the next page
+  const left = useRef(false)
+  useEffect(() => {
+    left.current = false
+    return () => {
+      left.current = true
+      stopGameSounds()
+    }
+  }, [])
 
   // Games are for signed-in players; send everyone else to log in first
   if (!loggedIn) return <Navigate to="/login" replace />
@@ -192,6 +203,7 @@ export default function Roulette() {
       const whole = Math.ceil(prev / 360) * 360
       return whole + (reduce ? 0 : TURNS * 360) + ((360 - index * STEP) % 360)
     })
+    if (!reduce && !left.current) playWheelSpin(SPIN_MS) // only while the wheel turns
     await wait(reduce ? 0 : SPIN_MS)
 
     const color = colorOf(number)
@@ -202,6 +214,7 @@ export default function Roulette() {
       `The ball landed on ${number} ${capital(color)}. `
       + (res.win ? `You win ${fmt(change)}!` : `You lose ${fmt(Math.abs(change))}.`),
     )
+    if (!left.current) playResult(Boolean(res.win))
     // the header shows the saved balance, which is newBalance
     refreshBalance()
     spinLock.current = false

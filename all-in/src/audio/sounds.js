@@ -29,6 +29,10 @@ import blackjackBust from '../assets/audio/blackjack-bust.wav'
 import blackjackPush from '../assets/audio/blackjack-push.wav'
 import blackjackShuffle from '../assets/audio/blackjack-shuffle.wav'
 import blackjackTick from '../assets/audio/blackjack-tick.wav'
+import coinToss from '../assets/audio/coin-toss.mp3'
+import rouletteSpin from '../assets/audio/roulette-spin.mp3'
+import gameWin from '../assets/audio/game-win.mp3'
+import gameLose from '../assets/audio/game-lose.mp3'
 
 export const SOUNDS = {
   // looping background music (card 146)
@@ -70,4 +74,9 @@ export const SOUNDS = {
   blackjackPush,
   blackjackShuffle,
   blackjackTick,
+  // Coin Flip and Roulette (card 197), played by src/audio/gameSounds.js
+  coinToss,
+  rouletteSpin,
+  gameWin,
+  gameLose,
 }
