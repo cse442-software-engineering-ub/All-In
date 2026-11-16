@@ -340,7 +340,6 @@ export default function PokerLobbiesPage() {
           <h1 id="lobbies_title" className="pl-title">Poker Lobbies</h1>
           <HowToPlayButton gameId="poker" />
         </div>
-        <GameTips gameId="poker" />
 
         <section className="pl-panel" aria-labelledby="lobbies_title">
           {current && (
@@ -434,6 +433,7 @@ export default function PokerLobbiesPage() {
             </button>
           </div>
         </section>
+        <GameTips gameId="poker" />
       </div>
 
       {joining && (

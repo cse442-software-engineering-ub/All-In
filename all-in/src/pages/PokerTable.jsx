@@ -608,7 +608,6 @@ export default function PokerTable() {
           <h1 id="poker_title" className="pk-heading">Poker</h1>
           <div id="poker_blinds" className="pk-blinds">Blinds {game.blinds[0]} / {game.blinds[1]}</div>
         </div>
-        <GameTips gameId="poker" />
 
         {/* Wide screens: the table across the top, then the chat (bottom left)
             and your seat and buttons (bottom right), like a real poker
@@ -707,6 +706,7 @@ export default function PokerTable() {
           />
         </aside>
         </div>
+        <GameTips gameId="poker" />
 
         <button
           type="button"

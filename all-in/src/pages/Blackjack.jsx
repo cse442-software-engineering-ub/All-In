@@ -523,7 +523,6 @@ export default function Blackjack() {
           <h1 id="bj_heading" className="bjt-heading">Blackjack</h1>
           <HowToPlayButton gameId="blackjack" />
         </div>
-        <GameTips gameId="blackjack" />
 
         {/* the dealer stands behind the table: the rail hides her waist, her hands rest on the felt */}
         <div className="bjt-dealer-stand">
@@ -709,6 +708,8 @@ export default function Blackjack() {
         </details>
 
         <p className="bjt-sr" aria-live="polite">{announce}</p>
+
+        <GameTips gameId="blackjack" />
 
         {outOfChips && (
           <div className="bjt-modal-backdrop">

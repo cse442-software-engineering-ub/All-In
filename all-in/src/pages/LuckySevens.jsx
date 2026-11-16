@@ -160,7 +160,6 @@ export default function LuckySevens() {
           <h1 id="ls_heading" className="ls-heading">Lucky Sevens</h1>
           <HowToPlayButton gameId="slots" />
         </div>
-        <GameTips gameId="slots" />
 
         <div className="ls-machine">
           <section className="ls-cabinet">
@@ -218,6 +217,7 @@ export default function LuckySevens() {
             <span className="ls-lever-mount" />
           </div>
         </div>
+        <GameTips gameId="slots" />
       </div>
 
       {showNsf && (
