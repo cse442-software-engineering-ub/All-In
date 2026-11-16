@@ -8,6 +8,7 @@ import { LEAVE_REFUSED, abandonLobby, isLobbyGone, makeMove, messageKind, openGa
 import { getLevelInfo } from '../utils/level';
 import PokerChat, { MUTE_NOTICE } from '../components/PokerChat';
 import PokerDealer from '../components/PokerDealer';
+import GameTips from '../components/GameTips';
 import PokerWinPopup, { PokerGameWin } from '../components/PokerWinPopup';
 import { playPokerSound, playPokerSounds, pokerSoundsFor } from '../audio/pokerSounds';
 import { dealerLine, pokerEventsFor } from '../api/pokerEvents';
@@ -607,6 +608,7 @@ export default function PokerTable() {
           <h1 id="poker_title" className="pk-heading">Poker</h1>
           <div id="poker_blinds" className="pk-blinds">Blinds {game.blinds[0]} / {game.blinds[1]}</div>
         </div>
+        <GameTips gameId="poker" />
 
         {/* Wide screens: the table across the top, then the chat (bottom left)
             and your seat and buttons (bottom right), like a real poker
