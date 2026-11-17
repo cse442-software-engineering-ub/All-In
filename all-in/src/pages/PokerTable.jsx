@@ -28,7 +28,6 @@ const TURN_SECONDS = 20; // abandon branch: getGameState folds a player after 20
 const POKER_LOBBIES = '/lobbies';
 const CLOSED_MS = 3000;
 // at this width and up the chat sits beside the table (PokerTable.css)
-const WIDE_SCREEN = '(min-width: 1100px)';
 const RECONNECT_MS = 2000; // reopen the game stream after it drops
 const DEFAULT_AVATAR = 'avatars/default.png';
 const DEFAULT_TITLE = 'Rookie';
@@ -313,13 +312,28 @@ export default function PokerTable() {
   const [gameOver, setGameOver] = useState(null); // { winner } once the server goes back to the waiting room
   // The lobby was deleted: 'game' (the host left mid-game, card 192) or 'lobby'
   const [closed, setClosed] = useState(null);
-  // The chat starts open on wide screens and closed on narrower ones; its "-"
-  // button hides it on both (card 199)
-  const [chatOpen, setChatOpen] = useState(
-    () => typeof window !== 'undefined' && window.matchMedia?.(WIDE_SCREEN).matches,
-  );
+  // The chat starts closed. On wide screens it slides in from the right when
+  // its Chat tab is clicked; smaller screens open it above the chat bar.
+  // Its "-" button closes it too (card 199).
+  const [chatOpen, setChatOpen] = useState(false);
   const chatToggle = useRef(null);
   const [lastChat, setLastChat] = useState(null); // the newest chat message, for the chat bar
+  // Unread messages (card 150): how many the chat holds, and how many of
+  // those the player has already seen (set from the first load, so older
+  // messages don't count). Muting closes the chat and hides the count.
+  const [chatCount, setChatCount] = useState(null);
+  const [chatSeen, setChatSeen] = useState(null);
+  const [chatMuted, setChatMuted] = useState(false);
+  const onChatMuted = useCallback((m) => {
+    setChatMuted(m);
+    if (m) setChatOpen(false);
+  }, []);
+  // while the chat is open everything in it counts as seen
+  useEffect(() => {
+    if (chatCount !== null && (chatSeen === null || chatOpen)) setChatSeen(chatCount);
+  }, [chatCount, chatSeen, chatOpen]);
+  const unread = !chatOpen && !chatMuted && chatCount !== null && chatSeen !== null
+    ? Math.max(0, chatCount - chatSeen) : 0;
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
   const sending = useRef(false);
@@ -698,6 +712,8 @@ export default function PokerTable() {
             lobbyId={saved.lobbyId}
             playerId={saved.playerId}
             onLatest={setLastChat}
+            onCount={setChatCount}
+            onMuted={onChatMuted}
             onMinimize={() => {
               setChatOpen(false);
               // keyboard players land on the chat bar that brings it back
@@ -712,7 +728,7 @@ export default function PokerTable() {
           type="button"
           id="poker_chat_toggle"
           ref={chatToggle}
-          className={`pk-chat-toggle${chatOpen ? ' is-open' : ''}`}
+          className={`pk-chat-toggle${chatOpen ? ' is-open' : ''}${unread ? ' has-unread' : ''}${chatMuted ? ' is-muted' : ''}`}
           aria-expanded={chatOpen}
           aria-controls="poker_chat_panel"
           onClick={() => setChatOpen((o) => !o)}
@@ -729,7 +745,16 @@ export default function PokerTable() {
                 : <><b>{lastChat.author}:</b> {lastChat.contents}</>)
               : <span className="pk-chat-none">Chat</span>}
           </span>
-          <span className="pk-sr">{chatOpen ? ' (close chat)' : ' (open chat)'}</span>
+          {/* wide screens: the tab on the right edge just says Chat */}
+          <span className="pk-chat-label" aria-hidden="true">Chat</span>
+          {unread > 0 && (
+            <span id="poker_chat_unread" className="pk-chat-badge">
+              {unread > 9 ? '9+' : unread}
+              <span className="pk-sr"> new {unread === 1 ? 'message' : 'messages'}</span>
+            </span>
+          )}
+          {chatMuted && <span className="pk-chat-mutedmark" aria-hidden="true">🔇</span>}
+          <span className="pk-sr">{chatMuted ? ' (muted)' : ''}{chatOpen ? ' (close chat)' : ' (open chat)'}</span>
           <span className={`pk-chat-caret${chatOpen ? ' is-open' : ''}`} aria-hidden="true">▴</span>
         </button>
       </div>

@@ -55,7 +55,12 @@ function saveMuted(lobbyId, playerId, muted) {
 // ({ contents, author, timestamp }), or null when there is none or the chat is
 // muted. The poker table shows it on its chat bar.
 // onMinimize (optional, card 199): adds the "-" button that hides the chat.
-export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize }) {
+// onCount (optional, card 150): called with how many messages the chat holds
+// after each load, so the table can show how many came in while it was closed.
+// onMuted (optional, card 150): called with true or false whenever the mute
+// changes (and once at the start), so the table can close the chat and hide
+// the unread count while muted.
+export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize, onCount, onMuted }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -71,6 +76,10 @@ export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize }) {
   const reloadNow = useRef(() => {})
   // when this player last posted a mute notice (card 199)
   const lastNotice = useRef(-Infinity)
+  // the table's callbacks, kept in a ref so a new function each render
+  // doesn't restart the reload loop
+  const tell = useRef({ onCount, onMuted })
+  tell.current = { onCount, onMuted }
 
   // True while the player is looking at the newest message, so a reload
   // doesn't pull them away from older ones they scrolled back to
@@ -118,6 +127,7 @@ export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize }) {
         // Keep the old list when nothing changed, so the box doesn't re-render
         setMessages((old) => (JSON.stringify(old) === JSON.stringify(log) ? old : log))
         setLoadError('')
+        tell.current.onCount?.(log.length)
       } catch (err) {
         if (!live || mine !== run) return
         setLoadError(err.message)
@@ -133,6 +143,11 @@ export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize }) {
       reloadNow.current = () => {}
     }
   }, [lobbyId, playerId, muted])
+
+  // Tell the table whether the chat is muted
+  useEffect(() => {
+    tell.current.onMuted?.(muted)
+  }, [muted])
 
   // Tell the table about the newest message
   const latest = messages.length ? messages[messages.length - 1] : null
