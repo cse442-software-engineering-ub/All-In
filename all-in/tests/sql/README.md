@@ -16,3 +16,4 @@ Each task card names the block its test uses.
 | File | Blocks | Used by |
 |---|---|---|
 | `friends.sql` | Reset, Name check, Friends check, Requests check, Test 2–6 setups | card 145 |
+| `leaderboard.sql` | Seed, FriendA 3rd, Set back, Check, Clean up | cards 215, 213 (leaderboard) |
