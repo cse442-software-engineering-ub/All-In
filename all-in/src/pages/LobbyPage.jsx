@@ -14,6 +14,7 @@ import {
 } from '../api/poker';
 import { startGame } from '../api/pokerGame';
 import { getProfile } from '../api/profile';
+import InviteFriendsBox from '../components/InviteFriendsBox';
 import './LobbyPage.css';
 
 // Lobby (#/lobby, cards 164, 165 and 170): the lobby you created or joined on
@@ -28,6 +29,9 @@ import './LobbyPage.css';
 // asks startGame.php to start the game (card 170) and then opens the Poker
 // table (#/poker); a refusal (e.g. "must have at least 2 lobby members")
 // shows under the buttons. Everyone else waits for the host.
+// Card 209: the host has an "Invite" button on each empty seat; it opens the
+// Invite Friends pop-up (components/InviteFriendsBox.jsx), which sends
+// invites to the host's friends through inviteFriend.php (card 206).
 
 const POKER_LOBBIES = '/lobbies';
 const POKER_TABLE = '/poker';
@@ -45,10 +49,15 @@ export default function LobbyPage() {
   const [leaving, setLeaving] = useState(false);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState(''); // why startGame.php refused
+  const [inviteOpen, setInviteOpen] = useState(false); // the Invite Friends pop-up (card 209)
+  // usernames the host invited from this page, so reopening shows them as Invited
+  const [invited, setInvited] = useState(() => new Set());
   const leavingRef = useRef(false); // set at once, so a late update can't call it "closed"
   const streamRef = useRef(null); // the AbortController of the open stream
 
   const goToLogin = useCallback(() => logout(), [logout]);
+  const closeInvite = useCallback(() => setInviteOpen(false), []);
+  const markInvited = useCallback((name) => setInvited((old) => new Set(old).add(name)), []);
 
   // Follow this lobby through getGameState.php's stream of updates
   // If you made the lobby, you're the host: get your username to mark you
@@ -164,6 +173,9 @@ export default function LobbyPage() {
     : null;
   const count = members ? members.length : null;
   // Never fewer seats than players, even if the server let an extra one in
+  // Only the host can invite (inviteFriend.php refuses anyone else), and only
+  // while the lobby is open and its players are known
+  const canInvite = Boolean(saved.isHost && members && !closed && !leaving && !starting);
   const seats = Array.from({ length: Math.max(MAX_PLAYERS, count ?? 0) }, (_, i) => members?.[i] ?? null);
 
   return (
@@ -202,7 +214,19 @@ export default function LobbyPage() {
                     <td className="lb-col-seat">{i + 1}</td>
                     {name === null ? (
                       <td className="lb-col-player lb-waiting">
-                        {members ? 'Waiting for a player…' : '…'}
+                        <span className="lb-empty-seat">
+                          <span>{members ? 'Waiting for a player…' : '…'}</span>
+                          {canInvite && (
+                            <button
+                              type="button"
+                              id={`lobby_seat_${i + 1}_invite`}
+                              className="lb-btn lb-btn-gold lb-btn-small"
+                              onClick={() => setInviteOpen(true)}
+                            >
+                              Invite
+                            </button>
+                          )}
+                        </span>
                       </td>
                     ) : (
                       <td className="lb-col-player">
@@ -234,6 +258,17 @@ export default function LobbyPage() {
           {startError && <p id="lobby_start_error" className="lb-closed" role="alert">{startError}</p>}
         </section>
       </div>
+
+      {inviteOpen && canInvite && (
+        <InviteFriendsBox
+          lobbyId={saved.lobbyId}
+          members={members}
+          invited={invited}
+          onInvited={markInvited}
+          onClose={closeInvite}
+          onLoggedOut={goToLogin}
+        />
+      )}
     </div>
   );
 }

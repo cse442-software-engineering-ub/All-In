@@ -189,7 +189,7 @@ function updateMusicVolume() {
   if (music.gain) music.gain.gain.value = volume;
 }
 
-// Shows a notification. kind is 'general', 'dailyBonus' or 'friendRequest'.
+// Shows a notification. kind is 'general' or 'dailyBonus'.
 // With href (e.g. '#/friends') the notification is a link there. There are
 // no notification settings, so it's always shown. Returns true.
 export function notify(message, kind = 'general', { href } = {}) {
