@@ -318,22 +318,27 @@ export default function PokerTable() {
   const [chatOpen, setChatOpen] = useState(false);
   const chatToggle = useRef(null);
   const [lastChat, setLastChat] = useState(null); // the newest chat message, for the chat bar
-  // Unread messages (card 150): how many the chat holds, and how many of
-  // those the player has already seen (set from the first load, so older
-  // messages don't count). Muting closes the chat and hides the count.
-  const [chatCount, setChatCount] = useState(null);
-  const [chatSeen, setChatSeen] = useState(null);
+  // Unread messages (card 150): the new messages that came in while the
+  // chat was closed. Clicking the Chat tab or bar clears the count. Muting
+  // closes the chat and clears it too, and the chat doesn't count messages
+  // sent during the mute.
+  const [unreadCount, setUnreadCount] = useState(0);
   const [chatMuted, setChatMuted] = useState(false);
+  const chatOpenNow = useRef(chatOpen);
+  useEffect(() => {
+    chatOpenNow.current = chatOpen;
+  }, [chatOpen]);
+  const onChatNew = useCallback((n) => {
+    if (!chatOpenNow.current) setUnreadCount((u) => u + n);
+  }, []);
   const onChatMuted = useCallback((m) => {
     setChatMuted(m);
-    if (m) setChatOpen(false);
+    if (m) {
+      setChatOpen(false);
+      setUnreadCount(0);
+    }
   }, []);
-  // while the chat is open everything in it counts as seen
-  useEffect(() => {
-    if (chatCount !== null && (chatSeen === null || chatOpen)) setChatSeen(chatCount);
-  }, [chatCount, chatSeen, chatOpen]);
-  const unread = !chatOpen && !chatMuted && chatCount !== null && chatSeen !== null
-    ? Math.max(0, chatCount - chatSeen) : 0;
+  const unread = chatOpen || chatMuted ? 0 : unreadCount;
   const [moved, setMoved] = useState(null); // { text, turnKey }: your move was sent; buttons stay off until the turn moves on
   const [notice, setNotice] = useState(''); // makeMove refused: the server's reason
   const sending = useRef(false);
@@ -623,10 +628,11 @@ export default function PokerTable() {
           <div id="poker_blinds" className="pk-blinds">Blinds {game.blinds[0]} / {game.blinds[1]}</div>
         </div>
 
-        {/* Wide screens: the table across the top, then the chat (bottom left)
-            and your seat and buttons (bottom right), like a real poker
-            client. Narrower screens stack them, and the chat opens from the
-            chat bar. The chat's "-" hides it on both (card 199). */}
+        {/* Wide screens: the table across the top with your seat and buttons
+            on its bottom rail; the chat slides in from the right edge when
+            its Chat tab is clicked (card 150). Narrower screens stack them,
+            and the chat opens from the chat bar. The chat's "-" closes it on
+            both (card 199). */}
         <div className={`pk-layout${chatOpen ? '' : ' is-chat-closed'}`}>
         <div className="pk-main">
         <div id="poker_table" className="pk-table">
@@ -710,7 +716,7 @@ export default function PokerTable() {
             lobbyId={saved.lobbyId}
             playerId={saved.playerId}
             onLatest={setLastChat}
-            onCount={setChatCount}
+            onNew={onChatNew}
             onMuted={onChatMuted}
             onMinimize={() => {
               setChatOpen(false);
@@ -726,10 +732,13 @@ export default function PokerTable() {
           type="button"
           id="poker_chat_toggle"
           ref={chatToggle}
-          className={`pk-chat-toggle${chatOpen ? ' is-open' : ''}${unread ? ' has-unread' : ''}${chatMuted ? ' is-muted' : ''}`}
+          className={`pk-chat-toggle${chatOpen ? ' is-open' : ''}${unread ? ' has-unread' : ''}`}
           aria-expanded={chatOpen}
           aria-controls="poker_chat_panel"
-          onClick={() => setChatOpen((o) => !o)}
+          onClick={() => {
+            setChatOpen((o) => !o);
+            setUnreadCount(0);
+          }}
         >
           {/* smaller screens: a bar along the bottom with the newest message;
               tap it to open every message above it */}
