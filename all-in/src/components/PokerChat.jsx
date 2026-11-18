@@ -30,6 +30,26 @@ const MUTED_TEXT = 'The chat has been muted'
 export const MUTE_NOTICE = '\u0001muted'
 const NOTICE_GAP_MS = 30000
 
+// One message as a string, to compare loads
+const chatKey = (m) => `${m.timestamp}\u0000${m.author}\u0000${m.contents}`
+
+// How many messages were added to the end of the chat between two loads. The
+// server keeps only the newest 50, dropping the oldest as new ones come in, so
+// the count of messages can't tell (it stays at 50). Instead: the fewest new
+// ones such that the rest of the new load is the end of the old one.
+function countAdded(before, after) {
+  for (let added = 0; added < after.length; added++) {
+    const kept = after.length - added
+    if (kept > before.length) continue
+    let same = true
+    for (let i = 0; i < kept; i++) {
+      if (after[i] !== before[before.length - kept + i]) { same = false; break }
+    }
+    if (same) return added
+  }
+  return after.length
+}
+
 // The browser remembers the mute per lobby and player (localStorage), so it
 // lasts the whole game but a new lobby (new ids) starts unmuted
 const mutedKey = (lobbyId, playerId) => `allInChatMuted:${lobbyId}:${playerId}`
@@ -55,12 +75,14 @@ function saveMuted(lobbyId, playerId, muted) {
 // ({ contents, author, timestamp }), or null when there is none or the chat is
 // muted. The poker table shows it on its chat bar.
 // onMinimize (optional, card 199): adds the "-" button that hides the chat.
-// onCount (optional, card 150): called with how many messages the chat holds
-// after each load, so the table can show how many came in while it was closed.
+// onNew (optional, card 150): called with how many new messages a load
+// brought in, so the table can count the ones that came while it was closed.
+// The first load, and the first after an unmute, set the starting point and
+// report nothing, so older messages and ones sent during a mute don't count.
 // onMuted (optional, card 150): called with true or false whenever the mute
 // changes (and once at the start), so the table can close the chat and hide
 // the unread count while muted.
-export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize, onCount, onMuted }) {
+export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize, onNew, onMuted }) {
   const [messages, setMessages] = useState([])
   const [draft, setDraft] = useState('')
   const [sending, setSending] = useState(false)
@@ -78,8 +100,13 @@ export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize, onC
   const lastNotice = useRef(-Infinity)
   // the table's callbacks, kept in a ref so a new function each render
   // doesn't restart the reload loop
-  const tell = useRef({ onCount, onMuted })
-  tell.current = { onCount, onMuted }
+  const tell = useRef({ onNew, onMuted })
+  useEffect(() => {
+    tell.current = { onNew, onMuted }
+  })
+  // the messages from the last load, as keys, to work out which are new;
+  // null until the first load after the chat starts or is unmuted
+  const lastKeys = useRef(null)
 
   // True while the player is looking at the newest message, so a reload
   // doesn't pull them away from older ones they scrolled back to
@@ -111,7 +138,10 @@ export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize, onC
 
   // Ask for messages now and every 2 seconds, but never while muted
   useEffect(() => {
-    if (muted) return undefined
+    if (muted) {
+      lastKeys.current = null
+      return undefined
+    }
     let live = true
     let timer = null
     // Only the newest load may update the box and start the next timer, so
@@ -127,7 +157,10 @@ export default function PokerChat({ lobbyId, playerId, onLatest, onMinimize, onC
         // Keep the old list when nothing changed, so the box doesn't re-render
         setMessages((old) => (JSON.stringify(old) === JSON.stringify(log) ? old : log))
         setLoadError('')
-        tell.current.onCount?.(log.length)
+        const keys = log.map(chatKey)
+        const added = lastKeys.current === null ? 0 : countAdded(lastKeys.current, keys)
+        lastKeys.current = keys
+        if (added > 0) tell.current.onNew?.(added)
       } catch (err) {
         if (!live || mine !== run) return
         setLoadError(err.message)

@@ -894,8 +894,8 @@
 
 /* Wide screens: a big table across the top. You sit on its bottom rail like
    everyone else, with your moves as big casino-chip buttons right beside
-   you; the chat sits in the bottom-left corner. Narrower screens stack
-   everything instead (see max-width: 1099px). */
+   you; the chat slides in from the right edge (card 150). Narrower screens
+   stack everything instead (see max-width: 1099px). */
 .pk-layout {
   display: grid;
   grid-template-columns: minmax(260px, 1fr) auto minmax(260px, 1fr);
@@ -909,13 +909,10 @@
 .pk-main { grid-area: main; min-width: 0; }
 
 .pk-side { grid-area: chat; min-width: 0; }
-@media (min-width: 1100px) { .pk-layout > .pk-side { justify-self: start; width: 260px; } }
 
-/* the chat and your move chips tuck up beside the table's rounded bottom corners */
+/* your move chips tuck up beside the table's rounded bottom-left corner */
 @media (min-width: 1100px) {
-  .pk-layout > .pk-side { margin-top: -60px; position: relative; z-index: 6; }
   .pk-layout .pk-actions { margin-top: -176px; position: relative; z-index: 6; }
-  .pk .pk-layout .pk-side .pkchat-messages { min-height: 52px; }
 }
 
 /* the table is as big as the window allows, centred */
@@ -1024,11 +1021,11 @@
   .pk-layout > .pk-you .pk-actions { width: 100%; flex: none; }
 }
 
-/* The chat bar (card 172): the newest message along the bottom of the
-   screen; clicking it opens the chat. Smaller screens always show it (see
-   max-width: 1099px below). Card 199: the chat's "-" minimizes it, and on
-   wide screens the chat's corner then empties and the same bar appears, so
-   it can be brought back. */
+/* The chat toggle. Smaller screens show it as the chat bar (card 172): the
+   newest message along the bottom of the screen; clicking it opens the chat
+   (see max-width: 1099px below). Wide screens show it as the Chat tab on
+   the right edge (card 150, below). The chat's "-" closes it on both
+   (card 199). */
 .pk-chat-toggle {
   display: none;
   position: fixed;
@@ -1093,12 +1090,19 @@
     visibility: visible;
     transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
   }
+  /* see-through velvet with a gold rim: the table shows faintly behind it */
   .pk .pk-layout .pk-side .pkchat {
     height: 100%;
+    border: 2px solid #c99a2e;
     border-radius: 16px 0 0 16px;
-    background: rgba(28, 10, 24, 0.9) padding-box;
-    backdrop-filter: blur(6px);
-    box-shadow: 0 0 0 2px rgba(168, 112, 12, 0.85), -14px 0 40px rgba(0, 0, 0, 0.6);
+    background:
+      radial-gradient(ellipse at 100% 0%, rgba(255, 77, 141, 0.18), transparent 55%),
+      linear-gradient(180deg, rgba(64, 10, 38, 0.6), rgba(16, 4, 14, 0.66));
+    backdrop-filter: blur(10px) saturate(1.2);
+    box-shadow:
+      inset 0 0 0 4px rgba(0, 0, 0, 0.25),
+      inset 0 0 0 5px rgba(255, 209, 102, 0.3),
+      -14px 0 40px rgba(0, 0, 0, 0.5);
   }
   .pk .pk-layout .pk-side .pkchat-messages { flex: 1; min-height: 0; }
 
@@ -1112,10 +1116,10 @@
     width: 34px;
     padding: 14px 0;
     translate: 0 -50%;
-    border: 2px solid #a8700c;
+    border: 2px solid #c99a2e;
     border-right: 0;
     border-radius: 12px 0 0 12px;
-    background: linear-gradient(90deg, #2e1426, #12070f);
+    background: linear-gradient(90deg, rgba(64, 10, 38, 0.85), rgba(16, 4, 14, 0.85));
     color: #ffe08a;
     box-shadow: -4px 0 14px rgba(0, 0, 0, 0.4);
     opacity: 0.5;
@@ -1131,10 +1135,12 @@
     display: block;
     writing-mode: vertical-rl;
     rotate: 180deg;
+    font-family: 'Bungee', var(--font-body);
     font-size: 0.78rem;
-    font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
+    color: #ffd166;
+    text-shadow: 0 0 6px rgba(255, 190, 60, 0.6);
   }
   .pk-chat-last,
   .pk-chat-caret { display: none; }
@@ -1200,12 +1206,19 @@
   color: #fff6e0;
 }
 .pk .pk-layout .pk-side .pkchat-input::placeholder { color: rgba(255, 224, 138, 0.45); }
+.pk .pk-layout .pk-side .pkchat-input:focus-visible { border-color: #f0b429; }
 .pk .pk-layout .pk-side .pkchat-send { border-radius: 999px; }
 .pk .pk-layout .pk-side .pkchat-mute {
   border: 1px solid rgba(255, 77, 141, 0.6);
   border-radius: 999px;
   background: linear-gradient(180deg, rgba(120, 14, 52, 0.75), rgba(60, 6, 26, 0.75));
   color: #ffd1e1;
+}
+/* while muted, Unmute turns gold so it's easy to find */
+.pk .pk-layout .pk-side .pkchat-mute[aria-pressed='true'] {
+  border-color: #c98a0e;
+  background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
+  color: #3a1d00;
 }
 .pk .pk-layout .pk-side .pkchat-minimize {
   border: 2px dashed rgba(255, 224, 138, 0.6);
@@ -1215,37 +1228,12 @@
 }
 .pk .pk-layout .pk-side .pkchat-count { color: rgba(255, 224, 138, 0.5); }
 
-@media (min-width: 1100px) {
-  /* see-through: the table shows faintly behind the chat */
-  .pk .pk-layout .pk-side .pkchat {
-    border: 2px solid #c99a2e;
-    background:
-      radial-gradient(ellipse at 100% 0%, rgba(255, 77, 141, 0.18), transparent 55%),
-      linear-gradient(180deg, rgba(64, 10, 38, 0.6), rgba(16, 4, 14, 0.66));
-    backdrop-filter: blur(10px) saturate(1.2);
-    box-shadow:
-      inset 0 0 0 4px rgba(0, 0, 0, 0.25),
-      inset 0 0 0 5px rgba(255, 209, 102, 0.3),
-      -14px 0 40px rgba(0, 0, 0, 0.5);
-  }
-  .pk-chat-toggle {
-    background: linear-gradient(90deg, rgba(64, 10, 38, 0.85), rgba(16, 4, 14, 0.85));
-    border-color: #c99a2e;
-  }
-  .pk-chat-label {
-    font-family: 'Bungee', var(--font-body);
-    font-weight: 400;
-    color: #ffd166;
-    text-shadow: 0 0 6px rgba(255, 190, 60, 0.6);
-  }
-}
-
 /* a mute notice on the bar reads like it does in the chat */
 .pk-chat-last .pk-chat-notice { color: rgba(255, 224, 138, 0.8); font-style: italic; }
 
-/* The lobby chat, dressed to match the table: dark glass with a gold frame,
-   gold names and a gold Send chip. Only the look changes here;
-   PokerChat.css still owns the layout. */
+/* The chat's frame on smaller screens (wide screens use the see-through
+   panel above) and its gold Send chip. The rest of the casino look is in
+   the card 150 block above; PokerChat.css still owns the layout. */
 .pk .pkchat {
   max-width: none;
   border: 1px solid transparent;
@@ -1254,31 +1242,14 @@
   box-shadow: 0 0 0 2px #a8700c, 0 0 22px rgba(240, 180, 41, 0.25), 0 10px 24px rgba(0, 0, 0, 0.45);
 }
 
-.pk .pkchat-title {
-  color: #ffe08a;
-  letter-spacing: 1px;
-  text-shadow: 0 0 8px rgba(255, 209, 102, 0.6);
-}
-
-/* in the bottom row the chat is as tall as your seat's box */
+/* the chat fills its panel, and the messages take the room left over */
 .pk .pk-side .pkchat { height: 100%; display: flex; flex-direction: column; }
 .pk .pk-side .pkchat-messages {
   flex: 1;
   height: auto;
   min-height: 70px;
   max-height: none;
-  border: 1px solid rgba(240, 180, 41, 0.25);
-  background: rgba(8, 3, 10, 0.7);
 }
-
-.pk .pkchat-author { color: #ffd166; }
-
-.pk .pkchat-input {
-  border-color: rgba(240, 180, 41, 0.45);
-  background: rgba(8, 3, 10, 0.8);
-}
-
-.pk .pkchat-input:focus-visible { border-color: #f0b429; }
 
 .pk .pkchat-send {
   background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
@@ -1288,25 +1259,6 @@
 }
 
 .pk .pkchat-send:active:not(:disabled) { translate: 0 2px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 1px 0 #8a5a06; }
-
-.pk .pkchat-mute {
-  border-color: rgba(240, 180, 41, 0.55);
-  background: rgba(8, 3, 10, 0.8);
-  color: #ffe08a;
-}
-
-.pk .pkchat-minimize {
-  border-color: rgba(240, 180, 41, 0.55);
-  background: rgba(8, 3, 10, 0.8);
-  color: #ffe08a;
-}
-
-.pk .pkchat-notice { color: rgba(255, 224, 138, 0.7); }
-
-.pk .pkchat-mute[aria-pressed='true'] {
-  background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
-  color: #3a1d00;
-}
 
 /* Narrower screens: no room beside the table, so a Chat button at the
    bottom right opens the chat over the page instead of below it */
