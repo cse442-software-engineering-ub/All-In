@@ -38,6 +38,9 @@
 .pa-text b { color: #ffd166; }
 .pa-sub { margin: 2px 0 0; color: #f3c9dc; font-size: 0.82rem; }
 .pa-note { margin: 4px 0 0; font-size: 0.82rem; font-weight: 700; }
+/* a new direct message: the newest one on one line (card 207) */
+.pa-preview { color: #ffe9f2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pa-icon { width: 18px; height: 18px; }
 .pa-note.is-error { color: #ff8fa3; }
 .pa-note.is-done { color: #7ee2a8; }
 .pa-card.is-settled .pa-note { margin: 0; font-size: 0.92rem; }

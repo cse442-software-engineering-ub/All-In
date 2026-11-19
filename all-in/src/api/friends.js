@@ -36,3 +36,26 @@ export function respondFriendRequest(username, accept) {
 export function removeFriend(username) {
   return post('removeFriend.php', { username })
 }
+
+// Direct messages with a friend (card 214's getDMs.php and sendDM.php), used
+// by the chat on the Friends page (card 207). The server keeps the newest
+// 1,000 messages of each pair of friends and refuses a player who isn't a
+// friend ("user not friend").
+
+// The longest message sendDM.php takes. It counts bytes (PHP's strlen), so an
+// accented letter counts as 2 and an emoji as 4: dmLength counts the same way.
+export const MAX_DM_LENGTH = 250
+
+const utf8 = new TextEncoder()
+export const dmLength = (text) => utf8.encode(text).length
+
+// The conversation with username, oldest first: [{ author, timestamp, content }]
+// (timestamp is the server's New York time, "Y-m-d H:i:s")
+export async function getDMs(username) {
+  const data = await post('getDMs.php', { friend_name: username })
+  return Array.isArray(data.messages) ? data.messages : []
+}
+
+export function sendDM(username, contents) {
+  return post('sendDM.php', { send_to: username, contents })
+}
