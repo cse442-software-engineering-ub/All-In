@@ -59,3 +59,17 @@ export async function getDMs(username) {
 export function sendDM(username, contents) {
   return post('sendDM.php', { send_to: username, contents })
 }
+
+// The newest messages of every chat with a friend, in one request (for the
+// new-message cards): { me, chats: [{ username, total, messages }] }, newest
+// chat first. messages is the chat's newest 50, oldest first; total is how
+// many it has in all.
+export async function getRecentDMs() {
+  const data = await post('getRecentDMs.php')
+  const chats = (Array.isArray(data.chats) ? data.chats : []).map((c) => ({
+    username: String(c.username ?? ''),
+    total: Number(c.total) || 0,
+    messages: Array.isArray(c.messages) ? c.messages : [],
+  }))
+  return { me: String(data.username ?? '') || null, chats }
+}

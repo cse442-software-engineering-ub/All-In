@@ -56,10 +56,11 @@ export function onSeenChange(onChange) {
   }
 }
 
-// The friend's messages in log that came after the newest one seen (seen:
-// that friend's entry from seenFor, or undefined). With nothing saved in this
-// browser, the ones after the player's own last message count as new.
-export function unreadMessages(log, friend, seen) {
+// Where the new messages start in log (the chat with friend, oldest first):
+// just after the newest one seen (seen: that friend's entry from seenFor, or
+// undefined). With nothing saved in this browser, just after the player's own
+// last message. 0 when all of log is new.
+export function unreadStart(log, friend, seen) {
   let start = 0
   if (seen) {
     start = -1
@@ -67,7 +68,7 @@ export function unreadMessages(log, friend, seen) {
       if (messageKey(log[i]) === seen.key) { start = i + 1; break }
     }
     if (start < 0) {
-      // that message is gone (only the newest 1,000 are kept): go by its time
+      // that message isn't in log (it's older, or no longer kept): go by its time
       const i = log.findIndex((m) => String(m.timestamp) > seen.ts)
       start = i < 0 ? log.length : i
     }
@@ -76,5 +77,5 @@ export function unreadMessages(log, friend, seen) {
       if (log[i].author !== friend) { start = i + 1; break }
     }
   }
-  return log.slice(start).filter((m) => m.author === friend)
+  return start
 }

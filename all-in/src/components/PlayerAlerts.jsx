@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
-import { getDMs, getFriendRequests, getFriends, respondFriendRequest } from '../api/friends';
-import { getProfile } from '../api/profile';
+import { getFriendRequests, getRecentDMs, respondFriendRequest } from '../api/friends';
 import { getInvites, loadCurrentLobby, respondInvite, saveCurrentLobby } from '../api/poker';
-import { markSeen, onSeenChange, seenFor, unreadMessages } from '../utils/dmSeen';
+import { markSeen, onSeenChange, seenFor, unreadStart } from '../utils/dmSeen';
 import './PlayerAlerts.css';
 
 // Invites, friend requests and new direct messages for the player, as
@@ -20,10 +19,10 @@ import './PlayerAlerts.css';
 //   respondFriendRequest.php, like Accept and Decline on the Friends page.
 // - New direct messages (card 207): "LobbyB sent you a message" and the
 //   newest one. The speech bubble opens the chat (Friends page) and the X
-//   dismisses the card. The server doesn't say which messages are new, so
-//   every check asks for the chat with each friend (getDMs.php), and
-//   utils/dmSeen.js remembers in this browser what was already seen. No card
-//   shows for the chat that's open on the Friends page.
+//   dismisses the card. Every check asks for the newest messages of each
+//   chat (getRecentDMs.php), and utils/dmSeen.js remembers in this browser
+//   what was already seen. No card shows for the chat that's open on the
+//   Friends page.
 // While logged in, all three are asked for every POLL_MS (not while the tab
 // is hidden). A card stays until it is answered, or the server stops
 // listing it. Nothing shows while the player is in a game (the poker table).
@@ -52,8 +51,8 @@ export default function PlayerAlerts() {
   const navigate = useNavigate();
   const [invites, setInvites] = useState([]); // [{ lobbyId, host, entryCost, players }]
   const [requests, setRequests] = useState([]); // [usernames]
-  // the chats with each friend: { me, logs: { [username]: [messages] } }
-  const [dms, setDms] = useState({ me: null, logs: {} });
+  // the newest messages of each chat: { me, chats: [{ username, total, messages }] }
+  const [dms, setDms] = useState({ me: null, chats: [] });
   const [, setSeenVersion] = useState(0); // a chat was marked seen: draw again
   // per card key ('invite:<lobbyId>' or 'friend:<username>'):
   const [busy, setBusy] = useState({}); // an answer is being sent
@@ -75,26 +74,16 @@ export default function PlayerAlerts() {
     if (!authToken) {
       setInvites([]);
       setRequests([]);
-      setDms({ me: null, logs: {} });
+      setDms({ me: null, chats: [] });
       return undefined;
     }
     let live = true;
     let timer = null;
-    let me = null; // this login's username, for the seen messages
-
-    // every friend's chat; a friend whose chat didn't load is left out
-    async function loadChats() {
-      if (me === null) me = String((await getProfile()).profile?.username ?? '') || null;
-      const data = await getFriends();
-      const names = (Array.isArray(data.friends) ? data.friends : []).map((f) => String(f.username));
-      const pairs = await Promise.all(names.map((n) => getDMs(n).then((log) => [n, log], () => null)));
-      return { me, logs: Object.fromEntries(pairs.filter(Boolean)) };
-    }
 
     async function load() {
       clearTimeout(timer);
       if (!document.hidden) {
-        const [inv, req, chats] = await Promise.allSettled([getInvites(), getFriendRequests(), loadChats()]);
+        const [inv, req, chats] = await Promise.allSettled([getInvites(), getFriendRequests(), getRecentDMs()]);
         if (!live) return;
         if (chats.status === 'fulfilled') setDms(chats.value);
         const keys = new Set();
@@ -190,14 +179,22 @@ export default function PlayerAlerts() {
 
   if (!authToken || inGame) return null;
 
-  // Friends with new messages, newest first; not the chat that's open
+  // Friends with new messages, newest first (the server's order); not the
+  // chat that's open. more: there may be new ones older than those sent.
   const openChat = pathname === '/friends' ? new URLSearchParams(search).get('chat') : null;
   const seen = dms.me ? seenFor(dms.me) : {};
-  const unread = dms.me === null ? [] : Object.entries(dms.logs)
-    .filter(([name]) => name !== openChat)
-    .map(([name, log]) => ({ name, log, news: unreadMessages(log, name, seen[name]) }))
-    .filter((c) => c.news.length > 0)
-    .sort((a, b) => String(b.news.at(-1).timestamp).localeCompare(String(a.news.at(-1).timestamp)));
+  const unread = dms.me === null ? [] : dms.chats
+    .filter((c) => c.username !== openChat)
+    .map((c) => {
+      const start = unreadStart(c.messages, c.username, seen[c.username]);
+      return {
+        name: c.username,
+        log: c.messages,
+        news: c.messages.slice(start).filter((m) => m.author === c.username),
+        more: start === 0 && c.total > c.messages.length,
+      };
+    })
+    .filter((c) => c.news.length > 0);
 
   // invites wait while this tab is in a lobby (or its Lobby page is open)
   const inLobby = pathname === '/lobby' || Boolean(loadCurrentLobby());
@@ -237,13 +234,13 @@ export default function PlayerAlerts() {
           );
         }
         if (c.kind === 'message') {
-          const { name, log, news } = c.chat;
+          const { name, log, news, more } = c.chat;
           const id = `alert_message_${unread.indexOf(c.chat) + 1}`;
           return (
             <div key={c.key} id={id} className="pa-card">
               <div className="pa-body">
                 <p className="pa-text">
-                  <b>{name}</b> sent you {news.length === 1 ? 'a message' : `${news.length} messages`}
+                  <b>{name}</b> sent you {news.length === 1 && !more ? 'a message' : `${news.length}${more ? '+' : ''} messages`}
                 </p>
                 <p id={`${id}_text`} className="pa-sub pa-preview">{news.at(-1).content}</p>
               </div>
