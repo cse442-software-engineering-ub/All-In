@@ -6,6 +6,7 @@ import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
 import { STRATEGIES } from '../data/strategies';
 import { STATS_KEYS, tipFor } from '../utils/gameTips';
+import BalanceGraph from '../components/BalanceGraph';
 import './StatisticsPage.css';
 
 // Statistics page in the casino theme, opened from the bottom bar; its
@@ -209,6 +210,12 @@ export default function StatisticsPage() {
     // run once when the page opens
   }, []);
 
+  // The graph's request found the login expired: same as the stats request
+  const onLoggedOut = useCallback(() => {
+    logout();
+    navigate('/login', { replace: true });
+  }, [logout, navigate]);
+
   // Stats belong to an account; send logged-out visitors to log in
   if (!loggedIn) return <Navigate to="/login" replace />;
 
@@ -272,6 +279,9 @@ export default function StatisticsPage() {
             </ul>
           </>
         )}
+
+        {/* Balance graph (card 210): loads on its own, under the game rows */}
+        <BalanceGraph onLoggedOut={onLoggedOut} />
 
         <PersonalStrategies games={games} loaded={status === 'loaded'} />
         <Strategies />
