@@ -289,3 +289,124 @@
 @media (prefers-reduced-motion: reduce) {
   .lb::before, .lb-title::before { animation: none; }
 }
+
+/* ================================================================
+   Invite friends (card 209): the host's Invite button on each empty
+   seat, and the Invite Friends pop-up (components/InviteFriendsBox.jsx)
+   in the same gold-framed dark glass as the lobby panel.
+   ================================================================ */
+
+.lb-empty-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lb-btn-small {
+  flex-shrink: 0;
+  padding: 6px 16px;
+  font-size: 0.9rem;
+  font-style: normal;
+}
+
+.lb-invite-backdrop {
+  position: fixed;
+  inset: 0;
+  /* above the site header, so the whole page dims and a click anywhere
+     outside the box closes it (notifications stay on top at 1000) */
+  z-index: 900;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(8, 3, 10, 0.72);
+  backdrop-filter: blur(3px);
+  /* it sits on <body>, outside .lb, so it brings the lobby's font itself */
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  line-height: normal;
+  text-align: left;
+}
+
+.lb-invite-backdrop *, .lb-invite-backdrop *::before, .lb-invite-backdrop *::after { box-sizing: border-box; }
+.lb-invite-backdrop :focus-visible { outline: 2px solid var(--auth-accent-gold); outline-offset: 2px; }
+
+.lb-invite-box {
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(42, 18, 34, 0.98), rgba(16, 7, 16, 0.98)) padding-box;
+  box-shadow: 0 0 0 2px #a8700c, 0 0 0 4px #f0b429, 0 0 30px rgba(240, 180, 41, 0.3), 0 18px 40px rgba(0, 0, 0, 0.6);
+  color: #ffe9f2;
+}
+
+.lb-invite-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lb-invite-head h2 {
+  margin: 0;
+  color: #ffe08a;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 1.2rem;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-shadow: 0 0 8px rgba(255, 209, 102, 0.6);
+}
+
+.lb-invite-x {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid rgba(240, 180, 41, 0.55);
+  border-radius: 50%;
+  background: rgba(8, 3, 10, 0.8);
+  color: #ffe08a;
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lb-invite-x:hover { border-color: #f0b429; }
+
+.lb-invite-note { margin: 0; color: #f3c9dc; font-size: 0.9rem; }
+
+.lb-invite-empty { margin: 4px 0; color: #f3c9dc; font-style: italic; }
+.lb-invite-empty.is-error { color: #ff8fa3; font-style: normal; }
+.lb-invite-empty a { color: #ffd166; font-weight: 700; }
+
+.lb-invite-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  border: 1px solid rgba(240, 180, 41, 0.45);
+  border-radius: 12px;
+  background: rgba(8, 3, 10, 0.55);
+}
+
+.lb-invite-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(240, 180, 41, 0.15);
+}
+.lb-invite-row:last-child { border-bottom: 0; }
+
+.lb-invite-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lb-invite-error { color: #ff8fa3; font-size: 0.82rem; }
+
+.lb-btn-small.is-invited { opacity: 1; color: #ffd166; }
+
+.lb-invite-foot { display: flex; justify-content: flex-end; }
+
+@media (max-width: 600px) {
+  .lb-btn-small { padding: 5px 12px; font-size: 0.82rem; }
+  .lb-invite-box { padding: 14px; }
+  .lb-invite-foot .lb-btn { width: 100%; }
+}

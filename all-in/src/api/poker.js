@@ -96,6 +96,32 @@ export async function watchGameState({ lobbyId, playerId }, onUpdate, signal) {
   }
 }
 
+// The host invites a friend into their lobby (inviteFriend.php, card 206).
+// The friend then sees the invite and can join without the password.
+export function inviteFriend({ lobbyId, username }) {
+  return post('inviteFriend.php', { lobbyId: String(lobbyId), username })
+}
+
+// The lobbies that invited this player and are still in the waiting room
+// (getInvites.php, card 206): [{ lobbyId, host, entryCost, players }]
+export async function getInvites() {
+  const data = await post('getInvites.php')
+  return (Array.isArray(data.invites) ? data.invites : []).map((raw) => ({
+    lobbyId: String(raw.lobby_id),
+    host: String(raw.host ?? ''),
+    entryCost: Number(raw.entry_cost) || 0,
+    players: Number.isFinite(Number(raw.member_count)) ? Number(raw.member_count) : null,
+  }))
+}
+
+// Answers an invite (respondInvite.php, card 206). Accepting seats the
+// player (no password, no chips taken) and resolves { lobbyId, playerId };
+// declining just takes the invite away.
+export async function respondInvite({ lobbyId, accept }) {
+  const data = await post('respondInvite.php', { lobbyId: String(lobbyId), accept: Boolean(accept) })
+  return { lobbyId: String(lobbyId), playerId: data.playerId ?? data.player_id }
+}
+
 // A player (not the host) leaves
 export function leaveLobby({ lobbyId, playerId }) {
   return post('leaveLobby.php', { lobbyId, playerId })
