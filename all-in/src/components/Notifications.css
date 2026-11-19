@@ -24,11 +24,7 @@
   border-color: var(--app-gold);
 }
 
-/* Friend requests (card 198): pink, like the Friends page, and a link to it */
-.notification-friendRequest {
-  border-color: #ff2d95;
-}
-
+/* A notification with an href is a link (notify's third argument) */
 .notification-link {
   display: block;
   text-decoration: none;

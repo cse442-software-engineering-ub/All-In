@@ -16,3 +16,4 @@ Each task card names the block its test uses.
 | File | Blocks | Used by |
 |---|---|---|
 | `friends.sql` | Reset, Name check, Friends check, Requests check, Test 2–6 setups | card 145 |
+| `balanceGraph.sql` | Reset, Old plays, 60 plays, Check | cards 216, 210 |
