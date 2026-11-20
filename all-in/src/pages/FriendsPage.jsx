@@ -31,6 +31,10 @@ const DEFAULT_AVATAR = 'avatars/default.png';
 
 const TABS = ['all', 'pending', 'add'];
 
+// where the chat sits beside the list instead of covering the screen (the
+// same width as the media queries in FriendsPage.css and DirectMessages.css)
+const WIDE_SCREEN = '(min-width: 860px)';
+
 // A list from the server: 'loading' until the first reply, then 'loaded' or 'error'
 const NOT_LOADED = { status: 'loading', items: [] };
 
@@ -50,10 +54,12 @@ const ChatIcon = () => (
   </svg>
 );
 
-function PlayerRow({ player, className = '', children }) {
+// onClick (optional): runs when the row itself is clicked, not one of its buttons
+function PlayerRow({ player, className = '', onClick, children }) {
   const src = import.meta.env.BASE_URL + (player.avatar || DEFAULT_AVATAR);
+  const handleClick = onClick && ((e) => { if (!e.target.closest('button')) onClick(); });
   return (
-    <li className={`fr-row ${className}`}>
+    <li className={`fr-row ${className}`} onClick={handleClick}>
       <img className="fr-avatar" src={src} alt={`${player.username}'s avatar`} />
       <span className="fr-info">
         <span className="fr-name" title={player.username}>{player.username}</span>
@@ -159,6 +165,12 @@ export default function FriendsPage() {
       { pathname: '/friends', search: `?chat=${encodeURIComponent(username)}` },
       { replace: chatWith !== null, state: chatWith !== null ? location.state : { chatOpened: true } },
     );
+  };
+  // On a wide screen (the chat beside the list) clicking anywhere on a
+  // friend's box opens their chat, or switches to it, like Discord's list.
+  // Phones keep to the Message button, so scrolling can't open a chat.
+  const openChatFromRow = (username) => {
+    if (username !== chatWith && window.matchMedia?.(WIDE_SCREEN).matches) openChat(username);
   };
   const chatOpenedHere = Boolean(location.state?.chatOpened);
   const closeChat = useCallback(() => {
@@ -314,7 +326,12 @@ export default function FriendsPage() {
             ) : (
               <ul id="friends_list" className="fr-list">
                 {friends.items.map((f, i) => (
-                  <PlayerRow key={`${i}-${f.username}`} player={f} className={f.username === chatWith ? 'is-chatting' : ''}>
+                  <PlayerRow
+                    key={`${i}-${f.username}`}
+                    player={f}
+                    className={`fr-row--friend${f.username === chatWith ? ' is-chatting' : ''}`}
+                    onClick={() => openChatFromRow(f.username)}
+                  >
                     <button
                       type="button"
                       id={`friends_message_${i + 1}`}
