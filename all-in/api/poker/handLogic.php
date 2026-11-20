@@ -67,6 +67,42 @@ $two_pair = 300;
 $one_pair = 200;
 $high_card = 100;
 
+$unique_hands = 2598960;
+$royal_flush_hands = 4;
+$straight_flush_hands = 36;
+$four_of_a_kind_hands = 624;
+$full_house_hands = 3744;
+$flush_hands = 5108;
+$straight_hands = 10200;
+$three_of_a_kind_hands = 54912;
+$two_pair_hands = 123552;
+$one_pair_hands = 1098240;
+$high_card_hands = 1302540;
+
+$hands_counts_list = [
+    $high_card_hands,
+    $one_pair_hands,
+    $two_pair_hands,
+    $three_of_a_kind_hands,
+    $straight_hands,
+    $flush_hands,
+    $full_house_hands,
+    $four_of_a_kind_hands,
+    $straight_flush_hands,
+    $royal_flush_hands
+];
+
+//$hands_counts_list = array_reverse($hands_counts_list);
+
+$tmp = 0;
+foreach($hands_counts_list as $num){
+    $tmp += $num;
+}
+
+//echo $unique_hands . "\n";
+//echo $tmp . "\n";
+
+
 class card 
 {
     public function __construct(
@@ -75,6 +111,30 @@ class card
     ){}
 }
 
+function obj_hand_strength($all_cards){
+    // if (count($all_cards) < 5 || count($all_cards) > 7){
+    //     return false;
+    // }
+    // $best_hand_score = 1060;
+    // $worst_hand_score = 121;
+    // $best = $best_hand_score - $worst_hand_score;
+
+    $this_hand_strength = (get_best_hand($all_cards))["hand_strength"];
+
+    //echo "this: " . $this_hand_strength . "\n";
+
+    $hand_name = intdiv($this_hand_strength, 100);
+    //echo "->: " . $hand_name . " " . count($GLOBALS['hands_counts_list']) ."\n";
+    $beats = array_slice($GLOBALS['hands_counts_list'],$hand_name, 10);
+    //echo ":: " . json_encode($beats) . "\n";
+    $acc = 0;
+    foreach($beats as $num){
+        $acc += $num;
+    }
+
+    return (["strictly_beat_by"=>$acc, "may_be_beat_by"=>$GLOBALS['hands_counts_list'][$hand_name - 1]]) ;
+
+}
 
 //use rsort to go from high to low
 function get_hand_name($hand_strength){
@@ -354,11 +414,15 @@ function package_best_five($cards_list_by_rank, $hand_name){
     ];
 
     $best_five = array_slice($cards_list_by_rank, 0, 5);
+    //echo "hand_strength is: " . $GLOBALS[$hand_name] . "\n";
     $output["hand_strength"] += $GLOBALS[$hand_name];
     foreach($best_five as $card){
         ($output["best_five"])[] = translate_card_from_num($card);
         $output["hand_strength"] += rank_from_numeric($card);
     }
+
+    //echo "hand_strength_2 is: " . $output['hand_strength'] . "\n";
+
     return $output;
 }
 
@@ -553,6 +617,19 @@ function get_suit_collections($cards_list){
 // $H = ["KH", "QH", "4D", "TD", "6S"];
 
 // $lowest = ["2H", "3C", "4H", "5H", "7S"];
+
+// echo obj_hand_strength($lowest) . "\n";
+// echo obj_hand_strength($RF) . "\n";
+// echo obj_hand_strength($SF) . "\n";
+// echo obj_hand_strength($FK) . "\n";
+// echo obj_hand_strength($FH) . "\n";
+// echo obj_hand_strength($F) . "\n";
+// echo obj_hand_strength($S) . "\n";
+// echo obj_hand_strength($TK) . "\n";
+// echo obj_hand_strength($TP) . "\n";
+// echo obj_hand_strength($P) . "\n";
+// echo obj_hand_strength(["3H", "4D", "QH", "2D", "9S", "6C", "5D", "AS"]) . "\n";
+
 
 // echo json_encode(get_best_hand($lowest)) . "\n";
 // echo json_encode(get_best_hand($RF)) . "\n";

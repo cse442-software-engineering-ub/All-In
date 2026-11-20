@@ -611,15 +611,6 @@
   min-width: 140px;
 }
 
-.pk-handname {
-  min-height: 1.2em;
-  color: var(--color-accent);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-}
-
 .pk-yourinfo .pk-avatar { width: 64px; height: 64px; }
 .pk-yourinfo .pk-ptitle { font-size: 0.7rem; }
 .pk-yourinfo .pk-name { max-width: 180px; font-size: 1.15rem; }
@@ -688,16 +679,6 @@
 }
 
 .pk-bar-top .pk-message { flex: 0 1 auto; }
-
-/* your best hand so far, as a small pill beside the message */
-.pk-bar-top .pk-handname {
-  flex: none;
-  min-height: 0;
-  padding: 1px 9px;
-  border: 1px solid rgba(240, 180, 41, 0.6);
-  border-radius: 999px;
-  font-size: 0.72rem;
-}
 
 .pk-btns {
   grid-template-columns: repeat(3, 1fr);
@@ -1009,13 +990,13 @@
     align-self: start;
     justify-self: start;
     width: auto;
-    margin: 10px 0 0 0;
+    margin: 2px 0 0 0;
   }
   /* the message and your hand sit to the right of the chips, so the corner
      stays short and the page doesn't need to scroll */
   .pk-layout .pk-actions { flex-direction: row; align-items: center; gap: 14px; }
   .pk-layout .pk-btns { order: 1; }
-  .pk-layout .pk-bar-top { order: 2; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; max-width: 220px; }
+  .pk-layout .pk-bar-top { order: 2; flex-direction: column; align-items: flex-start; flex-wrap: nowrap; gap: 5px; max-width: 220px; }
   /* the Raise panel opens up from the Raise chip, on screen */
   .pk-layout .pk-raisepanel { right: auto; left: 0; }
   .pk-layout .pk-raisepanel::after { right: auto; left: 236px; }
@@ -1654,4 +1635,63 @@
   .pk-layout .pk-community .pk-card { width: 46px; }
   .pk-layout .pk-community .pk-card-suit { font-size: 1.3rem; }
   .pk-layout .pk-community .pk-card-corner { font-size: 0.7rem; }
+}
+
+/* ---------- Opponents' cards (card 211) ---------- */
+
+/* Each opponent's two cards sit just outside their nameplate (no longer
+   tucked under it), bigger, fanned a little and in front, so they're easy to
+   see, face up at a showdown too. */
+.pk-seat .pk-hole { z-index: 3; gap: 0; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.45)); }
+.pk-seat.is-top .pk-hole { top: calc(100% + 6px); }
+.pk-seat.is-bottom .pk-hole { bottom: calc(100% + 6px); }
+.pk-seat .pk-hole .pk-card { width: 44px; }
+.pk-seat .pk-hole .pk-card + .pk-card { margin-left: -8px; }
+.pk-seat .pk-hole .pk-card:first-child { rotate: -6deg; }
+.pk-seat .pk-hole .pk-card:last-child { rotate: 6deg; }
+.pk-seat .pk-hole .pk-card-suit { font-size: 1.3rem; }
+.pk-seat .pk-hole .pk-card-corner { font-size: 0.74rem; }
+
+@media (max-width: 640px) {
+  /* seats are narrow here, so each bet goes past its cards, not beside them */
+  .pk-seat.is-top .pk-bet { top: calc(100% + 56px); }
+  .pk-seat.is-bottom .pk-bet { bottom: calc(100% + 56px); }
+  .pk-seat .pk-hole .pk-card { width: 32px; }
+  .pk-seat .pk-hole .pk-card + .pk-card { margin-left: -6px; }
+  .pk-seat .pk-hole .pk-card-suit { font-size: 0.95rem; }
+  .pk-seat .pk-hole .pk-card-corner { font-size: 0.58rem; }
+}
+
+/* ---------- Your hand strength (card 211) ---------- */
+
+/* Wide screens: the bottom-right corner, across from the move chips */
+@media (min-width: 1100px) {
+  .pk-layout .pk-strength {
+    grid-column: 3;
+    grid-row: 2;
+    justify-self: end;
+    align-self: start;
+    margin: 8px 4px 0 0;
+    position: relative;
+    z-index: 6;
+  }
+}
+
+/* Smaller screens: its own row between the move chips and your seat, so it
+   shows without scrolling and stays clear of the chat bar */
+@media (max-width: 1099px) {
+  .pk-layout {
+    grid-template-areas:
+      'table table table table'
+      'moves moves moves moves'
+      'strength strength strength strength'
+      '. cards me .';
+  }
+  .pk-layout .pk-strength {
+    grid-area: strength;
+    justify-self: center;
+    width: min(100%, 358px);
+    margin-top: 10px;
+  }
+  .pk-layout .pk-strength .pkhs { margin: 0 auto; }
 }
