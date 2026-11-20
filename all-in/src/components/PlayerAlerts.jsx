@@ -2,20 +2,28 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
-import { getFriendRequests, respondFriendRequest } from '../api/friends';
+import { getFriendRequests, getRecentDMs, respondFriendRequest } from '../api/friends';
 import { getInvites, loadCurrentLobby, respondInvite, saveCurrentLobby } from '../api/poker';
+import { markSeen, onSeenChange, seenFor, unreadStart } from '../utils/dmSeen';
 import './PlayerAlerts.css';
 
-// Invites and friend requests waiting for the player, as gold-bordered cards
-// just below the coin amount in the top-right corner, each with a check mark
-// (yes) and an X (no). Mounted once in App.jsx, so they show on every page.
+// Invites, friend requests and new direct messages for the player, as
+// gold-bordered cards just below the coin amount in the top-right corner, each
+// with a check mark (yes) and an X (no). Mounted once in App.jsx, so they show
+// on every page.
 // - Poker lobby invites (card 209, using card 206's getInvites.php and
 //   respondInvite.php): "LobbyA invited you to their poker lobby". Yes seats
 //   the player and opens the Lobby page; no turns the invite down.
 // - Friend requests (card 198's notification, now with answers):
 //   "LobbyB sent you a friend request". Yes and no go to
 //   respondFriendRequest.php, like Accept and Decline on the Friends page.
-// While logged in, both lists are asked for every POLL_MS (not while the tab
+// - New direct messages (card 207): "LobbyB sent you a message" and the
+//   newest one. The speech bubble opens the chat (Friends page) and the X
+//   dismisses the card. Every check asks for the newest messages of each
+//   chat (getRecentDMs.php), and utils/dmSeen.js remembers in this browser
+//   what was already seen. No card shows for the chat that's open on the
+//   Friends page.
+// While logged in, all three are asked for every POLL_MS (not while the tab
 // is hidden). A card stays until it is answered, or the server stops
 // listing it. Nothing shows while the player is in a game (the poker table).
 // Invites also wait while this tab is in a lobby, since accepting one would
@@ -39,10 +47,13 @@ const FAILED = "Couldn't send your answer. Try again.";
 
 export default function PlayerAlerts() {
   const { authToken, logout } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const [invites, setInvites] = useState([]); // [{ lobbyId, host, entryCost, players }]
   const [requests, setRequests] = useState([]); // [usernames]
+  // the newest messages of each chat: { me, chats: [{ username, total, messages }] }
+  const [dms, setDms] = useState({ me: null, chats: [] });
+  const [, setSeenVersion] = useState(0); // a chat was marked seen: draw again
   // per card key ('invite:<lobbyId>' or 'friend:<username>'):
   const [busy, setBusy] = useState({}); // an answer is being sent
   const [notes, setNotes] = useState({}); // { text, kind: 'error' | 'done' } under the card
@@ -55,11 +66,15 @@ export default function PlayerAlerts() {
 
   const inGame = GAME_PATHS.includes(pathname);
 
+  // a chat marked seen (here, on the Friends page, or in another tab)
+  useEffect(() => onSeenChange(() => setSeenVersion((v) => v + 1)), []);
+
   // Ask for both lists now and every POLL_MS while logged in
   useEffect(() => {
     if (!authToken) {
       setInvites([]);
       setRequests([]);
+      setDms({ me: null, chats: [] });
       return undefined;
     }
     let live = true;
@@ -68,8 +83,9 @@ export default function PlayerAlerts() {
     async function load() {
       clearTimeout(timer);
       if (!document.hidden) {
-        const [inv, req] = await Promise.allSettled([getInvites(), getFriendRequests()]);
+        const [inv, req, chats] = await Promise.allSettled([getInvites(), getFriendRequests(), getRecentDMs()]);
         if (!live) return;
+        if (chats.status === 'fulfilled') setDms(chats.value);
         const keys = new Set();
         if (inv.status === 'fulfilled') {
           setInvites(inv.value);
@@ -163,17 +179,35 @@ export default function PlayerAlerts() {
 
   if (!authToken || inGame) return null;
 
+  // Friends with new messages, newest first (the server's order); not the
+  // chat that's open. more: there may be new ones older than those sent.
+  const openChat = pathname === '/friends' ? new URLSearchParams(search).get('chat') : null;
+  const seen = dms.me ? seenFor(dms.me) : {};
+  const unread = dms.me === null ? [] : dms.chats
+    .filter((c) => c.username !== openChat)
+    .map((c) => {
+      const start = unreadStart(c.messages, c.username, seen[c.username]);
+      return {
+        name: c.username,
+        log: c.messages,
+        news: c.messages.slice(start).filter((m) => m.author === c.username),
+        more: start === 0 && c.total > c.messages.length,
+      };
+    })
+    .filter((c) => c.news.length > 0);
+
   // invites wait while this tab is in a lobby (or its Lobby page is open)
   const inLobby = pathname === '/lobby' || Boolean(loadCurrentLobby());
   const cards = [
     ...(inLobby ? [] : invites.map((inv) => ({ kind: 'invite', key: `invite:${inv.lobbyId}`, inv }))),
     ...requests.map((name) => ({ kind: 'friend', key: `friend:${name}`, name })),
+    ...unread.map((chat) => ({ kind: 'message', key: `message:${chat.name}`, chat })),
   ].filter((c) => !hidden.has(c.key));
   if (cards.length === 0 && settled.length === 0) return null;
 
   const shown = cards.slice(0, MAX_CARDS);
   return (
-    <div id="player_alerts" className="pa-tray" role="region" aria-label="Invites and friend requests" aria-live="polite">
+    <div id="player_alerts" className="pa-tray" role="region" aria-label="Invites, friend requests and messages" aria-live="polite">
       {shown.map((c) => {
         const note = notes[c.key];
         const isBusy = Boolean(busy[c.key]);
@@ -195,6 +229,32 @@ export default function PlayerAlerts() {
                   aria-label={`Join ${c.inv.host}'s lobby`} onClick={() => answerInvite(c.inv, id, true)}>✓</button>
                 <button type="button" id={`${id}_no`} className="pa-btn pa-no" disabled={isBusy}
                   aria-label={`Turn down ${c.inv.host}'s invite`} onClick={() => answerInvite(c.inv, id, false)}>✕</button>
+              </div>
+            </div>
+          );
+        }
+        if (c.kind === 'message') {
+          const { name, log, news, more } = c.chat;
+          const id = `alert_message_${unread.indexOf(c.chat) + 1}`;
+          return (
+            <div key={c.key} id={id} className="pa-card">
+              <div className="pa-body">
+                <p className="pa-text">
+                  <b>{name}</b> sent you {news.length === 1 && !more ? 'a message' : `${news.length}${more ? '+' : ''} messages`}
+                </p>
+                <p id={`${id}_text`} className="pa-sub pa-preview">{news.at(-1).content}</p>
+              </div>
+              <div className="pa-actions">
+                <button type="button" id={`${id}_open`} className="pa-btn pa-yes"
+                  aria-label={`Open your chat with ${name}`} title="Open chat"
+                  onClick={() => navigate({ pathname: '/friends', search: `?chat=${encodeURIComponent(name)}` })}>
+                  <svg className="pa-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="currentColor" />
+                  </svg>
+                </button>
+                <button type="button" id={`${id}_no`} className="pa-btn pa-no"
+                  aria-label={`Dismiss ${name}'s message`} title="Dismiss"
+                  onClick={() => markSeen(dms.me, name, log)}>✕</button>
               </div>
             </div>
           );
