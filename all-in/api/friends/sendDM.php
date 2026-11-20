@@ -48,7 +48,7 @@ $auth_token = $data['authToken'];
 $send_to = $data['send_to'];
 $msg_contents = $data['contents'];
 
-if(!is_string($msg_contents) || strlen($msg_contents) > $GLOBALS['MAX_MESSAGE_LEN']){
+if(!is_string($msg_contents) || strlen($msg_contents) > $GLOBALS['MAX_MESSAGE_LEN'] || strlen(trim($msg_contents)) <= 0){
     fail("message invalid", 401);
 }
 
@@ -62,11 +62,11 @@ if ($uidQuery['success'] === false){
 }
 
 $uid = $uidQuery['uid'];
+$dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
 
 try{
 
-    $dbConn = new mysqli($config['db_host'], $config['db_user'], $config['db_pass'], $config['db_name']);
-
+   
     $friend_check = $dbConn->prepare(
         "SELECT uid, friends FROM userData WHERE username = ?"
     );
@@ -75,7 +75,12 @@ try{
     $friend_check->bind_param("s", $send_to);
     $friend_check->execute();
     $result = $friend_check->get_result()->fetch_assoc();
-    $friend_uid = $result['uid'];
+    $friend_uid = $result['uid'] ?? false;
+
+    if($friend_uid === false){
+        fail("user not found", 404);
+    }
+
 
     $friends = $result['friends'] ?? false;
 
@@ -99,8 +104,10 @@ try{
     sort($build_id);
     $id = $build_id[0] . $build_id[1];
 
+    $dbConn->begin_transaction();
+
     $get_chat_log = $dbConn->prepare(
-        "SELECT messages FROM direct_msgs WHERE id = ?"
+        "SELECT messages FROM direct_msgs WHERE id = ? FOR UPDATE"
     );
 
     $get_chat_log->bind_param("s", $id);
@@ -109,7 +116,7 @@ try{
     $does_exist = $result->num_rows;
     $chat_data = $result->fetch_assoc();
 
-    $messages = $chat_data['messages'] ?? [];
+    $messages = $chat_data['messages'] ?? false;
 
     $timestamp = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d H:i:s');
     $message_block = [
@@ -117,6 +124,12 @@ try{
         "timestamp"=>$timestamp,
         "content"=>$msg_contents
     ];
+
+    if($messages === false){
+        $messages = [];
+    }else{
+        $messages = json_decode($messages, true);
+    }
 
     $messages[] = $message_block;
 
@@ -126,7 +139,7 @@ try{
 
     if($does_exist == 0){
         $create_chat = $dbConn->prepare(
-            "INSERT INTO direct_msgs
+            "INSERT IGNORE INTO direct_msgs
             (id) VALUES (?)"
         );
         $create_chat->bind_param("s", $id);
@@ -134,6 +147,7 @@ try{
         $create_chat->close();
     }
 
+   
 
     $update_chat = $dbConn->prepare(
         "UPDATE direct_msgs SET messages = ? WHERE id = ?"
@@ -141,7 +155,7 @@ try{
     $packed_msgs = json_encode($messages);
     $update_chat->bind_param("ss", $packed_msgs, $id);
     $update_chat->execute();
-
+    $dbConn->commit();
 
     echo json_encode([
         "success"=>true,
@@ -152,5 +166,6 @@ try{
        
 
 }catch(mysqli_sql_exception $e){
+    $dbConn->rollback();
     fail("database error" . $e, 500);
 }

@@ -66,7 +66,11 @@ try{
     $friend_check->bind_param("s", $friend_name);
     $friend_check->execute();
     $result = $friend_check->get_result()->fetch_assoc();
-    $friend_uid = $result['uid'];
+    $friend_uid = $result['uid'] ?? false;
+
+    if($friend_uid === false){
+        fail("user not found", 404);
+    }
 
     $friends = $result['friends'] ?? false;
 
