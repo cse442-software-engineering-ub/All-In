@@ -225,7 +225,11 @@ export default function DirectMessages({ friend, onClose, onLoggedOut }) {
     sendChain.current = sendChain.current.then(async () => {
       try {
         await sendDM(name, text);
-        setPending((old) => old.map((p) => (p.id === id ? { ...p, sentAt: performance.now() } : p)));
+        // read the clock now, before the reload below starts: inside the
+        // updater it could run later than that (React may wait to apply it),
+        // and the reload wouldn't count the message as arrived
+        const sentAt = performance.now();
+        setPending((old) => old.map((p) => (p.id === id ? { ...p, sentAt } : p)));
         reloadNow.current();
       } catch (err) {
         setPending((old) => old.filter((p) => p.id !== id));
