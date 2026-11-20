@@ -657,9 +657,7 @@ export default function PokerTable() {
           <div id="poker_dealer_says" className={`pk-says${says.length ? ' is-on' : ''}`} role="status" aria-live="polite">
             {/* key: each new line pops the bubble again */}
             <div key={says.length ? says[says.length - 1].id : 0} className="pk-says-pop">
-              <span className="pk-says-outline" aria-hidden="true" />
-              <span className="pk-says-lines" aria-hidden="true" />
-              <i className="pk-says-heart" aria-hidden="true">♥</i>
+              <span className="pk-says-tag" aria-hidden="true">Dealer</span>
               {says.map((s, i) => (
                 <p key={s.id} className={i === says.length - 1 ? 'is-new' : 'is-old'}>{s.text}</p>
               ))}
