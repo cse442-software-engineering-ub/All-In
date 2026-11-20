@@ -7,6 +7,7 @@ import { clearCurrentLobby, deleteLobby, loadCurrentLobby } from '../api/poker';
 import { LEAVE_REFUSED, abandonLobby, isLobbyGone, makeMove, messageKind, openGameStream, toTable } from '../api/pokerGame';
 import { getLevelInfo } from '../utils/level';
 import PokerChat, { MUTE_NOTICE } from '../components/PokerChat';
+import PokerHandStrength from '../components/PokerHandStrength';
 import PokerDealer from '../components/PokerDealer';
 import GameTips from '../components/GameTips';
 import PokerWinPopup, { PokerGameWin } from '../components/PokerWinPopup';
@@ -657,9 +658,7 @@ export default function PokerTable() {
           <div id="poker_dealer_says" className={`pk-says${says.length ? ' is-on' : ''}`} role="status" aria-live="polite">
             {/* key: each new line pops the bubble again */}
             <div key={says.length ? says[says.length - 1].id : 0} className="pk-says-pop">
-              <span className="pk-says-outline" aria-hidden="true" />
-              <span className="pk-says-lines" aria-hidden="true" />
-              <i className="pk-says-heart" aria-hidden="true">♥</i>
+              <span className="pk-says-tag" aria-hidden="true">Dealer</span>
               {says.map((s, i) => (
                 <p key={s.id} className={i === says.length - 1 ? 'is-new' : 'is-old'}>{s.text}</p>
               ))}
@@ -697,7 +696,6 @@ export default function PokerTable() {
           <div className="pk-actions">
             <div className="pk-bar-top">
               <p id="poker_message" className={`pk-message${myTurn ? ' is-turn' : ''}`} role="status">{message}</p>
-              {!game.out && game.myHand && <span id="poker_my_hand_name" className="pk-handname">{game.myHand}</span>}
             </div>
             <div className="pk-btns">
               <button type="button" id="poker_fold" className="pk-btn is-fold" disabled={!myTurn}
@@ -711,6 +709,13 @@ export default function PokerTable() {
                 onRaise={(v) => send(false, v, v >= max ? `You went all in for ${fmt(v)}.` : `You raised to ${fmt(v)}.`, 'chips')} />
             </div>
           </div>
+          {/* your hand and how strong it is (card 211), while you're in the hand:
+              the bottom-right corner on wide screens, under your seat on smaller ones */}
+          {!game.out && !me.folded && game.myCards.length > 0 && (
+            <div className="pk-strength">
+              <PokerHandStrength cards={[...game.myCards, ...game.shown]} hand={game.myHand} />
+            </div>
+          )}
         </section>
 
         <aside id="poker_chat_panel" className={`pk-side${chatOpen ? ' is-open' : ''}`} aria-label="Chat">

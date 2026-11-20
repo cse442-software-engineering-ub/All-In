@@ -1,0 +1,136 @@
+/* Your hand's strength (card 211): a small dark plaque with a gold rim, like
+   the dealer's speech bubble. Your hand's name and a word in the tier's
+   color, a ladder of 10 bars that grow from high card to royal flush (yours
+   and everything below it lit), and "Top X% of all poker hands" under it. */
+.pkhs {
+  --tier: rgba(255, 233, 242, 0.35);
+  --tier-ink: #fff3e0;
+  width: 220px;
+  max-width: 100%;
+  padding: 5px 10px 5px;
+  border: 1.5px solid rgba(240, 180, 41, 0.75);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(61, 18, 48, 0.94), rgba(36, 10, 29, 0.94));
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 224, 138, 0.1);
+  color: #fff3e0;
+  text-align: left;
+}
+
+/* the tiers, weakest to best */
+.pkhs.is-weak { --tier: #ff5470; --tier-ink: #ffd1d9; }
+.pkhs.is-fair { --tier: #f0b429; --tier-ink: #ffe08a; }
+.pkhs.is-strong { --tier: #2fd17a; --tier-ink: #b9f5d2; }
+.pkhs.is-monster { --tier: #ffd166; --tier-ink: #3a1d00; }
+
+.pkhs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 18px;
+}
+
+.pkhs-name {
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ffe08a;
+}
+
+.pkhs-tier {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--tier);
+  color: #14060f;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+/* Monster: a gold-to-pink chip that shimmers */
+.pkhs.is-monster .pkhs-tier {
+  background: linear-gradient(100deg, #ffe08a, #f0b429 40%, #ff4d8d 70%, #ffe08a);
+  background-size: 220% 100%;
+  color: var(--tier-ink);
+  box-shadow: 0 0 10px rgba(255, 209, 102, 0.7);
+  animation: pkhs-shimmer 2.4s linear infinite;
+}
+
+/* the ladder: 10 bars, each a little taller than the last */
+.pkhs-meter {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  align-items: end;
+  gap: 3px;
+  height: 18px;
+  margin: 4px 0 3px;
+}
+
+.pkhs-step {
+  height: calc(5px + var(--step) * 1.4px);
+  border-radius: 2px;
+  background: rgba(255, 233, 242, 0.13);
+}
+
+.pkhs-step.is-lit {
+  background: var(--tier);
+  animation: pkhs-fill 0.35s ease-out both;
+  animation-delay: calc(var(--step) * 45ms);
+}
+
+/* your own kind of hand stands out */
+.pkhs-step.is-mine { box-shadow: 0 0 8px var(--tier); }
+
+.pkhs.is-monster .pkhs-step.is-lit {
+  background: linear-gradient(180deg, #fff0b0, #f0b429);
+}
+
+.pkhs-note {
+  margin: 0;
+  font-size: 0.7rem;
+  color: rgba(255, 233, 242, 0.7);
+  white-space: nowrap;
+}
+
+.pkhs-note b { color: var(--tier-ink); }
+.pkhs.is-monster .pkhs-note b { color: #ffe08a; }
+.pkhs.is-waiting .pkhs-note { font-style: italic; color: rgba(255, 233, 242, 0.5); }
+
+/* Phones: one short row (name and word, the ladder, "Top 7.6%") so your
+   cards and nameplate stay where they were */
+@media (max-width: 640px) {
+  .pkhs {
+    display: grid;
+    grid-template-columns: auto minmax(60px, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    width: min(100%, 358px);
+    padding: 5px 10px;
+  }
+  .pkhs-head { gap: 6px; }
+  .pkhs-name { max-width: 110px; }
+  .pkhs-meter { height: 14px; margin: 0; gap: 2px; }
+  .pkhs-step { height: calc(4px + var(--step) * 1px); }
+  .pkhs-long { display: none; }
+}
+
+@keyframes pkhs-fill {
+  from { opacity: 0; transform: scaleY(0.2); transform-origin: bottom; }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pkhs-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -120% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkhs-step.is-lit,
+  .pkhs.is-monster .pkhs-tier { animation: none; }
+}

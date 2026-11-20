@@ -96,6 +96,19 @@ export async function watchGameState({ lobbyId, playerId }, onUpdate, signal) {
   }
 }
 
+// How strong a hand is among all 2,598,960 five-card poker hands
+// (objStrength.php, card 217). cards: your two cards plus the cards on the
+// table, 5 to 7 in all (so from the flop on). Resolves { better, same }:
+// how many hands are a better kind of hand (a pair is beaten by every two
+// pair, three of a kind and up), and how many are the same kind as yours.
+export async function getHandStrength(cards) {
+  const data = await post('objStrength.php', { cards })
+  return {
+    better: Number(data.strictly_beat_by) || 0,
+    same: Number(data.may_be_beat_by) || 0,
+  }
+}
+
 // The host invites a friend into their lobby (inviteFriend.php, card 206).
 // The friend then sees the invite and can join without the password.
 export function inviteFriend({ lobbyId, username }) {
