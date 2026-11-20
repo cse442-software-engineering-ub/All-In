@@ -1,0 +1,286 @@
+/* Leaderboard page (story 205) in the same casino look as Statistics: dark
+   navy with gold and pink light, a gold-to-pink heading and navy glass rows.
+   Colours come from the shared --color-* tokens in App.css. */
+
+.ldr {
+  --ldr-gold: var(--color-accent, #f0b429);
+  --ldr-pink: var(--color-accent-pink, #ff2d95);
+  --ldr-card: var(--color-card, rgba(20, 27, 77, 0.65));
+  --ldr-card-deep: rgba(10, 14, 42, 0.72);
+  --ldr-border: var(--color-border, #2e3a7a);
+  --ldr-text: var(--color-text, #ffffff);
+  --ldr-muted: var(--color-text-muted, #b8c0e8);
+  --ldr-silver: #c9d1e8;
+  --ldr-bronze: #d98c4a;
+
+  position: relative;
+  flex: 1;
+  min-height: calc(100vh - 64px);
+  overflow: hidden;
+  background: radial-gradient(circle, rgb(27, 38, 96) 0%, rgb(10, 14, 42) 70%);
+  color: var(--ldr-text);
+  font-family: var(--font-body, 'Baloo 2', sans-serif);
+  line-height: 1.3;
+}
+
+.ldr-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(240, 180, 41, 0.2), transparent 38%),
+    radial-gradient(circle at 92% 8%, rgba(255, 45, 149, 0.16), transparent 34%);
+  pointer-events: none;
+}
+
+.ldr-inner {
+  position: relative;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0 24px 96px;
+}
+
+/* ---------- Header ---------- */
+
+.ldr-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 64px 0 20px;
+  text-align: center;
+}
+
+.ldr-back {
+  position: absolute;
+  left: 0;
+  top: 18px;
+  padding: 7px 16px;
+  border: 1.5px solid rgba(240, 180, 41, 0.7);
+  border-radius: 999px;
+  background: rgba(10, 14, 42, 0.55);
+  color: var(--ldr-gold);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ldr-back:hover { background: rgba(240, 180, 41, 0.14); }
+.ldr-back:focus-visible { outline: 3px solid var(--ldr-gold); outline-offset: 3px; }
+
+.ldr-eyebrow,
+.ldr-subtitle {
+  margin: 0;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.ldr-eyebrow { color: var(--ldr-pink); font-size: 0.8rem; }
+
+.ldr-title {
+  margin: 0;
+  font-family: 'Bungee', var(--font-body, sans-serif);
+  font-size: clamp(2rem, 6vw, 3.2rem);
+  font-weight: 400;
+  line-height: 1.1;
+  background: linear-gradient(90deg, rgb(240, 180, 41), rgb(255, 45, 149));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+.ldr-subtitle { color: var(--ldr-muted); font-size: 0.8rem; letter-spacing: 2px; }
+
+.ldr-divider {
+  align-self: stretch;
+  height: 2px;
+  margin-top: 16px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--ldr-gold), var(--ldr-pink), transparent);
+  opacity: 0.6;
+}
+
+/* ---------- Tabs ---------- */
+
+.ldr-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ldr-border);
+  border-radius: 999px;
+  background: var(--ldr-card-deep);
+}
+
+.ldr-tab {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ldr-muted);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ldr-tab[aria-selected='true'] {
+  background: linear-gradient(90deg, rgb(240, 180, 41), rgb(255, 120, 90));
+  color: #1a1030;
+}
+
+.ldr-tab:focus-visible { outline: 3px solid var(--ldr-gold); outline-offset: 2px; }
+
+.ldr-hint {
+  margin: 12px 4px 10px;
+  color: var(--ldr-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+/* ---------- Rows ---------- */
+
+.ldr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ldr-row {
+  display: grid;
+  grid-template-columns: 40px 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--ldr-border);
+  border-radius: 16px;
+  background: var(--ldr-card);
+}
+
+.ldr-row--gold { border-color: rgba(240, 180, 41, 0.7); }
+.ldr-row--silver { border-color: rgba(201, 209, 232, 0.55); }
+.ldr-row--bronze { border-color: rgba(217, 140, 74, 0.6); }
+
+.ldr-row--you {
+  border-color: var(--ldr-pink);
+  background: rgba(255, 45, 149, 0.12);
+  box-shadow: 0 0 16px rgba(255, 45, 149, 0.25);
+}
+
+.ldr-rank {
+  display: flex;
+  justify-content: center;
+  color: var(--ldr-muted);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ldr-badge {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #1a1030;
+  font-weight: 800;
+}
+
+.ldr-row--gold .ldr-badge { background: radial-gradient(circle at 35% 30%, #ffe08a, var(--ldr-gold)); }
+.ldr-row--silver .ldr-badge { background: radial-gradient(circle at 35% 30%, #fff, var(--ldr-silver)); }
+.ldr-row--bronze .ldr-badge { background: radial-gradient(circle at 35% 30%, #f3b98a, var(--ldr-bronze)); }
+
+.ldr-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--ldr-card-deep);
+}
+
+.ldr-info { display: flex; flex-direction: column; min-width: 0; }
+
+.ldr-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ldr-you {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ldr-pink);
+  color: #fff;
+  font-size: 0.7rem;
+  letter-spacing: 1px;
+}
+
+.ldr-level { color: var(--ldr-muted); font-size: 0.8rem; }
+
+.ldr-value { display: flex; flex-direction: column; align-items: flex-end; }
+
+.ldr-amount {
+  color: var(--ldr-gold);
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ldr-unit { color: var(--ldr-muted); font-size: 0.7rem; }
+
+.ldr-you-block { margin-top: 16px; }
+
+.ldr-you-label {
+  margin: 0 4px 6px;
+  color: var(--ldr-gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.ldr-total { margin: 14px 0 0; color: var(--ldr-muted); font-size: 0.85rem; text-align: center; }
+
+/* ---------- Loading, error, empty ---------- */
+
+.ldr-status {
+  margin: 8px 0 0;
+  padding: 28px 16px;
+  border: 1px solid var(--ldr-border);
+  border-radius: 20px;
+  background: var(--ldr-card-deep);
+  color: var(--ldr-muted);
+  text-align: center;
+}
+
+.ldr-status p { margin: 0 0 12px; }
+.ldr-status--error { color: var(--ldr-text); }
+
+.ldr-retry {
+  padding: 8px 18px;
+  border: 1px solid var(--ldr-gold);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ldr-gold);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .ldr-inner { padding: 0 16px 96px; }
+  .ldr-row { grid-template-columns: 32px 36px minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px; }
+  .ldr-avatar { width: 36px; height: 36px; }
+  .ldr-badge { width: 28px; height: 28px; }
+  .ldr-amount { font-size: 0.95rem; }
+}

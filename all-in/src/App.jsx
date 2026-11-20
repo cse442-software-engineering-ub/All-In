@@ -12,6 +12,7 @@ import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
 import Placeholder from './pages/Placeholder';
 import FriendsPage from './pages/FriendsPage';
+import LeaderboardPage from './pages/LeaderboardPage';
 import LobbyPage from './pages/LobbyPage';
 import AppLayout from './layout/AppLayout.jsx';
 import { BalanceProvider } from './context/BalanceContext.jsx';
@@ -67,8 +68,8 @@ function App() {
           <Route path="/lobbies" element={<PokerLobbiesPage />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
           <Route path="/games/:gameId" element={<GamePage />} />
-          {/* Home's bottom nav: Leaderboard isn't built yet */}
-          <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
+          {/* Home's bottom nav: top 10 by balance or lifetime gains (story 205) */}
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           {/* Any other address: a "work in progress" page instead of a blank screen */}
           <Route
             path="*"
