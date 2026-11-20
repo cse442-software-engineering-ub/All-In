@@ -282,6 +282,11 @@
     border-right: 1px solid var(--fr-line);
   }
   .fr.has-chat .dm { flex: 1; min-width: 0; }
+  /* clicking a friend's box opens their chat (FriendsPage.jsx) */
+  .fr-row--friend { cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+  .fr-row--friend:hover { border-color: rgba(240, 180, 41, 0.55); }
+  .fr-row--friend:not(.is-chatting):hover { background-color: rgba(240, 180, 41, 0.06); }
+  .fr-row--friend.is-chatting { cursor: default; }
   /* the column is narrow: the Message button is just its bubble */
   .fr.has-chat .fr-btn-label { display: none; }
   .fr.has-chat .fr-btn-message { padding-left: 10px; padding-right: 10px; }
