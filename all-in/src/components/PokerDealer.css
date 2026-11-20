@@ -1,5 +1,5 @@
 /* The dealer behind the poker table (card 172). Sits above the table's top
-   edge, centred, with her hands resting on the rail. */
+   edge, centred, with her hands and the deck resting on the rail. */
 .pk-dealer {
   position: absolute;
   z-index: 1;
@@ -29,12 +29,20 @@
 }
 
 /* her hair sways a little at the sides of her face */
-.pk-dealer .pkd-lock-l { transform-origin: 92px 40px; animation: pkd-sway 5s ease-in-out infinite; }
-.pk-dealer .pkd-lock-r { transform-origin: 130px 40px; animation: pkd-sway 5s ease-in-out -2.5s infinite; }
+.pk-dealer .pkd-lock-l { transform-origin: 94px 34px; animation: pkd-sway 5s ease-in-out infinite; }
+.pk-dealer .pkd-lock-r { transform-origin: 126px 28px; animation: pkd-sway 5s ease-in-out -2.5s infinite; }
+
+/* her earring swings a little */
+.pk-dealer .pkd-earring { transform-origin: 132.6px 60.4px; animation: pkd-swing 3.2s ease-in-out infinite; }
+
+@keyframes pkd-swing {
+  0%, 100% { transform: rotate(-6deg); }
+  50% { transform: rotate(6deg); }
+}
 
 /* blinking: the lids close for a moment every few seconds */
 .pk-dealer .pkd-lids {
-  transform-origin: 110px 51px;
+  transform-origin: 110px 50px;
   animation: pkd-blink 5.5s infinite;
 }
 
@@ -61,9 +69,15 @@
   95.5% { transform: scaleY(1); }
 }
 
-/* Thank you (someone tipped her): a happy bounce, a head tilt and a heart */
+/* Thank you (someone tipped her): a happy bounce, a head tilt, a wink and a heart */
 .pk-dealer svg.is-thanks { animation: pkd-thanks 0.9s ease-out; transform-origin: 50% 100%; }
 .pk-dealer svg.is-thanks .pkd-head { animation: pkd-thanks-head 1.4s ease-in-out, pkd-head 9s ease-in-out 1.4s infinite; }
+.pk-dealer svg.is-thanks .pkd-lid-r { animation: pkd-wink 1.2s ease-in-out, pkd-blink 5.5s 1.2s infinite; }
+
+@keyframes pkd-wink {
+  0%, 15%, 100% { transform: scaleY(0); }
+  30%, 70% { transform: scaleY(1); }
+}
 
 @keyframes pkd-thanks {
   0% { transform: translateY(0); }
@@ -107,8 +121,10 @@
   .pk-dealer .pkd-head,
   .pk-dealer .pkd-lock-l,
   .pk-dealer .pkd-lock-r,
+  .pk-dealer .pkd-earring,
   .pk-dealer svg.is-thanks,
   .pk-dealer svg.is-thanks .pkd-head { animation: none; }
-  .pk-dealer .pkd-lids { animation: none; transform: scaleY(0); }
+  .pk-dealer .pkd-lids,
+  .pk-dealer svg.is-thanks .pkd-lid-r { animation: none; transform: scaleY(0); }
   .pk-dealer .pkd-heart { animation-duration: 0.01s; }
 }
