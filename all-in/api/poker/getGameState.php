@@ -218,6 +218,7 @@ try{
                         if($order[$active_player]['balance'] != 0 && $order[$active_player]['abandoned'] == false){
                             $new_active[] = $active_player;
                         }
+                        $order[$active_player]['my_curr_bet'] = 0;
                     }
                     $active = $new_active;
                     //echo "data: mk2\n\n";
