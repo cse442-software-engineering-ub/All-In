@@ -81,5 +81,17 @@ if ($dbConn->query($blackjackRoundsCmd) === true){
     echo "error creating blackjackRounds table\n";
 }
 
+$DM_command = "CREATE TABLE IF NOT EXISTS direct_msgs (
+    id CHAR(72) PRIMARY KEY,
+    messages JSON    
+)";
+
+
+if ($dbConn->query($DM_command) === true){
+    echo "successfully created userData table\n";
+} else {
+    echo "error creating direct messages table\n";
+}
+
 $dbConn->close();
 echo "reset complete\n";

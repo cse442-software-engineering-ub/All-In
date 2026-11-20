@@ -61,6 +61,14 @@ This table is used for everything involved with creating, joining and playing po
 | game_state | JSON | [] in the waiting room before the first game; the game in progress while one is played; {"last_winner": username, ...} once a game has ended (see JSON formats below) |
 | invites | JSON | the uids of the players the host invited (card 206): ["uid", ...]; NULL means none. A player leaves the list when they accept or turn the invite down (respondInvite.php) |
 
+## direct_msgs<br/>
+
+This table will store direct messages between users that are friends
+
+| Name | Type | Description|
+|------|------|------------|
+| id | CHAR(72) | A string derived from sorting then concatenating both users UIDs |
+| messages | JSON | A list containing the last 1,000 messages, each message will be stored as {"author": [username], "timestamp": [timestamp in format "Y-m-d H:i:s"], "content": [message text]}. content will be limited to 250 characters.
 
 ## blackjackRounds<br/>
 
@@ -117,6 +125,7 @@ While a game is played it holds the whole game, started by startGame.php and upd
 When the game ends the lobby goes back to the waiting room (in_waiting_room true) and game_state becomes {"last_winner": username}, which the waiting room shows.
 
 
+
 # Migrations
 
 Run these on a database made before the column was added (phpMyAdmin, SQL tab):
@@ -126,3 +135,4 @@ Run these on a database made before the column was added (phpMyAdmin, SQL tab):
 | all-in/api/migrations/add_settings_to_userData.sql | userData.settings (JSON NULL) |
 | all-in/api/migrations/add_daily_bonus_to_userData.sql | userData.lastDailySpin (DATE NULL) and userData.lastDailyWin (INT NULL) |
 | all-in/api/migrations/add_invites_to_playerLobbies.sql | playerLobbies.invites (JSON NULL) |
+
