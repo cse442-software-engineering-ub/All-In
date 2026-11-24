@@ -331,6 +331,8 @@
   font: inherit; font-size: 1rem;
 }
 .cf-custom-bet input:focus { outline: none; border-color: var(--cf-gold); box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.25); }
+/* under the custom field when the amount was lowered to the balance (card 221) */
+.cf-custom-note { margin: 0; color: var(--cf-gold); font-size: 0.9rem; font-weight: 700; text-align: center; }
 
 /* Phones: tighter so all five chips fit inside the panel */
 @media (max-width: 480px) {
