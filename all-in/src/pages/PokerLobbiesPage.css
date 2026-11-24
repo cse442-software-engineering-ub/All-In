@@ -146,7 +146,8 @@
 }
 
 .pl-table .pl-col-name { text-align: left; }
-.pl-table .pl-col-entry { width: 110px; }
+/* wide enough for the largest entry cost, 2,147,483,647 */
+.pl-table .pl-col-entry { width: 136px; }
 .pl-table .pl-col-players { width: 100px; }
 .pl-table .pl-col-action { width: 110px; }
 
@@ -298,6 +299,9 @@
   .pl-search { flex-basis: 100%; }
   .pl-search-label { display: none; }
   .pl-table th, .pl-table td { padding: 9px 6px; font-size: 0.9rem; }
+  /* still fits 2,147,483,647 with the smaller text, and leaves the host
+     name room for its Closed badge */
+  .pl-table .pl-col-entry { width: 112px; }
   .pl-table thead th { font-size: 0.72rem; letter-spacing: 0.03em; }
   .pl-footer .pl-btn { width: 100%; }
 }
