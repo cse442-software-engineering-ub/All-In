@@ -29,12 +29,6 @@ const COLLECTIBLES = [
   { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem' },
 ];
 
-// The Friends box (card 198): everything else that used to be here (Change
-// Password, the sound settings and Log Out) is on the Settings page again.
-const FRIEND_LINKS = [
-  { icon: '👥', label: 'Friends', to: '/friends' },
-];
-
 function ProfilePage() {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -268,15 +262,15 @@ function ProfileDetails({
             <span className="profile-section-icon" aria-hidden="true">👥</span>
             <h2 id="profile_friends_heading">Friends</h2>
           </div>
+          {/* The Friends box (card 198) holds one link to the Friends page.
+              It used to repeat the heading's icon and "Friends" label, so
+              Friends showed twice (card 230). */}
           <section className="profile-card profile-scrollbox profile-settings">
             <div className="profile-scrollarea">
-              {FRIEND_LINKS.map((row) => (
-                <Link key={row.to} to={row.to} className="profile-row">
-                  <span className="profile-row-icon">{row.icon}</span>
-                  <span className="profile-row-text">{row.label}</span>
-                  <span className="profile-row-chevron">›</span>
-                </Link>
-              ))}
+              <Link id="profile_friends_link" to="/friends" className="profile-row">
+                <span className="profile-row-text">See your friends, requests and messages</span>
+                <span className="profile-row-chevron" aria-hidden="true">›</span>
+              </Link>
             </div>
           </section>
         </div>
