@@ -22,10 +22,16 @@ const LOBBY = '/home' // Home, where all the game cards are (card 89)
 // long (like Lucky Sevens' SPIN_DURATION_MS). Presses during the spin are
 // ignored.
 const MIN_FLIP_MS = 1200
+// The most the server can take (the INT balance column), used as the custom
+// bet's limit until the balance has loaded
+const MAX_BET = 2147483647
 
+// The amount on a chip. From 10,000 up it's short (10K, 12.3K, 2.1B) so a
+// big custom bet still fits inside the chip; the line under the chips shows
+// it in full. It's cut, never rounded up: 99,999 is 99.9K, not 100K.
+const shortBet = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1, roundingMode: 'trunc' })
 function formatBet(n) {
-  if (n >= 10000 && n % 1000 === 0) return `${n / 1000}K`
-  return String(n)
+  return n >= 10000 ? shortBet.format(n) : String(n)
 }
 
 export default function CoinFlip() {
@@ -42,6 +48,8 @@ export default function CoinFlip() {
   const [customOpen, setCustomOpen] = useState(false)
   const [customValue, setCustomValue] = useState('')
   const [isCustomBet, setIsCustomBet] = useState(false)
+  // the line under the custom field when it was lowered to the balance
+  const [customNote, setCustomNote] = useState('')
 
   // 'idle' | 'flipping' | 'done'
   const [phase, setPhase] = useState('idle')
@@ -81,11 +89,40 @@ export default function CoinFlip() {
     }
   }
 
+  // The custom field (card 221) takes digits only, so the "e", "+", "-"
+  // and "." a number field lets through can't be typed or pasted. A number
+  // above the player's balance is lowered to the balance, with a note under
+  // the field saying so.
+  function changeCustom(raw) {
+    const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+    const limit = balance ?? MAX_BET
+    if (digits !== '' && Number(digits) > limit) {
+      setCustomValue(limit > 0 ? String(limit) : '')
+      setCustomNote(limit > 0
+        ? `You can bet up to your balance: ${limit.toLocaleString()} coins`
+        : "You don't have any coins to bet")
+      return
+    }
+    setCustomValue(digits)
+    setCustomNote('')
+  }
+
+  function toggleCustom() {
+    setCustomOpen(!customOpen)
+    setCustomValue(isCustomBet ? String(bet) : '')
+    setCustomNote('')
+  }
+
   function applyCustom(e) {
     e.preventDefault()
     const n = Number(customValue)
-    if (!Number.isInteger(n) || n <= 0) {
+    if (customValue === '' || !Number.isInteger(n) || n <= 0) {
       setMessage('Custom bet must be a whole number above 0')
+      return
+    }
+    // the balance went down since it was typed (another tab's game)
+    if (balance !== null && n > balance) {
+      changeCustom(customValue)
       return
     }
     setBet(n)
@@ -241,7 +278,7 @@ export default function CoinFlip() {
                   aria-checked={isCustomBet}
                   aria-label="Custom bet"
                   className={`cf-bet-chip ${isCustomBet ? 'is-selected' : ''}`}
-                  onClick={() => { setCustomOpen(!customOpen); setCustomValue(isCustomBet ? String(bet) : '') }}
+                  onClick={toggleCustom}
                   disabled={flipping}
                 >
                   {isCustomBet ? formatBet(bet) : (
@@ -257,17 +294,21 @@ export default function CoinFlip() {
                   <label htmlFor="custom-bet-input" className="cf-visually-hidden">Custom bet amount</label>
                   <input
                     id="custom-bet-input"
-                    type="number"
+                    type="text"
                     inputMode="numeric"
-                    min="1"
-                    step="1"
+                    pattern="[0-9]*"
+                    autoComplete="off"
                     placeholder="Enter amount"
                     value={customValue}
-                    onChange={(e) => setCustomValue(e.target.value)}
+                    onChange={(e) => changeCustom(e.target.value)}
+                    aria-describedby={customNote ? 'coinflip_custom_note' : undefined}
                     autoFocus
                   />
                   <button id="cf_set_button" type="submit" className="cf-btn cf-btn-gold">Set</button>
                 </form>
+              )}
+              {customOpen && customNote && (
+                <p id="coinflip_custom_note" className="cf-custom-note" role="status">{customNote}</p>
               )}
 
               <p id="coinflip_bet_hint" className="cf-bet-hint">
