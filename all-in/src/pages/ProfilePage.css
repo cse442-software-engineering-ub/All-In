@@ -595,16 +595,6 @@ a.profile-row:hover {
   background: rgba(255, 45, 149, 0.08);
 }
 
-.profile-row-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 5px;
-  background: rgba(240, 180, 41, 0.14);
-}
-
 .profile-row-text {
   flex: 1;
   min-width: 0;
