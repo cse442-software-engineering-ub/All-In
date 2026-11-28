@@ -26,3 +26,17 @@ export function getBalanceGraph() {
   }
   return request('userStats/getBalanceGraph.php', { method: 'POST', body: { authToken } })
 }
+
+// Blackjack habits from api/userStats/getBlackjackHabits.php: how the
+// player's moves compare with the best move. Resolves to { success: true,
+// habits: { decisions, best, recentDecisions, recentBest,
+// mistakes: [{ key, count }] }, errorMsg: '' }, mistakes most common first
+// over the last 50 moves. Throws ApiError('not logged in') when there is no
+// token or it has expired.
+export function getBlackjackHabits() {
+  const authToken = getAuthToken()
+  if (!authToken) {
+    return Promise.reject(new ApiError('not logged in', 401))
+  }
+  return request('userStats/getBlackjackHabits.php', { method: 'POST', body: { authToken } })
+}

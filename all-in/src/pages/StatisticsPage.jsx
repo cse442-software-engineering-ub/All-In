@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getGameStats } from '../api/stats';
+import { getBlackjackHabits, getGameStats } from '../api/stats';
 import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
 import { STRATEGIES } from '../data/strategies';
@@ -104,11 +104,24 @@ function GameRow({ game, open, onToggle }) {
 }
 
 // Personalized strategies (card 201): one tip per game, picked from this
-// player's own results in it (src/utils/gameTips.js), in a glowing purple
-// box above the general Strategies. `games` is the page's summarizeGames()
+// player's own results in it (src/utils/gameTips.js), in a purple box above
+// the general Strategies. Card 238: the tip is one of the game's fixed tips,
+// chosen to fit the player's numbers; before the first play it's the game's
+// first tip. `games` is the page's summarizeGames()
 // list; it's empty until getGameStats.php answers. Games of chance can't be
 // beaten, so the tips are about betting smarter, never promises to win.
 function PersonalStrategies({ games, loaded }) {
+  // Blackjack moves compared with the best move (getBlackjackHabits.php);
+  // without them Blackjack falls back to its win/loss tips
+  const [habits, setHabits] = useState(null);
+  useEffect(() => {
+    let ignore = false;
+    getBlackjackHabits()
+      .then((res) => { if (!ignore) setHabits(res.habits ?? null); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
+
   return (
     <section id="stats_personal" className="stats-personal" aria-labelledby="stats_personal_heading">
       <h2 id="stats_personal_heading" className="stats-personal-title">
@@ -122,7 +135,23 @@ function PersonalStrategies({ games, loaded }) {
           {STRATEGIES.map((s) => {
             const summary = games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
             const played = summary ? summary.wins + summary.losses : 0;
-            const { stats, tip, tone } = tipFor(s.gameId, summary, s);
+            const { stats, tip, tone } = tipFor(s.gameId, summary, s, 0, 0, s.gameId === 'blackjack' ? habits : null);
+            // Poker games aren't saved per player: show its basic tips instead
+            if (STATS_KEYS[s.gameId] === null) {
+              return (
+                <li key={s.gameId} id={`stats_personal_${s.gameId}`} className="stats-personal-item is-neutral">
+                  {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}
+                  <div>
+                    <p className="stats-personal-name">{s.name}</p>
+                    <p className="stats-personal-stats">Basic tips</p>
+                    <ol className="stats-personal-basics">
+                      {s.tips.slice(0, 3).map((t) => <li key={t}>{t}</li>)}
+                    </ol>
+                    <p className="stats-personal-more">More {s.name} tips are in Strategies below.</p>
+                  </div>
+                </li>
+              );
+            }
             return (
               <li key={s.gameId} id={`stats_personal_${s.gameId}`} className={`stats-personal-item is-${tone}`}>
                 {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}
@@ -130,7 +159,7 @@ function PersonalStrategies({ games, loaded }) {
                   <p className="stats-personal-name">{s.name}</p>
                   <p className="stats-personal-stats">{played ? stats : 'Not played yet'}</p>
                   <p className="stats-personal-tip">
-                    {played ? tip : `Start with the smallest bet while you learn it. ${s.odds}`}
+                    {played ? tip : s.tips[0]}
                   </p>
                 </div>
               </li>
@@ -157,12 +186,11 @@ function Strategies() {
               )}
               <h3 className="stats-strategy-name">{s.name}</h3>
             </div>
-            <p className="stats-strategy-odds">{s.odds}</p>
-            <ul className="stats-strategy-tips">
+            <ol className="stats-strategy-tips">
               {s.tips.map((tip) => (
                 <li key={tip}>{tip}</li>
               ))}
-            </ul>
+            </ol>
           </li>
         ))}
       </ul>
