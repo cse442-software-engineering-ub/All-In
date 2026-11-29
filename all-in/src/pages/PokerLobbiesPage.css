@@ -88,6 +88,20 @@
   background: rgba(240, 180, 41, 0.1);
 }
 .pl-current strong { color: var(--pl-gold); }
+/* the sentence takes the banner's full width (the buttons wrap under it), so
+   a long host name has a width to be cut at */
+.pl-current > span:first-child { flex: 1 1 100%; min-width: 0; }
+/* card 235: a username inside a sentence: cut with "…" when it's long, so
+   the sentence stays inside its box */
+.pl-inline-name {
+  display: inline-block;
+  /* leaves room after the name for "'s lobby" */
+  max-width: min(calc(100% - 4.5em), 16em);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
 .pl-current-actions { display: flex; gap: 8px; }
 
 .pl-toolbar { display: flex; justify-content: flex-end; }
@@ -241,6 +255,9 @@
 .pl-modal {
   width: 100%;
   max-width: 380px;
+  /* card 235: a long host name is cut with "…" instead of widening the box
+     past the screen */
+  min-width: 0;
   padding: 24px 22px;
   border: 1px solid var(--pl-gold);
   border-radius: 18px;
@@ -253,6 +270,7 @@
 
 .pl-modal-title { margin: 0 0 4px; color: var(--pl-gold); font-size: 1.5rem; text-align: center; }
 .pl-modal-sub {
+  min-width: 0;
   margin: 0 0 6px;
   color: var(--pl-muted);
   text-align: center;

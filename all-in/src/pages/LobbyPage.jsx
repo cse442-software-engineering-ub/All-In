@@ -15,6 +15,7 @@ import {
 import { startGame } from '../api/pokerGame';
 import { getProfile } from '../api/profile';
 import InviteFriendsBox from '../components/InviteFriendsBox';
+import { usernameInitial } from '../utils/username';
 import './LobbyPage.css';
 
 // Lobby (#/lobby, cards 164, 165 and 170): the lobby you created or joined on
@@ -189,7 +190,8 @@ export default function LobbyPage() {
           )}
 
           <div className="lb-summary">
-            <p id="lobby_host" className="lb-fact">Host: <strong>{host ?? '…'}</strong></p>
+            {/* card 235: long names stay on one line, cut with "…" (full name on hover) */}
+            <p id="lobby_host" className="lb-fact lb-name-line" title={host ?? undefined}>Host: <strong>{host ?? '…'}</strong></p>
             <p id="lobby_players" className="lb-fact">Players: <strong>{count ?? '…'}/{MAX_PLAYERS}</strong></p>
             {Number.isFinite(saved.entryCost) && (
               <p className="lb-fact">Entry: <strong>{saved.entryCost.toLocaleString()} chips</strong></p>
@@ -197,7 +199,7 @@ export default function LobbyPage() {
           </div>
 
           {room?.lastWinner && (
-            <p id="lobby_last_winner" className="lb-last-winner">Last game's winner: <strong>{room.lastWinner}</strong></p>
+            <p id="lobby_last_winner" className="lb-last-winner lb-name-line" title={room.lastWinner}>Last game's winner: <strong>{room.lastWinner}</strong></p>
           )}
 
           <div className="lb-table-wrap">
@@ -231,7 +233,7 @@ export default function LobbyPage() {
                     ) : (
                       <td className="lb-col-player">
                         <span className="lb-player">
-                          <span className="lb-badge" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+                          <span className="lb-badge" aria-hidden="true">{usernameInitial(name)}</span>
                           <span id={`lobby_seat_${i + 1}_name`} className="lb-username" title={name}>{name}</span>
                           {name === host && <span id={`lobby_seat_${i + 1}_host`} className="lb-host-tag">Host</span>}
                         </span>

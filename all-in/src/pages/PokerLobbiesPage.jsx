@@ -345,7 +345,10 @@ export default function PokerLobbiesPage() {
           {current && (
             <div id="lobbies_current" className="pl-current" role="status">
               <span>
-                You're in {currentRow ? <strong>{currentRow.host}'s lobby</strong> : 'a lobby'}.
+                {/* card 235: a long host name is cut with "…" (full name on hover) */}
+                You're in {currentRow ? (
+                  <strong><span id="lobbies_current_host" className="pl-inline-name" title={currentRow.host}>{currentRow.host}</span>'s lobby</strong>
+                ) : 'a lobby'}.
                 {' '}Leave it before joining or hosting another.
               </span>
               <span className="pl-current-actions">
