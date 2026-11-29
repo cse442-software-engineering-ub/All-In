@@ -99,12 +99,43 @@
 }
 .bonus-banner:not(.is-claimed) .bonus-banner-btn:disabled { opacity: 0.75; } /* still loading */
 
+/* "Next spin in 5h 12m 30s" (card 231): a small gold pill that stays bright
+   while the rest of the claimed box goes quiet */
+.bonus-banner-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 3px 12px;
+  border: 1px solid rgba(255, 209, 102, 0.55);
+  border-radius: 999px;
+  background: rgba(240, 180, 41, 0.12);
+  color: #e6d6f5;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.bonus-banner-countdown::before { content: '⏱'; font-size: 0.9em; }
+
+#bonus_countdown {
+  color: #ffd166;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- sizes ---------- */
 @media (max-width: 480px) {
   .home .bonus-banner { gap: 12px; }
   .bonus-banner-wheel { width: 56px; height: 56px; }
   .bonus-banner-btn { padding: 10px 18px; font-size: 1rem; }
   .bonus-banner-sub { font-size: 0.9rem; }
+}
+@media (max-width: 480px) {
+  /* claimed on a phone: the tag already says "Claimed today", so the grey
+     button gives its room to the text and the countdown */
+  .bonus-banner.is-claimed .bonus-banner-btn { display: none; }
+  .bonus-banner-countdown { font-size: 0.8rem; }
 }
 @media (max-width: 380px) {
   /* button on its own row so the text isn't squeezed */

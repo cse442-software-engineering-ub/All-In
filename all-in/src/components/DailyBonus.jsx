@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { JACKPOT, WHEEL_VALUES, formatChips, getDailyBonus } from '../api/dailyBonus.js'
+import {
+  JACKPOT, WHEEL_VALUES, formatChips, formatCountdown, getDailyBonus, nextSpinAt,
+} from '../api/dailyBonus.js'
 import { useBalance } from '../context/BalanceContext.jsx'
 import DailyBonusWheel from './DailyBonusWheel.jsx'
 import './DailyBonus.css'
@@ -18,16 +20,27 @@ function miniSlice(i) {
 // The "Daily Bonus!" box on Home (card 130), styled like the wheel: velvet
 // and gold with marquee lights and a small turning wheel. "Spin" opens the
 // Daily Bonus Wheel pop-up; once today's spin is used the box says what was
-// won, the lights and wheel stop, and the button reads "Claimed". Whether the player can spin comes from
-// src/api/dailyBonus.js, which is a mock until card 129's PHP exists.
+// won, the lights and wheel stop, and the button reads "Claimed". Whether the
+// player can spin comes from getDailyBonus.php (card 129).
+// Card 231: a claimed box counts down to the next spin (midnight in New York,
+// from lockedUntilAfter, card 239). At zero it asks the server again and the
+// box turns back into Spin, without reloading the page.
+
+// If the server still says no at zero (a clock a little ahead), ask again
+const RECHECK_MS = 30000
 export default function DailyBonus({ onWin } = {}) {
   const { refreshBalance } = useBalance()
   // loading → ready (can spin) or claimed; a failed check counts as ready,
   // and the wheel reports the error if the spin fails too
   const [status, setStatus] = useState('loading')
   const [lastWin, setLastWin] = useState(null)
+  // when the used spin unlocks (ms since 1970), or null while it can be spun
+  const [unlockAt, setUnlockAt] = useState(null)
+  const [now, setNow] = useState(() => Date.now())
   const [open, setOpen] = useState(false)
   const buttonRef = useRef(null)
+  // bumped to ask getDailyBonus.php again (when the countdown ends)
+  const [check, setCheck] = useState(0)
 
   useEffect(() => {
     let ignore = false
@@ -36,18 +49,45 @@ export default function DailyBonus({ onWin } = {}) {
         if (ignore) return
         setLastWin(reply.lastWin ?? null)
         setStatus(reply.canSpin ? 'ready' : 'claimed')
+        const t = Date.now()
+        // already past midnight but still locked (this computer's clock is
+        // ahead of the server's): check again a little later
+        const at = nextSpinAt(reply.lockedUntilAfter)
+        setUnlockAt(reply.canSpin ? null : at > t ? at : t + RECHECK_MS)
+        setNow(t)
       })
       .catch(() => {
         if (!ignore) setStatus('ready')
       })
     return () => { ignore = true }
-  }, [])
+  }, [check])
+
+  // The countdown ticks once a second while the spin is used. At zero it
+  // asks the server again; if the answer is still no, the next check is
+  // RECHECK_MS later.
+  useEffect(() => {
+    if (status !== 'claimed' || unlockAt === null) return undefined
+    const tick = setInterval(() => {
+      const t = Date.now()
+      setNow(t)
+      if (t >= unlockAt) {
+        setUnlockAt(null)
+        setCheck((c) => c + 1)
+      }
+    }, 1000)
+    return () => clearInterval(tick)
+  }, [status, unlockAt])
+
+  const timeLeft = unlockAt === null ? null : unlockAt - now
 
   // The server took today's spin: amount won, or null if it was already used
   // The prize also counts toward the level, so Home reloads it (onWin)
   const onSpun = useCallback((amount) => {
     if (amount !== null) setLastWin(amount)
     setStatus('claimed')
+    // a spin just now used today's (New York) spin
+    setUnlockAt(nextSpinAt(null))
+    setNow(Date.now())
     refreshBalance()
     if (amount !== null) onWin?.()
   }, [refreshBalance, onWin])
@@ -72,6 +112,7 @@ export default function DailyBonus({ onWin } = {}) {
       ? 'Come back tomorrow for another spin'
       : <>You won <strong>{formatChips(lastWin)}</strong> chips today. Come back tomorrow!</>
   }
+  const showCountdown = claimed && timeLeft !== null
 
   return (
     <section
@@ -102,6 +143,13 @@ export default function DailyBonus({ onWin } = {}) {
         <span className="bonus-banner-tag">{claimed ? '✓ Claimed today' : '★ Free every day'}</span>
         <h2 id="bonus_box_title" className="card-title bonus-banner-title">Daily Bonus!</h2>
         <p id="bonus_box_text" className="bonus-banner-sub">{sub}</p>
+        {showCountdown && (
+          <p className="bonus-banner-countdown">
+            Next spin in{' '}
+            {/* ticks every second, so screen readers aren't told each change */}
+            <span id="bonus_countdown" role="timer" aria-live="off">{formatCountdown(timeLeft)}</span>
+          </p>
+        )}
       </div>
 
       <button
