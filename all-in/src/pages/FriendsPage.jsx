@@ -31,6 +31,11 @@ const DEFAULT_AVATAR = 'avatars/default.png';
 
 const TABS = ['all', 'pending', 'add'];
 
+// The longest username a friend request can name (card 219): the same 100
+// characters sendFriendRequest.php allows, so the box can't hold a name the
+// server will refuse with "Username too long"
+const MAX_USERNAME_LENGTH = 100;
+
 // where the chat sits beside the list instead of covering the screen (the
 // same width as the media queries in FriendsPage.css and DirectMessages.css)
 const WIDE_SCREEN = '(min-width: 860px)';
@@ -403,6 +408,7 @@ export default function FriendsPage() {
                 placeholder="Enter a username"
                 aria-label="Username"
                 autoComplete="off"
+                maxLength={MAX_USERNAME_LENGTH}
                 value={addName}
                 onChange={(e) => setAddName(e.target.value)}
               />
