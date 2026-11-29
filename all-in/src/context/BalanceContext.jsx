@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useAuth } from './AuthContext.jsx'
 import { getBalance } from '../api/balance.js'
+import LevelUpPopup from '../components/LevelUpPopup.jsx'
 
 const BalanceContext = createContext(null)
 
@@ -55,6 +56,8 @@ export function BalanceProvider({ children }) {
   return (
     <BalanceContext.Provider value={{ balance, error, refreshBalance, loadBalance }}>
       {children}
+      {/* card 237: a pop-up when a win (balance going up) reaches a new level */}
+      {loggedIn && <LevelUpPopup balance={balance} />}
     </BalanceContext.Provider>
   )
 }
