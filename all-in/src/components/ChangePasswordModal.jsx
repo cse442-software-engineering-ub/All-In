@@ -4,20 +4,23 @@ import { changePassword } from '../api/password';
 import './ChangePasswordModal.css';
 
 // Change Password pop-up on Profile (card 184), styled like the login box
-// (.login-card in App.css). The player is already logged in, so it only asks
-// for the new password twice. It checks the same rules as the reset page
-// before sending to api/auth/changePassword.php (card 183).
+// (.login-card in App.css). It asks for the player's current password (card
+// 223), then the new password twice. It checks the same rules as the reset
+// page before sending to api/auth/changePassword.php (card 183), which refuses
+// the change when the current password is wrong (card 222).
 // onDone runs after the password is saved (the server has ended the login);
 // onLoggedOut runs when the server says the login has expired;
 // onClose runs on Cancel, Esc or a click outside the box.
 
 const MIN_LENGTH = 5; // same as register.php and changePassword.php
-const EMPTY = 'Please fill in both fields.';
+const EMPTY = 'Please fill in all three fields.';
 const TOO_SHORT = 'Password must be at least 5 characters.';
 const NO_MATCH = 'Passwords do not match.';
+const SAME = 'New password must be different from your current one.';
+const WRONG_CURRENT = 'Current password is incorrect.';
 const FAILED = 'Something went wrong. Please try again.';
 
-function PasswordInput({ id, label, value, onChange, shown, onToggle, inputRef }) {
+function PasswordInput({ id, label, value, onChange, shown, onToggle, inputRef, autoComplete = 'new-password' }) {
   return (
     <>
       <label htmlFor={id}>{label}</label>
@@ -26,7 +29,7 @@ function PasswordInput({ id, label, value, onChange, shown, onToggle, inputRef }
           ref={inputRef}
           id={id}
           type={shown ? 'text' : 'password'}
-          autoComplete="new-password"
+          autoComplete={autoComplete}
           maxLength={255}
           value={value}
           onChange={(e) => onChange(e.target.value)}
@@ -47,6 +50,8 @@ function PasswordInput({ id, label, value, onChange, shown, onToggle, inputRef }
 }
 
 export default function ChangePasswordModal({ onClose, onDone, onLoggedOut }) {
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [showCurrent, setShowCurrent] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -76,7 +81,7 @@ export default function ChangePasswordModal({ onClose, onDone, onLoggedOut }) {
     if (sendLock.current) return;
     setErrorMsg('');
 
-    if (!newPassword || !confirmPassword) {
+    if (!currentPassword || !newPassword || !confirmPassword) {
       setErrorMsg(EMPTY);
       return;
     }
@@ -88,17 +93,28 @@ export default function ChangePasswordModal({ onClose, onDone, onLoggedOut }) {
       setErrorMsg(NO_MATCH);
       return;
     }
+    if (newPassword === currentPassword) {
+      setErrorMsg(SAME);
+      return;
+    }
 
     sendLock.current = true;
     setSaving(true);
     try {
-      await changePassword({ newPassword });
+      await changePassword({ currentPassword, newPassword });
     } catch (err) {
       sendLock.current = false;
       setSaving(false);
       const msg = err instanceof ApiError ? err.message : '';
       if (msg === 'not logged in') {
         onLoggedOut();
+        return;
+      }
+      if (msg === 'wrong current password') {
+        // nothing was saved: clear the wrong password so it can be typed again
+        setErrorMsg(WRONG_CURRENT);
+        setCurrentPassword('');
+        firstInput.current?.focus();
         return;
       }
       setErrorMsg(msg === 'invalid password' ? TOO_SHORT : FAILED);
@@ -126,8 +142,18 @@ export default function ChangePasswordModal({ onClose, onDone, onLoggedOut }) {
         noValidate
       >
         <h2 id="change_password_title">Change Password</h2>
-        <p className="auth-subtitle">Pick a new password for your account</p>
+        <p className="auth-subtitle">Enter your current password, then pick a new one</p>
 
+        <PasswordInput
+          id="change_password_current"
+          label="Current Password"
+          value={currentPassword}
+          onChange={setCurrentPassword}
+          shown={showCurrent}
+          onToggle={() => setShowCurrent((v) => !v)}
+          inputRef={firstInput}
+          autoComplete="current-password"
+        />
         <PasswordInput
           id="change_password_new"
           label="New Password"
@@ -135,7 +161,6 @@ export default function ChangePasswordModal({ onClose, onDone, onLoggedOut }) {
           onChange={setNewPassword}
           shown={showNew}
           onToggle={() => setShowNew((v) => !v)}
-          inputRef={firstInput}
         />
         <PasswordInput
           id="change_password_confirm"
