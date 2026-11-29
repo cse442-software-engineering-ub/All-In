@@ -1,0 +1,156 @@
+/* Level-up pop-up (card 237): a velvet and gold card at the top of the
+   screen with a star badge showing the new level and a burst of sparks. It
+   has no backdrop, so the page under it keeps working. */
+.levelup {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 18px);
+  left: 50%;
+  z-index: 950;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 12px 44px 12px 14px;
+  border: 2px solid #f0b429;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(255, 45, 149, 0.28), transparent 60%),
+    linear-gradient(180deg, #3d1230, #1a0612);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 224, 138, 0.18),
+    0 0 0 4px rgba(168, 112, 12, 0.55),
+    0 14px 34px rgba(0, 0, 0, 0.55),
+    0 0 34px rgba(240, 180, 41, 0.45);
+  color: #fff3e0;
+  font-family: var(--font-body, system-ui, sans-serif);
+  text-align: left;
+  translate: -50% 0;
+  animation: levelup-in 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transition: opacity 0.4s ease, translate 0.4s ease;
+}
+
+.levelup.is-fading { opacity: 0; translate: -50% -14px; }
+
+/* the star with the new level on it */
+.levelup-badge {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  animation: levelup-pop 0.7s 0.15s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.levelup-badge svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 10px rgba(255, 209, 102, 0.8));
+}
+
+.levelup-badge path {
+  fill: #f0b429;
+  stroke: #fff0b0;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+#level_up_number {
+  position: relative;
+  margin-top: 4px;
+  color: #3a1d00;
+  font-family: 'Bungee', var(--font-body, system-ui, sans-serif);
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.levelup-text { display: flex; flex-direction: column; min-width: 0; }
+
+.levelup-title {
+  color: #ffd166;
+  font-family: 'Bungee', var(--font-body, system-ui, sans-serif);
+  font-size: 1.35rem;
+  letter-spacing: 1px;
+  line-height: 1.1;
+  text-shadow: 0 0 12px rgba(255, 209, 102, 0.7), 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+.levelup-message { margin-top: 2px; font-size: 1rem; font-weight: 800; }
+
+.levelup-next { margin-top: 1px; color: rgba(255, 233, 242, 0.72); font-size: 0.8rem; }
+
+.levelup-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid rgba(240, 180, 41, 0.55);
+  border-radius: 50%;
+  background: rgba(8, 3, 10, 0.7);
+  color: #ffe08a;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.levelup-close:hover,
+.levelup-close:focus-visible { border-color: #f0b429; outline: none; box-shadow: 0 0 8px rgba(240, 180, 41, 0.6); }
+
+/* a burst of gold and pink sparks from the star */
+.levelup-sparks {
+  position: absolute;
+  left: 45px;
+  top: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.levelup-sparks i {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ffd166;
+  opacity: 0;
+  animation: levelup-spark 1s 0.25s ease-out both;
+  rotate: calc(var(--i) * 36deg);
+}
+
+.levelup-sparks i:nth-child(even) { background: #ff4d8d; width: 5px; height: 5px; }
+
+@keyframes levelup-in {
+  from { opacity: 0; translate: -50% -24px; scale: 0.8; }
+  to { opacity: 1; translate: -50% 0; scale: 1; }
+}
+
+@keyframes levelup-pop {
+  from { scale: 0.2; rotate: -40deg; }
+  to { scale: 1; rotate: 0deg; }
+}
+
+@keyframes levelup-spark {
+  0% { opacity: 1; transform: translateX(0); }
+  100% { opacity: 0; transform: translateX(58px); }
+}
+
+@media (max-width: 480px) {
+  .levelup { gap: 10px; padding: 10px 40px 10px 10px; }
+  .levelup-badge { width: 50px; height: 50px; }
+  #level_up_number { font-size: 0.95rem; }
+  .levelup-title { font-size: 1.1rem; }
+  .levelup-message { font-size: 0.92rem; }
+  .levelup-next { font-size: 0.74rem; }
+  .levelup-sparks { left: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .levelup, .levelup-badge { animation: none; }
+  .levelup-sparks { display: none; }
+  .levelup.is-fading { translate: -50% 0; }
+}
