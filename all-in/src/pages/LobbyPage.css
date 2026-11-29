@@ -76,6 +76,17 @@
 .lb-fact { margin: 0; color: var(--lb-muted); font-size: 1.05rem; }
 .lb-fact strong { color: var(--lb-gold); }
 
+/* card 235: a line with a username on it (Host, Last game's winner) stays on
+   one line and is cut with "…" when the name is long, like the seats; the
+   full name shows on hover (title) */
+.lb-name-line {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ---------- The 4 seats ---------- */
 
 .lb-table-wrap { border: 1px solid var(--lb-line); border-radius: 12px; overflow: hidden; }
@@ -319,6 +330,9 @@
   z-index: 900;
   box-sizing: border-box;
   display: grid;
+  /* card 235: one column no wider than the screen, so a friend with a long
+     name is cut with "…" instead of pushing the box off the screen */
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
   overflow-y: auto;
@@ -335,6 +349,7 @@
 
 .lb-invite-box {
   width: min(440px, 100%);
+  min-width: 0;
   max-height: calc(100vh - 32px);
   display: flex;
   flex-direction: column;

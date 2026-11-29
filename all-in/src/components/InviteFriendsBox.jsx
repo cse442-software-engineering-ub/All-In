@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { getFriends } from '../api/friends';
 import { inviteFriend } from '../api/poker';
+import { usernameInitial } from '../utils/username';
 
 // "Invite Friends" pop-up on the Lobby page (card 209), opened by the host's
 // Invite button on an empty seat. It lists the host's friends who aren't in
@@ -141,7 +142,7 @@ export default function InviteFriendsBox({ lobbyId, members, invited, onInvited,
               const busy = sending.has(name);
               return (
                 <li key={name} id={`lobby_invite_row_${n}`} className="lb-invite-row">
-                  <span className="lb-badge" aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
+                  <span className="lb-badge" aria-hidden="true">{usernameInitial(name)}</span>
                   <span className="lb-invite-who">
                     <span id={`lobby_invite_row_${n}_name`} className="lb-username" title={name}>{name}</span>
                     {errors[name] && (
