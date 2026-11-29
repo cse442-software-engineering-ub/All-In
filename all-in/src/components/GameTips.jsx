@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useBalance } from '../context/BalanceContext.jsx'
-import { getGameStats } from '../api/stats.js'
+import { getBlackjackHabits, getGameStats } from '../api/stats.js'
 import { summarizeGames } from '../utils/gameStats.js'
 import { STRATEGIES } from '../data/strategies.js'
 import { STATS_KEYS, tipFor } from '../utils/gameTips.js'
@@ -17,6 +17,7 @@ import './GameTips.css'
 export default function GameTips({ gameId }) {
   const { balance } = useBalance()
   const [summary, setSummary] = useState(null)
+  const [habits, setHabits] = useState(null)
   const [skip, setSkip] = useState(0)
   const [hidden, setHidden] = useState(true)
   const strategy = STRATEGIES.find((s) => s.gameId === gameId)
@@ -32,12 +33,18 @@ export default function GameTips({ gameId }) {
           setSummary(summarizeGames(res.gameHistory).find((g) => g.key === key) ?? null)
         })
         .catch(() => {})
+      // Blackjack also looks at the player's moves (getBlackjackHabits.php)
+      if (gameId === 'blackjack') {
+        getBlackjackHabits()
+          .then((res) => { if (!ignore) setHabits(res.habits ?? null) })
+          .catch(() => {})
+      }
     }, 600)
     return () => {
       ignore = true
       clearTimeout(t)
     }
-  }, [balance, key, hidden])
+  }, [balance, key, hidden, gameId])
 
   if (hidden) {
     return (
@@ -47,7 +54,7 @@ export default function GameTips({ gameId }) {
     )
   }
 
-  const { stats, tip, tone } = tipFor(gameId, summary, strategy, 0, skip)
+  const { stats, tip, tone } = tipFor(gameId, summary, strategy, 0, skip, habits)
 
   return (
     <aside id="game_tips" className={`game-tips is-${tone}`} aria-label={`${strategy?.name ?? 'Game'} tips`}>

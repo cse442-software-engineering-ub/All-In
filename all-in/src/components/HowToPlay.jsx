@@ -5,7 +5,7 @@ import './HowToPlay.css'
 
 // "How to play" for one game (card 89). HowToPlayButton goes in a game
 // page's title row; HowToPlayBox is the pop-up with the game's numbered
-// rules and, under them, the game's odds and tips (card 201, moved here
+// rules and, under them, the game's numbered tips (card 201, moved here
 // from the Statistics page), also opened by the ? on the Home page game cards. The box closes
 // with ✕, Escape or a click outside it, and is then removed from the page.
 // Nothing here changes the game or calls the server.
@@ -42,10 +42,9 @@ export function HowToPlayBox({ gameId, onClose }) {
         {tips && (
           <section id="howto_tips" className="howto-tips" aria-labelledby="howto_tips_title">
             <h3 id="howto_tips_title" className="howto-tips-title">Tips</h3>
-            <p className="howto-odds">{tips.odds}</p>
-            <ul className="howto-tips-list">
+            <ol className="howto-tips-list">
               {tips.tips.map((tip) => <li key={tip}>{tip}</li>)}
-            </ul>
+            </ol>
           </section>
         )}
       </div>

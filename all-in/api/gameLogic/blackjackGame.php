@@ -51,6 +51,7 @@ header('Content-Type: application/json');
 ini_set('display_errors', '0');
 
 require_once __DIR__ . '/blackjackHands.php';
+require_once __DIR__ . '/blackjackHabits.php';
 
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
 const BJ_ACTIONS = ['state', 'deal', 'insurance', 'no_insurance', 'even_money', 'hit', 'stand', 'double', 'split', 'surrender'];
@@ -191,7 +192,13 @@ try {
         fail($e->getMessage(), 400, $balance, bjPublicView($state, $balance));
     }
 
+    // how this move compares with the best one, for the Statistics tips
+    // (blackjackHabits.php); judged on the table before the move
     $state = $out['state'];
+    $noted = bjNoteDecision($before, $action, $balance);
+    if (isset($noted['habits'])) {
+        $state['habits'] = $noted['habits'];
+    }
     $balanceChange = $out['credit'] - $out['debit'];
     $newBalance = $balance + $balanceChange;
 
