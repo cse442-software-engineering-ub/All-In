@@ -63,4 +63,4 @@ try {
 $spunToday = dailyBonusSpunToday($row['lastDailySpin']);
 $lastWin = ($spunToday && $row['lastDailyWin'] !== null) ? (int)$row['lastDailyWin'] : null;
 
-dailyBonusRespond(true, ['canSpin' => !$spunToday, 'lastWin' => $lastWin], '');
+dailyBonusRespond(true, ['canSpin' => !$spunToday, 'lastWin' => $lastWin, "lockedUntilAfter"=> $row['lastDailySpin']], '');
