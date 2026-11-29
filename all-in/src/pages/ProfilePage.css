@@ -207,6 +207,107 @@
   text-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 45, 149, 0.5);
 }
 
+/* ---------- Change Username (card 227) ---------- */
+
+/* the name with a small gold "Change" button after it */
+.profile-namerow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin: 0 0 6px;
+}
+
+.profile-namerow .profile-name { min-width: 0; margin: 0; }
+
+.profile-name-change {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px solid rgba(240, 180, 41, 0.6);
+  border-radius: 999px;
+  background: rgba(240, 180, 41, 0.1);
+  color: var(--color-accent);
+  font: 700 0.75rem var(--font-body);
+  letter-spacing: 0.5px;
+  cursor: pointer;
+}
+
+.profile-name-change:hover,
+.profile-name-change:focus-visible {
+  background: rgba(240, 180, 41, 0.22);
+  outline: none;
+  box-shadow: 0 0 10px rgba(240, 180, 41, 0.45);
+}
+
+/* the box that replaces the name while renaming */
+.profile-rename { margin: 2px 0 8px; }
+
+.profile-rename-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.profile-rename-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.profile-rename-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: rgba(10, 14, 42, 0.8);
+  color: var(--color-text);
+  font: 700 1rem var(--font-body);
+}
+
+.profile-rename-input:focus-visible {
+  border-color: var(--color-accent);
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(240, 180, 41, 0.3);
+}
+
+.profile-rename-input[aria-invalid='true'] { border-color: var(--color-error); }
+
+.profile-rename-save,
+.profile-rename-cancel {
+  flex: none;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font: 700 0.85rem var(--font-body);
+  cursor: pointer;
+}
+
+.profile-rename-save {
+  border: 0;
+  background: linear-gradient(180deg, #ffd166, #f0b429);
+  color: #2a1a00;
+}
+
+.profile-rename-cancel {
+  border: 1px solid var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.profile-rename-save:disabled,
+.profile-rename-cancel:disabled { opacity: 0.6; cursor: default; }
+
+.profile-rename-error {
+  margin: 6px 0 0;
+  color: var(--color-error);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 .profile-pills {
   display: flex;
   flex-wrap: wrap;
@@ -695,6 +796,8 @@ a.profile-row:hover {
   .profile-pill { padding: 2px 8px; font-size: min(0.72rem, 2.8vw); }
   .profile-chip { width: 15px; height: 15px; }
   .profile-name { font-size: 1.3rem; }
+  .profile-namerow { justify-content: center; }
+  .profile-rename { text-align: left; }
   .profile-picker { left: 8px; width: calc(100% - 16px); }
   .profile-levelcard { gap: 14px; padding: 16px; }
   .profile-levelbadge { width: 60px; height: 60px; font-size: 1.6rem; }

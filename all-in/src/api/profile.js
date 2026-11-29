@@ -22,6 +22,19 @@ export async function getAvatars() {
   return list
 }
 
+// Changes the player's username (api/profile/setUsername.php, cards 227/228).
+// The server trims it and allows at most 100 characters. Resolves with
+// { success: true } once it's saved; throws ApiError with the server's
+// errorMsg otherwise: 'Username taken', 'Type a username first',
+// 'Username too long' or 'not logged in'.
+export function setUsername(username) {
+  const authToken = getAuthToken()
+  if (!authToken) {
+    return Promise.reject(new ApiError('not logged in', 401))
+  }
+  return request('profile/setUsername.php', { method: 'POST', body: { authToken, username } })
+}
+
 // Saves the avatar with this id (from getAvatars) as the player's own.
 // Resolves with { success: true } only once setAvatar.php has stored it;
 // throws ApiError with the server's errorMsg otherwise.
