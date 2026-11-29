@@ -27,6 +27,62 @@ export function shortChips(n) {
   return n >= 1000 && n % 1000 === 0 ? `${n / 1000}K` : formatChips(n)
 }
 
+// ---------- when the next spin unlocks (card 231) ----------
+// The server's day is the New York day (dailyBonusCommon.php), so a used spin
+// unlocks at the next midnight in New York, whatever the player's own time
+// zone. getDailyBonus.php sends that day as lockedUntilAfter ("2026-11-29").
+
+const NY_PARTS = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+})
+
+function nyParts(ms) {
+  return Object.fromEntries(NY_PARTS.formatToParts(new Date(ms)).map((p) => [p.type, p.value]))
+}
+
+// How far New York's clock is from UTC at this moment, in ms (-5h or -4h)
+function nyOffsetMs(ms) {
+  const p = nyParts(ms)
+  const asUtc = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second)
+  return asUtc - Math.floor(ms / 1000) * 1000
+}
+
+// Today's date in New York, "YYYY-MM-DD"
+export function nyToday(ms = Date.now()) {
+  const p = nyParts(ms)
+  return `${p.year}-${p.month}-${p.day}`
+}
+
+// The moment (ms since 1970) the spin used on this New York date unlocks:
+// midnight in New York at the start of the next day. A date that isn't
+// "YYYY-MM-DD" counts as today.
+export function nextSpinAt(lockedDate) {
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(lockedDate ?? '') ? lockedDate : nyToday()
+  const [y, m, d] = day.split('-').map(Number)
+  const midnightUtc = Date.UTC(y, m - 1, d + 1)
+  // twice, so a clock change that night (DST) still lands on midnight
+  const first = midnightUtc - nyOffsetMs(midnightUtc)
+  return midnightUtc - nyOffsetMs(first)
+}
+
+// 18750000 ms → "5h 12m 30s"; under an hour "12m 30s"; under a minute "30s"
+export function formatCountdown(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`
+  if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`
+  return `${s}s`
+}
+
 // ---------- mock (card 129 replaces this) ----------
 let mockSpun = null // amount won this visit, or null before spinning
 const MOCK_DELAY_MS = 300
@@ -49,8 +105,9 @@ function mockAmount() {
 
 // ---------- calls the wheel uses ----------
 
-// Resolves to { success: true, canSpin, lastWin } where lastWin is today's
-// amount once spun, otherwise null.
+// Resolves to { success: true, canSpin, lastWin, lockedUntilAfter } where
+// lastWin is today's amount once spun, otherwise null, and lockedUntilAfter
+// is the New York date of the last spin (card 239), or null if never spun.
 export function getDailyBonus() {
   const authToken = getAuthToken()
   if (!authToken) return Promise.reject(new ApiError('not logged in', 401))
