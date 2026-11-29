@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { getAvatars, getProfile, setAvatar } from '../api/profile';
+import { getAvatars, getProfile, setAvatar, setUsername } from '../api/profile';
 import { useAuth } from '../context/AuthContext';
 import { getLevelInfo } from '../utils/level';
 import Medal from '../components/Medal';
@@ -17,6 +17,17 @@ const AVATAR_SAVED = 'Avatar updated';
 // or an answer that isn't JSON)
 const AVATAR_NOT_SAVED = 'Avatar not saved';
 const AVATAR_LOCKED = 'This avatar is locked';
+
+// Change Username (card 227): the same limit as setUsername.php (card 228)
+const MAX_USERNAME_LENGTH = 100;
+const USERNAME_SAVED = 'Username updated';
+// what setUsername.php's refusals say on the page
+const USERNAME_ERRORS = {
+  'Username taken': 'That username is taken. Try another one.',
+  'Type a username first': 'Type a username first.',
+  'Username too long': 'Usernames can be at most 100 characters.',
+};
+const USERNAME_NOT_SAVED = "Couldn't change your username. Try again.";
 
 // Collectible IDs 1-6, each drawn as a hexagon medal (glyph names are in
 // components/Medal.jsx) in its own color.
@@ -47,6 +58,12 @@ function ProfilePage() {
   const saveQueue = useRef(Promise.resolve());
   // Only the newest pick's answer shows a message.
   const latestPick = useRef(0);
+
+  // Change Username (card 227): the box is open while renaming is true
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [savingName, setSavingName] = useState(false);
 
   function sendToLogin() {
     logout();
@@ -122,6 +139,55 @@ function ProfilePage() {
     );
   }
 
+  function startRename() {
+    setPickerOpen(false);
+    setAvatarMsg(null);
+    setNameError('');
+    setNameDraft(profile.username);
+    setRenaming(true);
+  }
+
+  function cancelRename() {
+    if (savingName) return;
+    setRenaming(false);
+    setNameError('');
+  }
+
+  function saveName(e) {
+    e.preventDefault();
+    if (savingName) return;
+    const name = nameDraft.trim();
+    if (name === '') {
+      setNameError(USERNAME_ERRORS['Type a username first']);
+      return;
+    }
+    // nothing changed: close without asking the server
+    if (name === profile.username) {
+      setRenaming(false);
+      setNameError('');
+      return;
+    }
+    setSavingName(true);
+    setNameError('');
+    setUsername(name).then(
+      () => {
+        setSavingName(false);
+        setProfile((p) => ({ ...p, username: name }));
+        setRenaming(false);
+        setAvatarMsg({ text: USERNAME_SAVED, kind: 'ok' });
+      },
+      (err) => {
+        setSavingName(false);
+        if (err instanceof ApiError && err.status === 401) {
+          sendToLogin();
+          return;
+        }
+        const reason = err instanceof ApiError ? err.data?.errorMsg : '';
+        setNameError(USERNAME_ERRORS[reason] || USERNAME_NOT_SAVED);
+      },
+    );
+  }
+
   return (
     <div id="profile_page" className="profile">
       <ProfileBackdrop />
@@ -147,6 +213,16 @@ function ProfilePage() {
             onClosePicker={() => setPickerOpen(false)}
             onPick={handlePick}
             avatarMsg={avatarMsg}
+            rename={{
+              open: renaming,
+              draft: nameDraft,
+              error: nameError,
+              saving: savingName,
+              onStart: startRename,
+              onChange: setNameDraft,
+              onSave: saveName,
+              onCancel: cancelRename,
+            }}
           />
         )}
       </div>
@@ -155,11 +231,55 @@ function ProfilePage() {
   );
 }
 
+// Change Username (card 227): a box with the current name, Save and Cancel.
+// Enter saves, Esc cancels. Errors from setUsername.php show under it.
+function UsernameEditor({ draft, error, saving, onChange, onSave, onCancel }) {
+  const input = useRef(null);
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+  return (
+    <form id="profile_username_form" className="profile-rename" onSubmit={onSave} noValidate>
+      <label htmlFor="profile_username_input" className="profile-rename-label">New username</label>
+      <div className="profile-rename-row">
+        <input
+          ref={input}
+          id="profile_username_input"
+          className="profile-rename-input"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={MAX_USERNAME_LENGTH}
+          value={draft}
+          disabled={saving}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? 'profile_username_error' : undefined}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          }}
+        />
+        <button type="submit" id="profile_username_save" className="profile-rename-save" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        <button type="button" id="profile_username_cancel" className="profile-rename-cancel" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+      </div>
+      {error && <p id="profile_username_error" className="profile-rename-error" role="alert">{error}</p>}
+    </form>
+  );
+}
+
 // Everything below the page heading, drawn from profile.php's data, inside
 // the gold frame: the player card on top, then Level and Friends side by
 // side, then Collector Items across the whole width (stacked on phones).
 function ProfileDetails({
-  profile, avatars, pickerOpen, onTogglePicker, onClosePicker, onPick, avatarMsg,
+  profile, avatars, pickerOpen, onTogglePicker, onClosePicker, onPick, avatarMsg, rename,
 }) {
   const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
   const title = profile.title || DEFAULT_TITLE;
@@ -185,7 +305,22 @@ function ProfileDetails({
         </button>
         <div className="profile-who">
           <div id="profile_title" className="profile-title">{title}</div>
-          <div id="profile_username" className="profile-name" title={profile.username}>{profile.username}</div>
+          {rename.open ? (
+            <UsernameEditor {...rename} />
+          ) : (
+            <div className="profile-namerow">
+              <div id="profile_username" className="profile-name" title={profile.username}>{profile.username}</div>
+              <button
+                type="button"
+                id="profile_username_change"
+                className="profile-name-change"
+                onClick={rename.onStart}
+                aria-label="Change username"
+              >
+                <span aria-hidden="true">✎</span> Change
+              </button>
+            </div>
+          )}
           <div className="profile-pills">
             <span id="profile_level_badge" className="profile-pill">LEVEL {level}</span>
             <span id="profile_balance" className="profile-balance">
