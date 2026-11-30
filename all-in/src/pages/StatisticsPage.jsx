@@ -5,7 +5,7 @@ import { getBlackjackHabits, getGameStats } from '../api/stats';
 import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
 import { STRATEGIES } from '../data/strategies';
-import { STATS_KEYS, tipFor } from '../utils/gameTips';
+import { STATS_KEYS, allGamesSummary, tipFor } from '../utils/gameTips';
 import BalanceGraph from '../components/BalanceGraph';
 import './StatisticsPage.css';
 
@@ -140,25 +140,12 @@ function PersonalStrategies({ games, loaded }) {
       ) : (
         <ul className="stats-personal-list">
           {STRATEGIES.map((s) => {
-            const summary = games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
+            // Poker isn't saved per player, so it uses all games (card 238)
+            const summary = STATS_KEYS[s.gameId] === null
+              ? allGamesSummary(games)
+              : games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
             const played = summary ? summary.wins + summary.losses : 0;
             const { stats, tip, tone, reason } = tipFor(s.gameId, summary, s, 0, 0, s.gameId === 'blackjack' ? habits : null);
-            // Poker games aren't saved per player: show its basic tips instead
-            if (STATS_KEYS[s.gameId] === null) {
-              return (
-                <li key={s.gameId} id={`stats_personal_${s.gameId}`} className="stats-personal-item is-neutral">
-                  {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}
-                  <div>
-                    <p className="stats-personal-name">{s.name}</p>
-                    <p className="stats-personal-stats">Basic tips</p>
-                    <ol className="stats-personal-basics">
-                      {s.tips.slice(0, 3).map((t) => <li key={t}>{t}</li>)}
-                    </ol>
-                    <p className="stats-personal-more">More {s.name} tips are in Strategies below.</p>
-                  </div>
-                </li>
-              );
-            }
             return (
               <li key={s.gameId} id={`stats_personal_${s.gameId}`} className={`stats-personal-item is-${tone}`}>
                 {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}

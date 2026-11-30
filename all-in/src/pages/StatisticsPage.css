@@ -505,9 +505,6 @@
 .stats-personal-item p { margin: 0; }
 .stats-personal-name { font-weight: 800; font-size: 1.05rem; }
 .stats-personal-stats { margin-top: 2px !important; color: #e9d5ff; font-size: 0.8rem; font-weight: 700; }
-.stats-personal-basics { margin: 6px 0 0; padding-left: 20px; color: #f5ecff; font-size: 0.9rem; line-height: 1.35; }
-.stats-personal-basics li + li { margin-top: 4px; }
-.stats-personal-more { margin-top: 6px !important; color: #cbb6ea; font-size: 0.8rem; }
 .stats-personal-reason { margin-top: 6px !important; color: #cbb6ea; font-size: 0.82rem; line-height: 1.35; }
 
 /* what Win rate, Net and Based on mean (card 238) */

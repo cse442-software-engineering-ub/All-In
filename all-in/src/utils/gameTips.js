@@ -87,7 +87,18 @@ const HABIT_LABEL = {
   insurance: 'You took insurance',
 }
 
-const UNIT = { slots: 'spin', 'coin-flip': 'flip', roulette: 'spin', blackjack: 'hand' }
+const UNIT = { slots: 'spin', 'coin-flip': 'flip', roulette: 'spin', blackjack: 'hand', poker: 'play' }
+
+// Poker games aren't saved per player, so Poker's tip uses the player's
+// results across every other game: one summary like summarizeGames() rows,
+// with the totals added up (no history, so no streaks). games: the
+// summarizeGames() list.
+export function allGamesSummary(games) {
+  return games.reduce(
+    (all, g) => ({ ...all, wins: all.wins + g.wins, losses: all.losses + g.losses, net: all.net + g.net }),
+    { key: 'all', wins: 0, losses: 0, net: 0, history: [] },
+  )
+}
 const times = (k) => `${k} time${k === 1 ? '' : 's'}`
 
 // Which fixed tip fits this player: { index, tone, reason }. index is the
@@ -132,6 +143,14 @@ function pickTip(gameId, summary, habits) {
     return { index: 1, tone: 'neutral', reason: rateText }
   }
 
+  if (gameId === 'poker') {
+    // a basic tip from all games: down overall -> protect your chips,
+    // otherwise -> play your strong hands strongly
+    const across = `Net ${net >= 0 ? '+' : '-'}${coins(net)} coins across all your games (${plays})`
+    if (net < 0) return { index: 7, tone: 'warn', reason: across }
+    return { index: 0, tone: 'neutral', reason: across }
+  }
+
   if (gameId === 'blackjack') {
     const top = habits?.mistakes?.[0]
     if (top && top.count >= HABIT_MIN && HABIT_TIP[top.key] !== undefined) {
@@ -163,7 +182,7 @@ export function tipFor(gameId, summary, strategy, plays = 0, skip = 0, habits = 
   }
 
   const rate = Math.round((summary.wins / played) * 100)
-  const stats = `${summary.wins} won · ${summary.losses} lost · ${rate}% win rate · Net ${summary.net >= 0 ? '+' : '-'}${coins(summary.net)} coins${gameId === 'blackjack' ? habitStats(habits) : ''}`
+  const stats = `${gameId === 'poker' ? 'All games: ' : ''}${summary.wins} won · ${summary.losses} lost · ${rate}% win rate · Net ${summary.net >= 0 ? '+' : '-'}${coins(summary.net)} coins${gameId === 'blackjack' ? habitStats(habits) : ''}`
 
   if (skip > 0 && fixed.length) {
     return { stats, tone: 'neutral', tip: fixed[(plays + skip - 1) % fixed.length] }
