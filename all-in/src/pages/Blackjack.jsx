@@ -8,6 +8,7 @@ import Avatar from '../components/Avatar.jsx'
 import BlackjackDealer from '../components/BlackjackDealer.jsx'
 import HowToPlayButton from '../components/HowToPlay.jsx'
 import GameTips from '../components/GameTips.jsx'
+import CollectibleToast from '../components/CollectibleToast.jsx'
 import { playTableSound, roundEndSound } from '../audio/blackjackSounds.js'
 import {
   CHIPS, MIN_BET, cardName, chipColor, chipsFor, dealerReaction, formatCoins,
@@ -139,6 +140,8 @@ export default function Blackjack() {
   const [round, setRound] = useState(null) // last reply's round, once its animation is done
   const [table, setTable] = useState(EMPTY_TABLE)
   const [balance, setBalance] = useState(null)
+  // a medal the last round unlocked (card 226), shown by CollectibleToast
+  const [unlock, setUnlock] = useState(null)
   const [busy, setBusy] = useState(false)
   const [chips, setChips] = useState([])
   const [lastBet, setLastBet] = useState(() => loadJSON(LAST_BET_KEY, { amount: 0 }).amount)
@@ -360,6 +363,7 @@ export default function Blackjack() {
         setAnnounce('The dealer shows an Ace. Insurance is offered.')
       } else if (res.round.phase === 'over') {
         finishRound(res.round)
+        if (res.newCollectable != null) setUnlock({ key: Date.now(), item: res.newCollectable })
       } else {
         const hand = res.round.hands[res.round.activeHand]
         // your turn starts, or play moves on to the next split hand
@@ -710,6 +714,7 @@ export default function Blackjack() {
         <p className="bjt-sr" aria-live="polite">{announce}</p>
 
         <GameTips gameId="blackjack" />
+        {unlock && <CollectibleToast key={unlock.key} itemId={unlock.item} />}
 
         {outOfChips && (
           <div className="bjt-modal-backdrop">

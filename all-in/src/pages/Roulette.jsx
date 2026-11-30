@@ -9,6 +9,7 @@ import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import './Roulette.css'
 import HowToPlayButton from '../components/HowToPlay.jsx'
 import GameTips from '../components/GameTips.jsx'
+import CollectibleToast from '../components/CollectibleToast.jsx'
 
 // Roulette (#/games/roulette, card 175). The player picks one bet (Red,
 // Black, Odd, Even, 1-18, 19-36 or one number 0-36) and a chip, and presses
@@ -117,6 +118,8 @@ export default function Roulette() {
   const { balance, refreshBalance } = useBalance()
 
   const [pick, setPick] = useState(null) // { type, number? }
+  // a medal the last spin unlocked (card 226), shown by CollectibleToast
+  const [unlock, setUnlock] = useState(null)
   const [chip, setChip] = useState(CHIPS[0])
   const [spinning, setSpinning] = useState(false)
   const [rotation, setRotation] = useState(0)
@@ -215,6 +218,7 @@ export default function Roulette() {
       + (res.win ? `You win ${fmt(change)}!` : `You lose ${fmt(Math.abs(change))}.`),
     )
     if (!left.current) playResult(Boolean(res.win))
+    if (res.newCollectable != null) setUnlock({ key: Date.now(), item: res.newCollectable })
     // the header shows the saved balance, which is newBalance
     refreshBalance()
     spinLock.current = false
@@ -318,6 +322,7 @@ export default function Roulette() {
         </section>
         <GameTips gameId="roulette" />
       </div>
+      {unlock && <CollectibleToast key={unlock.key} itemId={unlock.item} />}
 
       {showNsf && (
         <InsufficientFundsModal

@@ -5,6 +5,7 @@ $config = require './../config.php';
 require_once './../auth/getUID.php';
 require_once './../auth/uuid.php';
 require_once './handLogic.php';
+require_once __DIR__ . '/../gameLogic/collectables.php'; // the Crown (card 226)
 
 header('Content-Type: text/event-stream');
 header('Cache-Control: no-cache');
@@ -248,6 +249,12 @@ try{
                                 $new_balance = $winner_pre_balance + ($entry_cost * (count($lobby_members) - 1));
                                 $update_balance->bind_param("is", $new_balance, $uid);
                                 $update_balance->execute();
+                                // winning the game earns the Crown (card 226); a
+                                // problem saving it never stops the game ending
+                                try {
+                                    giveCollectable($dbConn, $uid, MEDAL_CROWN);
+                                } catch (Throwable $e) {
+                                }
                                 //echo "data: mk3.5\n\n";
                             }else{
                                 //echo "data: mk4\n\n";

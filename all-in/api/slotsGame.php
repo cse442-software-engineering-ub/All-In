@@ -15,7 +15,8 @@
 //   after applying it. reels is [] when the request failed before a spin
 //   happened (bad bet/token, database unavailable). newCollectable is 1 (the
 //   Sports Medal) on the player's first win, when it is added to their
-//   collectables; null on every other reply (card 127).
+//   collectables (card 127), or 2 (the Gold Medal) on the first three 7s
+//   (gameLogic/collectables.php, card 226); null on every other reply.
 //
 // Accepts POST only. The server always picks the reels; the client never does.
 
@@ -91,6 +92,7 @@ if ($betAmount > MAX_DB_INT) {
 
 $config = require __DIR__ . '/config.php';
 require_once __DIR__ . '/gameLogic/gameHistory.php';
+require_once __DIR__ . '/gameLogic/collectables.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -190,6 +192,11 @@ try {
 
     // saved in the same transaction as the balance (gameLogic/gameHistory.php, card 113)
     recordGamePlay($dbConn, $uid, 'slots', $betAmount, $balanceChange, $now);
+
+    // three 7s earn the Gold Medal (gameLogic/collectables.php, card 226)
+    if ($win && $reels[0] === '7') {
+        $newCollectable = giveCollectable($dbConn, $uid, MEDAL_GOLD) ?? $newCollectable;
+    }
 
     $dbConn->commit();
     $dbConn->close();

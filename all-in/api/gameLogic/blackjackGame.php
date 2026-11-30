@@ -17,7 +17,8 @@
 //
 // Response (JSON), always this full shape:
 //   {"success": bool, "round": <view or null>, "balance": int,
-//    "balanceChange": int, "shuffled": bool, "errorMsg": string}
+//    "balanceChange": int, "shuffled": bool, "newCollectable": int|null,
+//    "errorMsg": string}
 //
 //   round is bjPublicView() from blackjackHands.php:
 //     phase: "betting" | "insurance" | "player" | "over"
@@ -29,7 +30,9 @@
 //     shoe: {cardsLeft, reshuffleNext}
 //   balanceChange is what this request did to the balance (the bet comes off
 //   on "deal", winnings go on when the round ends). shuffled is true when
-//   this deal started a fresh 6-deck shoe.
+//   this deal started a fresh 6-deck shoe. newCollectable is 3 (the Ring)
+//   when a round ends with the player's first Blackjack (collectables.php,
+//   card 226), otherwise null.
 //
 //   405 "invalid request method"         not POST
 //   400 "malformed request: body must be a JSON object"
@@ -56,7 +59,7 @@ require_once __DIR__ . '/blackjackHabits.php';
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
 const BJ_ACTIONS = ['state', 'deal', 'insurance', 'no_insurance', 'even_money', 'hit', 'stand', 'double', 'split', 'surrender'];
 
-function respond(bool $success, ?array $round, int $balance, int $balanceChange, bool $shuffled, string $errorMsg, int $status = 200): void
+function respond(bool $success, ?array $round, int $balance, int $balanceChange, bool $shuffled, string $errorMsg, int $status = 200, ?int $newCollectable = null): void
 {
     http_response_code($status);
     echo json_encode([
@@ -65,6 +68,7 @@ function respond(bool $success, ?array $round, int $balance, int $balanceChange,
         'balance' => $balance,
         'balanceChange' => $balanceChange,
         'shuffled' => $shuffled,
+        'newCollectable' => $newCollectable,
         'errorMsg' => $errorMsg,
     ]);
     exit;
@@ -123,6 +127,7 @@ if (is_string($betAmount) && preg_match('/^\d+$/', $betAmount)) {
 
 $config = require __DIR__ . '/../config.php';
 require_once __DIR__ . '/gameHistory.php';
+require_once __DIR__ . '/collectables.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -233,6 +238,13 @@ try {
         recordGamePlay($dbConn, $uid, 'blackjack', bjRoundStake($state['round']), $view['net'], $now);
     }
 
+    // a Blackjack (Ace + 10 as the first two cards) earns the Ring
+    // (collectables.php, card 226)
+    $newCollectable = null;
+    if ($finished && in_array('blackjack', array_column($view['hands'], 'result'), true)) {
+        $newCollectable = giveCollectable($dbConn, $uid, MEDAL_RING);
+    }
+
     $dbConn->commit();
     $dbConn->close();
 } catch (mysqli_sql_exception $e) {
@@ -240,4 +252,4 @@ try {
     fail('database error', 500);
 }
 
-respond(true, $view, $newBalance, $balanceChange, $out['shuffled'], '');
+respond(true, $view, $newBalance, $balanceChange, $out['shuffled'], '', 200, $newCollectable);

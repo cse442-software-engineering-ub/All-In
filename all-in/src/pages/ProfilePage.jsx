@@ -30,14 +30,16 @@ const USERNAME_ERRORS = {
 const USERNAME_NOT_SAVED = "Couldn't change your username. Try again.";
 
 // Collectible IDs 1-6, each drawn as a hexagon medal (glyph names are in
-// components/Medal.jsx) in its own color.
+// components/Medal.jsx) in its own color. how: what the medal is for and how
+// to earn it, shown when the medal is pressed (card 226). The games give
+// them; the rules are in api/gameLogic/collectables.php.
 const COLLECTIBLES = [
-  { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal' },
-  { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal' },
-  { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring' },
-  { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal' },
-  { id: 5, glyph: 'crown', color: '#8a3fd6', name: 'Crown' },
-  { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem' },
+  { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal', how: 'Your first win. Win a Coin Flip or a Lucky Sevens spin to earn it.' },
+  { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal', how: 'The jackpot. Spin three 7s on Lucky Sevens (1 spin in 125).' },
+  { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring', how: 'Get a Blackjack: an Ace and a 10, J, Q or K as your first two cards.' },
+  { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal', how: 'Win 5 Coin Flips in a row.' },
+  { id: 5, glyph: 'crown', color: '#8a3fd6', name: 'Crown', how: 'Win a Poker game: be the last player with chips at the table.' },
+  { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem', how: 'Hit a single number on Roulette (a 35 to 1 bet).' },
 ];
 
 function ProfilePage() {
@@ -287,6 +289,8 @@ function ProfileDetails({
   const avatarSrc = import.meta.env.BASE_URL + currentAvatar;
   const owned = Array.isArray(profile.collectables) ? profile.collectables : [];
   const ownedCount = COLLECTIBLES.filter((c) => owned.includes(c.id)).length;
+  // the medal whose description is open under Collector Items (card 226)
+  const [medalOpen, setMedalOpen] = useState(null);
 
   return (
     <div className="profile-stage">
@@ -383,11 +387,29 @@ function ProfileDetails({
           </div>
           <section className="profile-card profile-scrollbox">
             <div className="profile-scrollarea">
+              {/* Press a medal to see what it is and how to earn it, locked
+                  ones too (card 226); pressing it again closes it */}
               <div id="profile_collectibles" className="profile-medals">
-                {COLLECTIBLES.map((c) => (
-                  <Medal key={c.id} name={c.name} glyph={c.glyph} color={c.color} owned={owned.includes(c.id)} />
-                ))}
+                {COLLECTIBLES.map((c) => {
+                  const has = owned.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      id={`profile_medal_${c.id}`}
+                      type="button"
+                      className={`profile-medal-btn${medalOpen === c.id ? ' is-open' : ''}`}
+                      aria-expanded={medalOpen === c.id}
+                      aria-controls="profile_medal_info"
+                      aria-label={`${c.name}, ${has ? 'unlocked' : 'locked'}. How to earn it`}
+                      title={`${c.name}: ${c.how}`}
+                      onClick={() => setMedalOpen(medalOpen === c.id ? null : c.id)}
+                    >
+                      <Medal name={c.name} glyph={c.glyph} color={c.color} owned={has} />
+                    </button>
+                  );
+                })}
               </div>
+              <MedalInfo medal={COLLECTIBLES.find((c) => c.id === medalOpen)} owned={owned} />
             </div>
           </section>
         </div>
@@ -410,6 +432,28 @@ function ProfileDetails({
           </section>
         </div>
       </div>
+    </div>
+  );
+}
+
+// What the pressed medal is and how to earn it, under the medals (card 226).
+// Before any medal is pressed it says how to open one.
+function MedalInfo({ medal, owned }) {
+  return (
+    <div id="profile_medal_info" className="profile-medal-info" aria-live="polite">
+      {medal ? (
+        <>
+          <p className="profile-medal-info-name">
+            {medal.name}
+            <span className={`profile-medal-tag${owned.includes(medal.id) ? ' is-owned' : ''}`}>
+              {owned.includes(medal.id) ? 'Unlocked' : 'Locked'}
+            </span>
+          </p>
+          <p className="profile-medal-info-how">{medal.how}</p>
+        </>
+      ) : (
+        <p className="profile-medal-info-hint">Tap a medal to see what it is and how to earn it.</p>
+      )}
     </div>
   );
 }

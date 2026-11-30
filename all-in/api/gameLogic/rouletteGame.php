@@ -8,7 +8,10 @@
 //    for "number">, "betAmount": <whole number, at least 1000>}
 //
 // Reply: {"success": true, "number": 17, "color": "black", "win": false,
-//         "balanceChange": -1000, "newBalance": 99000, "errorMsg": ""}
+//         "balanceChange": -1000, "newBalance": 99000, "newCollectable": null,
+//         "errorMsg": ""}
+// newCollectable is 6 (the Gem) the first time a single number hits
+// (gameLogic/collectables.php, card 226), otherwise null.
 // or {"success": false, "errorMsg": "..."}. The checks run in this order:
 //   405 "invalid method", 400 "no input received" (body not a JSON object),
 //   401 "missing required fields" (no authToken) / "not logged in",
@@ -25,6 +28,7 @@ ini_set('display_errors', '0'); // a PHP warning must never break the JSON
 
 require_once __DIR__ . '/rouletteRules.php';
 require_once __DIR__ . '/gameHistory.php';
+require_once __DIR__ . '/collectables.php';
 require_once __DIR__ . '/../auth/getUID.php'; // also loads $config
 
 const MAX_DB_INT = 2147483647; // the largest value the INT columns hold
@@ -133,6 +137,9 @@ try {
     $now = (new DateTime('now', new DateTimeZone('America/New_York')))->format('Y-m-d H:i:s');
     recordGamePlay($dbConn, $uid, 'roulette', $betAmount, $balanceChange, $now);
 
+    // hitting a single number earns the Gem (collectables.php, card 226)
+    $newCollectable = $win && $betType === 'number' ? giveCollectable($dbConn, $uid, MEDAL_GEM) : null;
+
     $dbConn->commit();
 } catch (mysqli_sql_exception $e) {
     try {
@@ -149,5 +156,6 @@ respond([
     'win' => $win,
     'balanceChange' => $balanceChange,
     'newBalance' => $newBalance,
+    'newCollectable' => $newCollectable,
     'errorMsg' => '',
 ]);
