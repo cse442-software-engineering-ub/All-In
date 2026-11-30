@@ -71,7 +71,7 @@ export default function Medal({ name, glyph, color, owned }) {
   const clip = `${id}-clip`;
 
   return (
-    <div className={`medal${owned ? '' : ' medal--locked'}`} title={owned ? name : 'Locked'}>
+    <div className={`medal${owned ? '' : ' medal--locked'}`}>
       <svg className="medal-badge" viewBox="0 0 100 110" aria-hidden="true" style={owned ? { '--medal-color': color } : undefined}>
         <defs>
           <pattern id={tri} width="24" height="21" patternUnits="userSpaceOnUse">
