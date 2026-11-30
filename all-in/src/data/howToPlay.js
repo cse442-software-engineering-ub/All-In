@@ -16,7 +16,7 @@ export const HOW_TO_PLAY = {
     name: 'Coin Flip',
     steps: [
       'Pick Heads or Tails.',
-      'Pick a bet, or type your own (at least 1,000, up to your balance) and press Set.',
+      'Pick a bet, or type your own (1,000 to 100,000, and no more than your balance) and press Set.',
       'Press the coin to flip it.',
       'If it lands on your side, you win your bet. If not, you lose it.',
     ],
