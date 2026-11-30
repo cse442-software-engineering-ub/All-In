@@ -29,7 +29,9 @@
 
 .howto-backdrop {
   position: fixed; inset: 0; z-index: 60;
-  display: grid; place-items: center; padding: 16px;
+  display: grid; place-items: center;
+  /* the box stays below the site header (card 224) */
+  padding: calc(var(--app-header-h, 76px) + env(safe-area-inset-top, 0px) + 12px) 16px 16px;
   background: rgba(5, 6, 20, 0.7);
   backdrop-filter: blur(3px);
 }
@@ -37,7 +39,9 @@
 .howto-box {
   box-sizing: border-box;
   width: 100%; max-width: 440px;
-  max-height: calc(100vh - 32px);
+  /* the visible area below the header; dvh leaves out a phone's browser bars */
+  max-height: calc(100vh - var(--app-header-h, 76px) - env(safe-area-inset-top, 0px) - 28px);
+  max-height: calc(100dvh - var(--app-header-h, 76px) - env(safe-area-inset-top, 0px) - 28px);
   overflow-y: auto;
   background: radial-gradient(circle at 50% 0%, var(--color-background-light), var(--color-background) 80%);
   border: 2px solid var(--color-accent);

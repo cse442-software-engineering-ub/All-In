@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { HOW_TO_PLAY } from '../data/howToPlay.js'
 import { STRATEGIES } from '../data/strategies.js'
 import './HowToPlay.css'
@@ -8,6 +9,9 @@ import './HowToPlay.css'
 // rules and, under them, the game's numbered tips (card 201, moved here
 // from the Statistics page), also opened by the ? on the Home page game cards. The box closes
 // with ✕, Escape or a click outside it, and is then removed from the page.
+// The box is drawn straight into <body> (card 224): inside the Home page's
+// isolated background it sat under the site header, which hid its title and
+// ✕ on phones.
 // Nothing here changes the game or calls the server.
 
 export function HowToPlayBox({ gameId, onClose }) {
@@ -26,7 +30,7 @@ export function HowToPlayBox({ gameId, onClose }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  return createPortal(
     // A click on the darkened area (not inside the box) closes it
     <div className="howto-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div id="howto_box" className="howto-box" role="dialog" aria-modal="true" aria-labelledby="howto_title">
@@ -48,7 +52,8 @@ export function HowToPlayBox({ gameId, onClose }) {
           </section>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
