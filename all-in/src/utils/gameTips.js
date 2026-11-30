@@ -71,8 +71,28 @@ function habitStats(habits) {
   return m >= 5 ? ` · Best move ${Math.round((habits.recentBest / m) * 100)}%` : ''
 }
 
-// Which fixed tip fits this player: { index, tone }. index is the tip's
-// position in that game's tips list in strategies.js.
+// What each Blackjack mistake key means, for the "Based on" line
+const HABIT_LABEL = {
+  hitHard17: 'You hit on hard 17 or more',
+  standLow: 'You stood on 11 or less',
+  standSoft: 'You stood on Ace + 6 or lower',
+  hitVsWeak: 'You hit 12 to 16 against a dealer 2 to 6',
+  standVsStrong: 'You stood on 12 to 16 against a dealer 7 or higher',
+  missedDouble: 'You skipped a good double',
+  badDouble: 'You doubled a weak hand',
+  other: 'You made a move that wasn\'t the best one',
+  missedSplit: 'You didn\'t split Aces or 8s',
+  splitTens: 'You split 10s',
+  otherPair: 'You played a pair the wrong way',
+  insurance: 'You took insurance',
+}
+
+const UNIT = { slots: 'spin', 'coin-flip': 'flip', roulette: 'spin', blackjack: 'hand' }
+const times = (k) => `${k} time${k === 1 ? '' : 's'}`
+
+// Which fixed tip fits this player: { index, tone, reason }. index is the
+// tip's position in that game's tips list in strategies.js; reason names
+// the stat that picked it (card 238), shown as "Based on: ...".
 function pickTip(gameId, summary, habits) {
   const n = summary.wins + summary.losses
   const rate = summary.wins / n
@@ -80,45 +100,52 @@ function pickTip(gameId, summary, habits) {
   const streak = currentStreak(summary.history)
   const pattern = betPatterns(summary.history)
   const losing = (len) => streak.result === 'loss' && streak.length >= len
+  const unit = UNIT[gameId]
+  const plays = `${n} ${unit}${n === 1 ? '' : 's'}`
+  const recent = `${summary.history.length} ${unit}${summary.history.length === 1 ? '' : 's'}`
+  const netText = `Net ${net >= 0 ? '+' : '-'}${coins(net)} coins over ${plays}`
+  const rateText = `${summary.wins} won out of ${plays} (${Math.round(rate * 100)}% win rate)`
+  const streakText = `${streak.length} losses in a row`
 
   if (gameId === 'slots') {
-    if (pattern.raisedAfterLoss >= 3) return { index: 5, tone: 'warn' } // raising after a losing spin
-    if (losing(25)) return { index: 6, tone: 'warn' } // long run without a win
-    if (summary.history.some((e) => e.bet > 0 && e.amount === e.bet * 9)) return { index: 2, tone: 'good' } // hit 7-7-7
-    if (net < 0 && n >= 10) return { index: 4, tone: 'warn' } // pays back about 18%
-    return { index: 3, tone: 'neutral' } // 1 spin in 25
+    if (pattern.raisedAfterLoss >= 3) return { index: 5, tone: 'warn', reason: `You raised your bet right after a losing spin ${times(pattern.raisedAfterLoss)} in your last ${recent}` }
+    if (losing(25)) return { index: 6, tone: 'warn', reason: `${streak.length} spins in a row without a win` }
+    if (summary.history.some((e) => e.bet > 0 && e.amount === e.bet * 9)) return { index: 2, tone: 'good', reason: 'You hit three 7s' }
+    if (net < 0 && n >= 10) return { index: 4, tone: 'warn', reason: netText }
+    return { index: 3, tone: 'neutral', reason: rateText }
   }
 
   if (gameId === 'coin-flip') {
-    if (pattern.doubledAfterLoss >= 2) return { index: 2, tone: 'warn' } // doubling after a loss
-    if (pattern.betShare !== null && pattern.betShare >= 0.25) return { index: 5, tone: 'warn' } // big bets
-    if (losing(3)) return { index: 1, tone: 'warn' } // how often streaks happen
-    if (net > 0) return { index: 3, tone: 'good' } // up: normal swing
-    if (net < 0) return { index: 4, tone: 'neutral' } // down: flips don't owe you
-    return { index: 0, tone: 'neutral' }
+    if (pattern.doubledAfterLoss >= 2) return { index: 2, tone: 'warn', reason: `You doubled your bet right after a loss ${times(pattern.doubledAfterLoss)} in your last ${recent}` }
+    if (pattern.betShare !== null && pattern.betShare >= 0.25) return { index: 5, tone: 'warn', reason: `Your recent bets average ${Math.round(pattern.betShare * 100)}% of your balance` }
+    if (losing(3)) return { index: 1, tone: 'warn', reason: streakText }
+    if (net > 0) return { index: 3, tone: 'good', reason: netText }
+    if (net < 0) return { index: 4, tone: 'neutral', reason: netText }
+    return { index: 0, tone: 'neutral', reason: rateText }
   }
 
   if (gameId === 'roulette') {
-    if (n >= 10 && rate < 0.3) return { index: 4, tone: 'warn' } // mostly single numbers
-    if (losing(5)) return { index: 5, tone: 'warn' } // the wheel has no memory
-    if (summary.history.some((e) => e.bet > 0 && e.amount === e.bet * 35)) return { index: 2, tone: 'neutral' } // hit a number
-    if (net < 0 && n >= 10) return { index: 3, tone: 'warn' } // 2.7% house edge
-    return { index: 1, tone: 'neutral' } // 18 in 37
+    if (n >= 10 && rate < 0.3) return { index: 4, tone: 'warn', reason: rateText }
+    if (losing(5)) return { index: 5, tone: 'warn', reason: streakText }
+    if (summary.history.some((e) => e.bet > 0 && e.amount === e.bet * 35)) return { index: 2, tone: 'neutral', reason: 'You hit a single number (35 to 1)' }
+    if (net < 0 && n >= 10) return { index: 3, tone: 'warn', reason: netText }
+    return { index: 1, tone: 'neutral', reason: rateText }
   }
 
   if (gameId === 'blackjack') {
     const top = habits?.mistakes?.[0]
     if (top && top.count >= HABIT_MIN && HABIT_TIP[top.key] !== undefined) {
-      return { index: HABIT_TIP[top.key], tone: 'warn' }
+      return { index: HABIT_TIP[top.key], tone: 'warn', reason: `${HABIT_LABEL[top.key]} ${times(top.count)} in your last ${habits.recentDecisions} moves` }
     }
-    if (net < 0 && n >= 5) return { index: 10, tone: 'warn' } // where most coins go
-    return { index: 0, tone: 'neutral' }
+    if (net < 0 && n >= 5) return { index: 10, tone: 'warn', reason: netText }
+    return { index: 0, tone: 'neutral', reason: rateText }
   }
 
   return null
 }
 
-// Returns { stats: 'text' | null, tip: 'text', tone: 'neutral' | 'warn' | 'good' }.
+// Returns { stats: 'text' | null, tip: 'text', tone: 'neutral' | 'warn' | 'good',
+// reason: 'text' | undefined }. reason is the stat the tip was picked for.
 // summary: this game's row from summarizeGames() (or null), strategy: its
 // entry in STRATEGIES, plays: how many plays this visit (rotates the fixed
 // tips), skip: how many times "Next tip" was pressed since the last play
@@ -136,13 +163,13 @@ export function tipFor(gameId, summary, strategy, plays = 0, skip = 0, habits = 
   }
 
   const rate = Math.round((summary.wins / played) * 100)
-  const stats = `${summary.wins}W · ${summary.losses}L · ${rate}% win rate · Net ${summary.net >= 0 ? '+' : '-'}${coins(summary.net)}${gameId === 'blackjack' ? habitStats(habits) : ''}`
+  const stats = `${summary.wins} won · ${summary.losses} lost · ${rate}% win rate · Net ${summary.net >= 0 ? '+' : '-'}${coins(summary.net)} coins${gameId === 'blackjack' ? habitStats(habits) : ''}`
 
   if (skip > 0 && fixed.length) {
     return { stats, tone: 'neutral', tip: fixed[(plays + skip - 1) % fixed.length] }
   }
 
   const pick = pickTip(gameId, summary, habits)
-  if (pick && fixed[pick.index]) return { stats, tone: pick.tone, tip: fixed[pick.index] }
+  if (pick && fixed[pick.index]) return { stats, tone: pick.tone, tip: fixed[pick.index], reason: pick.reason }
   return { stats, tone: 'neutral', tip: rotate }
 }

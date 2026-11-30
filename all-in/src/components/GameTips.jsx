@@ -54,14 +54,14 @@ export default function GameTips({ gameId }) {
     )
   }
 
-  const { stats, tip, tone } = tipFor(gameId, summary, strategy, 0, skip, habits)
+  const { stats, tip, tone, reason } = tipFor(gameId, summary, strategy, 0, skip, habits)
 
   return (
     <aside id="game_tips" className={`game-tips is-${tone}`} aria-label={`${strategy?.name ?? 'Game'} tips`}>
       <span className="game-tips-icon" aria-hidden="true">💡</span>
       <div className="game-tips-body">
         <p className="game-tips-text">{tip}</p>
-        {stats && <p className="game-tips-stats">{stats}</p>}
+        {stats && <p className="game-tips-stats">{reason ? `Based on: ${reason}` : stats}</p>}
       </div>
       <div className="game-tips-actions">
         <button type="button" className="game-tips-btn" onClick={() => setSkip((n) => n + 1)} aria-label="Show another tip" title="Another tip">

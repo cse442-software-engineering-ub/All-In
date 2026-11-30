@@ -106,8 +106,9 @@ function GameRow({ game, open, onToggle }) {
 // Personalized strategies (card 201): one tip per game, picked from this
 // player's own results in it (src/utils/gameTips.js), in a purple box above
 // the general Strategies. Card 238: the tip is one of the game's fixed tips,
-// chosen to fit the player's numbers; before the first play it's the game's
-// first tip. `games` is the page's summarizeGames()
+// chosen to fit the player's numbers, with a "Based on" line naming the stat
+// that picked it and a key explaining win rate and net; before the first
+// play it's the game's first tip. `games` is the page's summarizeGames()
 // list; it's empty until getGameStats.php answers. Games of chance can't be
 // beaten, so the tips are about betting smarter, never promises to win.
 function PersonalStrategies({ games, loaded }) {
@@ -128,6 +129,12 @@ function PersonalStrategies({ games, loaded }) {
         <span aria-hidden="true">✨</span> Personalized Strategies
       </h2>
       <p className="stats-personal-sub">Based on how you've played each game so far</p>
+      {/* what the numbers on each card mean (card 238) */}
+      <dl id="stats_personal_legend" className="stats-personal-legend">
+        <div><dt>Win rate</dt><dd>the share of your plays you won. Compare it with the game's real chance in its tips.</dd></div>
+        <div><dt>Net</dt><dd>coins won minus coins lost in that game. Below 0 means you're down.</dd></div>
+        <div><dt>Based on</dt><dd>the stat each tip was picked for.</dd></div>
+      </dl>
       {!loaded ? (
         <p className="stats-personal-empty">Your tips appear once your statistics load.</p>
       ) : (
@@ -135,7 +142,7 @@ function PersonalStrategies({ games, loaded }) {
           {STRATEGIES.map((s) => {
             const summary = games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
             const played = summary ? summary.wins + summary.losses : 0;
-            const { stats, tip, tone } = tipFor(s.gameId, summary, s, 0, 0, s.gameId === 'blackjack' ? habits : null);
+            const { stats, tip, tone, reason } = tipFor(s.gameId, summary, s, 0, 0, s.gameId === 'blackjack' ? habits : null);
             // Poker games aren't saved per player: show its basic tips instead
             if (STATS_KEYS[s.gameId] === null) {
               return (
@@ -158,9 +165,23 @@ function PersonalStrategies({ games, loaded }) {
                 <div>
                   <p className="stats-personal-name">{s.name}</p>
                   <p className="stats-personal-stats">{played ? stats : 'Not played yet'}</p>
-                  <p className="stats-personal-tip">
-                    {played ? tip : s.tips[0]}
-                  </p>
+                  {played ? (
+                    <>
+                      <p className="stats-personal-tip">{tip}</p>
+                      {reason && (
+                        <p id={`stats_personal_reason_${s.gameId}`} className="stats-personal-reason">
+                          <span aria-hidden="true">📊</span> Based on: {reason}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="stats-personal-reason">
+                        Play a few rounds and this tip will be picked from your own win rate and net coins. To start:
+                      </p>
+                      <p className="stats-personal-tip">{s.tips[0]}</p>
+                    </>
+                  )}
                 </div>
               </li>
             );

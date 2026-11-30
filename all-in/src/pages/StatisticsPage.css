@@ -508,6 +508,25 @@
 .stats-personal-basics { margin: 6px 0 0; padding-left: 20px; color: #f5ecff; font-size: 0.9rem; line-height: 1.35; }
 .stats-personal-basics li + li { margin-top: 4px; }
 .stats-personal-more { margin-top: 6px !important; color: #cbb6ea; font-size: 0.8rem; }
+.stats-personal-reason { margin-top: 6px !important; color: #cbb6ea; font-size: 0.82rem; line-height: 1.35; }
+
+/* what Win rate, Net and Based on mean (card 238) */
+.stats-personal-legend {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(14, 6, 30, 0.5);
+  color: #d8c8f0;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.stats-personal-legend div { display: flex; gap: 6px; }
+.stats-personal-legend dt { flex: none; font-weight: 800; color: #f0e6ff; }
+.stats-personal-legend dt::after { content: ':'; }
+.stats-personal-legend dd { margin: 0; }
+
 .stats-personal-tip { margin-top: 6px !important; color: #f5ecff; font-size: 0.95rem; line-height: 1.35; }
 
 /* ---------- Phones ---------- */
