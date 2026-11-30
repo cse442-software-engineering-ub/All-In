@@ -32,11 +32,11 @@ const USERNAME_NOT_SAVED = "Couldn't change your username. Try again.";
 // Collectible IDs 1-6, each drawn as a hexagon medal (glyph names are in
 // components/Medal.jsx) in its own color. how: what the medal is for and how
 // to earn it, shown when the medal is pressed (card 226). Only the Sports
-// Medal can be earned so far (slotsGame.php gives it on the first win); the
-// others have no unlock rule in any game yet, and say so.
+// Medal can be earned so far (coinFlipGame.php and slotsGame.php give it on
+// the first win); the others have no unlock rule in any game yet, and say so.
 const NOT_YET = 'Coming soon: no game gives this medal yet. It will unlock in a later update.';
 const COLLECTIBLES = [
-  { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal', how: 'Your first win. Win any spin on Lucky Sevens to earn it.' },
+  { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal', how: 'Your first win. Win a Coin Flip or a Lucky Sevens spin to earn it.' },
   { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal', how: NOT_YET },
   { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring', how: NOT_YET },
   { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal', how: NOT_YET },
