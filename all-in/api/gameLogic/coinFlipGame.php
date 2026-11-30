@@ -3,7 +3,7 @@
 // Coin flip game logic.
 //
 // Request (JSON body):
-//   {"guess": "heads" | "tails", "betAmount": <positive int>,
+//   {"guess": "heads" | "tails", "betAmount": <whole number, at least 1000>,
 //    "authToken": <raw token returned by auth/login.php>}
 //
 // Response (JSON):
@@ -28,6 +28,7 @@ header('Content-Type: application/json');
 ini_set('display_errors', '0');
 
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
+const MIN_BET = 1000; // the smallest bet, the same as every other game (card 225)
 const SPORTS_MEDAL = 1; // collectable id awarded on the first win (Profile's COLLECTIBLES)
 
 function respond(bool $success, int $balanceChange, string $errorMsg, int $status = 200, ?int $newCollectable = null): void
@@ -77,8 +78,8 @@ $betAmount = $data['betAmount'];
 if (is_string($betAmount) && preg_match('/^\d+$/', $betAmount)) {
     $betAmount = (int)$betAmount;
 }
-if (!is_int($betAmount) || $betAmount <= 0) {
-    fail('invalid bet: must be a whole number greater than 0');
+if (!is_int($betAmount) || $betAmount < MIN_BET) {
+    fail('invalid bet: must be a whole number of at least ' . MIN_BET);
 }
 if ($betAmount > MAX_DB_INT) {
     fail('invalid bet: amount too large');

@@ -22,6 +22,8 @@ const LOBBY = '/home' // Home, where all the game cards are (card 89)
 // long (like Lucky Sevens' SPIN_DURATION_MS). Presses during the spin are
 // ignored.
 const MIN_FLIP_MS = 1200
+// The smallest bet, the same as the other games (coinFlipGame.php, card 225)
+const MIN_BET = 1000
 // The most the server can take (the INT balance column), used as the custom
 // bet's limit until the balance has loaded
 const MAX_BET = 2147483647
@@ -116,8 +118,8 @@ export default function CoinFlip() {
   function applyCustom(e) {
     e.preventDefault()
     const n = Number(customValue)
-    if (customValue === '' || !Number.isInteger(n) || n <= 0) {
-      setMessage('Custom bet must be a whole number above 0')
+    if (customValue === '' || !Number.isInteger(n) || n < MIN_BET) {
+      setMessage(`The smallest bet is ${MIN_BET.toLocaleString()} coins`)
       return
     }
     // the balance went down since it was typed (another tab's game)
@@ -174,6 +176,8 @@ export default function CoinFlip() {
         await refreshBalance()
         setShowNsf(true)
         setMessage('Select a bet, then tap the coin to flip')
+      } else if (err.message.startsWith('invalid bet')) {
+        setMessage(`The smallest bet is ${MIN_BET.toLocaleString()} coins`)
       } else {
         setMessage(err.message)
       }
@@ -298,7 +302,7 @@ export default function CoinFlip() {
                     inputMode="numeric"
                     pattern="[0-9]*"
                     autoComplete="off"
-                    placeholder="Enter amount"
+                    placeholder="At least 1,000"
                     value={customValue}
                     onChange={(e) => changeCustom(e.target.value)}
                     aria-describedby={customNote ? 'coinflip_custom_note' : undefined}
