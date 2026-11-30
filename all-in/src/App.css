@@ -249,6 +249,14 @@
 .login-error,
 .signup-card input[aria-invalid='true'] { border-color: var(--auth-error); }
 
+/* what a valid email / password looks like, under each sign-up field */
+.signup-field-hint {
+  margin: 0.4rem 0 0;
+  color: var(--auth-text-muted);
+  font-size: 0.8rem;
+  text-align: left;
+}
+
 .signup-field-error {
   margin: 0.4rem 0 0;
   color: var(--auth-error);

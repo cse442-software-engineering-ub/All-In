@@ -7,6 +7,8 @@ import { useNavigate, Link } from 'react-router-dom';
 // test@test is refused here instead of making an account.
 const EMAIL_PATTERN = /^[^\s@]+@([A-Za-z0-9-]+\.)+[A-Za-z]{2,}$/;
 const EMAIL_INVALID = 'Please enter a valid email address, like name@site.com.';
+const PASSWORD_MIN = 5; // register.php refuses shorter passwords
+const PASSWORD_SHORT = `Your password needs at least ${PASSWORD_MIN} characters.`;
 // register.php's email errors, shown under the Email field
 const EMAIL_ERRORS = {
   'invalid email format': EMAIL_INVALID,
@@ -24,6 +26,8 @@ function CreateAccountPage() {
   const [errorMsg, setErrorMsg] = useState('');
   // the error under the Email field ('' when there's none)
   const [emailError, setEmailError] = useState('');
+  // the error under the Password field ('' when there's none)
+  const [passwordError, setPasswordError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const navigate = useNavigate();
@@ -31,23 +35,15 @@ function CreateAccountPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
-    setEmailError('');
 
-    if (!email || !password) {
-      setErrorMsg('Please fill in both fields.');
-      return;
-    }
-
-    const problem = emailProblem(email);
-    if (problem) {
-      setEmailError(problem);
-      return;
-    }
-
-    if (password.length < 5) {
-      setErrorMsg('Password must be at least 5 characters.');
-      return;
-    }
+    // both fields are checked at once, so every problem shows together
+    const problem = email ? emailProblem(email) : 'Please enter your email.';
+    const passProblem = !password
+      ? 'Please choose a password.'
+      : password.length < PASSWORD_MIN ? PASSWORD_SHORT : '';
+    setEmailError(problem);
+    setPasswordError(passProblem);
+    if (problem || passProblem) return;
 
     setIsSubmitting(true);
     try {
@@ -65,6 +61,8 @@ function CreateAccountPage() {
         navigate('/login', { state: { accountCreated: true } });
       } else if (EMAIL_ERRORS[data.errorMsg]) {
         setEmailError(EMAIL_ERRORS[data.errorMsg]);
+      } else if (data.errorMsg === 'invalid password') {
+        setPasswordError(PASSWORD_SHORT);
       } else {
         setErrorMsg(data.errorMsg || 'Something went wrong.');
       }
@@ -109,9 +107,11 @@ function CreateAccountPage() {
             }}
             onBlur={() => { if (email.trim()) setEmailError(emailProblem(email)); }}
             aria-invalid={emailError ? true : undefined}
-            aria-describedby={emailError ? 'email_error' : undefined}
+            aria-describedby={emailError ? 'email_error' : 'email_hint'}
           />
-          {emailError && <p id="email_error" className="signup-field-error" role="alert">{emailError}</p>}
+          {emailError
+            ? <p id="email_error" className="signup-field-error" role="alert">{emailError}</p>
+            : <p id="email_hint" className="signup-field-hint">Use a real email address, like name@site.com.</p>}
 
           <label htmlFor="password">Password</label>
           <div className="password-field">
@@ -119,8 +119,14 @@ function CreateAccountPage() {
               id="password"
               type={showPassword ? 'text' : 'password'}
               maxLength={255}
+              autoComplete="new-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (passwordError && e.target.value.length >= PASSWORD_MIN) setPasswordError('');
+              }}
+              aria-invalid={passwordError ? true : undefined}
+              aria-describedby={passwordError ? 'password_error' : 'password_hint'}
             />
             <button
               type="button"
@@ -131,6 +137,9 @@ function CreateAccountPage() {
               {showPassword ? '🙈' : '👁️'}
             </button>
           </div>
+          {passwordError
+            ? <p id="password_error" className="signup-field-error" role="alert">{passwordError}</p>
+            : <p id="password_hint" className="signup-field-hint">At least {PASSWORD_MIN} characters.</p>}
 
           {errorMsg && <p className="signup-error">{errorMsg}</p>}
 
