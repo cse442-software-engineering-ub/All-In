@@ -247,6 +247,15 @@
 /* Messages */
 
 .login-error,
+.signup-card input[aria-invalid='true'] { border-color: var(--auth-error); }
+
+.signup-field-error {
+  margin: 0.4rem 0 0;
+  color: var(--auth-error);
+  font-size: 0.85rem;
+  text-align: left;
+}
+
 .signup-error,
 .reset-error {
   color: var(--auth-error);
