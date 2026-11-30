@@ -29,9 +29,11 @@ Matches `api/gameLogic/coinFlipGame.php`. Every response is JSON with
 `authToken` is the one `auth/login.php` returns, saved by the login page.
 
 ### POST `api/gameLogic/coinFlipGame.php`
-Request: `{ "guess": "heads", "betAmount": 50, "authToken": "<token from login.php>" }`
+Request: `{ "guess": "heads", "betAmount": 1000, "authToken": "<token from login.php>" }`
 
-Response: `{ "success": true, "balanceChange": 50, "errorMsg": "" }`
+Response: `{ "success": true, "balanceChange": 1000, "errorMsg": "" }`
+
+`betAmount` is a whole number from 1,000 (card 225) to 100,000 (card 220).
 
 `balanceChange` is `+betAmount` on a win and `-betAmount` on a loss. The page
 works out the landed side from the sign (win = the guess, loss = the other
@@ -43,5 +45,6 @@ On failure: `{ "success": false, "balanceChange": 0, "errorMsg": "..." }`, e.g.
 |---|---|
 | `insufficient funds` | `betAmount` > balance (opens the Insufficient Funds pop-up) |
 | `invalid guess: must be 'heads' or 'tails'` | bad `guess` |
-| `invalid bet: must be a whole number greater than 0` | bad `betAmount` |
+| `invalid bet: must be a whole number of at least 1000` | `betAmount` under 1,000 or not a whole number |
+| `invalid bet: must be at most 100000` | `betAmount` over 100,000 |
 | `invalid auth token` / `invalid or expired auth token` | not logged in / token expired |

@@ -24,9 +24,9 @@ const LOBBY = '/home' // Home, where all the game cards are (card 89)
 const MIN_FLIP_MS = 1200
 // The smallest bet, the same as the other games (coinFlipGame.php, card 225)
 const MIN_BET = 1000
-// The most the server can take (the INT balance column), used as the custom
-// bet's limit until the balance has loaded
-const MAX_BET = 2147483647
+// The biggest bet, the same as coinFlipGame.php's MAX_BET (card 220). The
+// custom bet is capped at this or the balance, whichever is lower.
+const MAX_BET = 100000
 
 // The amount on a chip. From 10,000 up it's short (10K, 12.3K, 2.1B) so a
 // big custom bet still fits inside the chip; the line under the chips shows
@@ -96,16 +96,18 @@ export default function CoinFlip() {
 
   // The custom field (card 221) takes digits only, so the "e", "+", "-"
   // and "." a number field lets through can't be typed or pasted. A number
-  // above the player's balance is lowered to the balance, with a note under
-  // the field saying so.
+  // above the biggest bet (card 220) or the player's balance, whichever is
+  // lower, is lowered to it, with a note under the field saying which.
   function changeCustom(raw) {
     const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
-    const limit = balance ?? MAX_BET
+    const limit = Math.min(balance ?? MAX_BET, MAX_BET)
     if (digits !== '' && Number(digits) > limit) {
       setCustomValue(limit > 0 ? String(limit) : '')
-      setCustomNote(limit > 0
-        ? `You can bet up to your balance: ${limit.toLocaleString()} coins`
-        : "You don't have any coins to bet")
+      setCustomNote(
+        limit <= 0 ? "You don't have any coins to bet"
+          : limit === MAX_BET ? `The biggest bet is ${MAX_BET.toLocaleString()} coins`
+            : `You can bet up to your balance: ${limit.toLocaleString()} coins`,
+      )
       return
     }
     setCustomValue(digits)
@@ -126,8 +128,9 @@ export default function CoinFlip() {
       setMinToast((n) => n + 1)
       return
     }
-    // the balance went down since it was typed (another tab's game)
-    if (balance !== null && n > balance) {
+    // over the biggest bet, or the balance went down since it was typed
+    // (another tab's game)
+    if (n > MAX_BET || (balance !== null && n > balance)) {
       changeCustom(customValue)
       return
     }
@@ -180,6 +183,9 @@ export default function CoinFlip() {
         await refreshBalance()
         setShowNsf(true)
         setMessage('Select a bet, then tap the coin to flip')
+      } else if (err.message.startsWith('invalid bet: must be at most')) {
+        // only if the page and server disagree on the biggest bet
+        setMessage(`The biggest bet is ${MAX_BET.toLocaleString()} coins`)
       } else if (err.message.startsWith('invalid bet')) {
         setMessage(`The smallest bet is ${MIN_BET.toLocaleString()} coins`)
         setMinToast((n) => n + 1)

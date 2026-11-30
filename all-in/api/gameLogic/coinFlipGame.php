@@ -3,7 +3,7 @@
 // Coin flip game logic.
 //
 // Request (JSON body):
-//   {"guess": "heads" | "tails", "betAmount": <whole number, at least 1000>,
+//   {"guess": "heads" | "tails", "betAmount": <whole number, 1000 to 100000>,
 //    "authToken": <raw token returned by auth/login.php>}
 //
 // Response (JSON):
