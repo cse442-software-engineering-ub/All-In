@@ -22,6 +22,8 @@ const LOBBY = '/home' // Home, where all the game cards are (card 89)
 // long (like Lucky Sevens' SPIN_DURATION_MS). Presses during the spin are
 // ignored.
 const MIN_FLIP_MS = 1200
+// The smallest bet, the same as the other games (coinFlipGame.php, card 225)
+const MIN_BET = 1000
 // The most the server can take (the INT balance column), used as the custom
 // bet's limit until the balance has loaded
 const MAX_BET = 2147483647
@@ -56,6 +58,9 @@ export default function CoinFlip() {
   const [outcome, setOutcome] = useState(null) // { result, won, bet }
   const [message, setMessage] = useState('Select a bet, then tap the coin to flip')
   const [showNsf, setShowNsf] = useState(false)
+  // the "smallest bet is 1,000" pop-up that fades out on its own (card 225);
+  // a new number starts it again
+  const [minToast, setMinToast] = useState(0)
   // { key, item } for the latest newCollectable from the server (card 128)
   const [unlock, setUnlock] = useState(null)
 
@@ -116,8 +121,9 @@ export default function CoinFlip() {
   function applyCustom(e) {
     e.preventDefault()
     const n = Number(customValue)
-    if (customValue === '' || !Number.isInteger(n) || n <= 0) {
-      setMessage('Custom bet must be a whole number above 0')
+    if (customValue === '' || !Number.isInteger(n) || n < MIN_BET) {
+      setMessage(`The smallest bet is ${MIN_BET.toLocaleString()} coins`)
+      setMinToast((n) => n + 1)
       return
     }
     // the balance went down since it was typed (another tab's game)
@@ -174,6 +180,9 @@ export default function CoinFlip() {
         await refreshBalance()
         setShowNsf(true)
         setMessage('Select a bet, then tap the coin to flip')
+      } else if (err.message.startsWith('invalid bet')) {
+        setMessage(`The smallest bet is ${MIN_BET.toLocaleString()} coins`)
+        setMinToast((n) => n + 1)
       } else {
         setMessage(err.message)
       }
@@ -298,7 +307,7 @@ export default function CoinFlip() {
                     inputMode="numeric"
                     pattern="[0-9]*"
                     autoComplete="off"
-                    placeholder="Enter amount"
+                    placeholder="At least 1,000"
                     value={customValue}
                     onChange={(e) => changeCustom(e.target.value)}
                     aria-describedby={customNote ? 'coinflip_custom_note' : undefined}
@@ -320,6 +329,17 @@ export default function CoinFlip() {
         <GameTips gameId="coin-flip" />
       </div>
 
+      {minToast > 0 && (
+        <div
+          key={minToast}
+          id="coinflip_min_toast"
+          className="cf-min-toast"
+          role="status"
+          onAnimationEnd={() => setMinToast(0)}
+        >
+          The smallest bet is {MIN_BET.toLocaleString()} coins
+        </div>
+      )}
       {showNsf && (
         <InsufficientFundsModal
           bet={bet}
