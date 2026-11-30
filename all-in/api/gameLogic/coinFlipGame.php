@@ -13,7 +13,8 @@
 //   balanceChange is +betAmount on a win, -betAmount on a loss, 0 on any error.
 //   The frontend can tell win/loss (and which side landed) from its sign.
 //   newCollectable is 1 (the Sports Medal) on the player's first win, when it
-//   is added to their collectables; null on every other reply (card 127).
+//   is added to their collectables (card 127), or 4 (the Military Medal) on
+//   their first 5 wins in a row (card 226); null on every other reply.
 //
 // authToken is the raw UUID login.php hands the client; userAuth stores
 // sha256(authToken), so we hash before looking it up (same as getBalance.php
@@ -93,6 +94,7 @@ if (!is_string($authToken) || trim($authToken) === '') {
 
 $config = require __DIR__ . '/../config.php';
 require_once __DIR__ . '/gameHistory.php';
+require_once __DIR__ . '/collectables.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -182,6 +184,11 @@ try {
 
     // saved in the same transaction as the balance (gameHistory.php, card 113)
     recordGamePlay($dbConn, $uid, 'coinFlip', $betAmount, $balanceChange, $now);
+
+    // 5 wins in a row earn the Military Medal (collectables.php, card 226)
+    if ($won && lastPlaysAllWon($dbConn, $uid, 'coinFlip', MILITARY_STREAK)) {
+        $newCollectable = giveCollectable($dbConn, $uid, MEDAL_MILITARY) ?? $newCollectable;
+    }
 
     $dbConn->commit();
     $dbConn->close();

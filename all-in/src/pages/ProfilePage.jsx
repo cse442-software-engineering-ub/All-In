@@ -31,17 +31,15 @@ const USERNAME_NOT_SAVED = "Couldn't change your username. Try again.";
 
 // Collectible IDs 1-6, each drawn as a hexagon medal (glyph names are in
 // components/Medal.jsx) in its own color. how: what the medal is for and how
-// to earn it, shown when the medal is pressed (card 226). Only the Sports
-// Medal can be earned so far (coinFlipGame.php and slotsGame.php give it on
-// the first win); the others have no unlock rule in any game yet, and say so.
-const NOT_YET = 'Coming soon: no game gives this medal yet. It will unlock in a later update.';
+// to earn it, shown when the medal is pressed (card 226). The games give
+// them; the rules are in api/gameLogic/collectables.php.
 const COLLECTIBLES = [
   { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal', how: 'Your first win. Win a Coin Flip or a Lucky Sevens spin to earn it.' },
-  { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal', how: NOT_YET },
-  { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring', how: NOT_YET },
-  { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal', how: NOT_YET },
-  { id: 5, glyph: 'crown', color: '#8a3fd6', name: 'Crown', how: NOT_YET },
-  { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem', how: NOT_YET },
+  { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal', how: 'The jackpot. Spin three 7s on Lucky Sevens (1 spin in 125).' },
+  { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring', how: 'Get a Blackjack: an Ace and a 10, J, Q or K as your first two cards.' },
+  { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal', how: 'Win 5 Coin Flips in a row.' },
+  { id: 5, glyph: 'crown', color: '#8a3fd6', name: 'Crown', how: 'Win a Poker game: be the last player with chips at the table.' },
+  { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem', how: 'Hit a single number on Roulette (a 35 to 1 bet).' },
 ];
 
 function ProfilePage() {
