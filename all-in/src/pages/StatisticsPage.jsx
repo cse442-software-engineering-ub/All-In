@@ -5,7 +5,7 @@ import { getBlackjackHabits, getGameStats } from '../api/stats';
 import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
 import { STRATEGIES } from '../data/strategies';
-import { STATS_KEYS, tipFor } from '../utils/gameTips';
+import { STATS_KEYS, allGamesSummary, tipFor } from '../utils/gameTips';
 import BalanceGraph from '../components/BalanceGraph';
 import './StatisticsPage.css';
 
@@ -106,8 +106,9 @@ function GameRow({ game, open, onToggle }) {
 // Personalized strategies (card 201): one tip per game, picked from this
 // player's own results in it (src/utils/gameTips.js), in a purple box above
 // the general Strategies. Card 238: the tip is one of the game's fixed tips,
-// chosen to fit the player's numbers; before the first play it's the game's
-// first tip. `games` is the page's summarizeGames()
+// chosen to fit the player's numbers, with a "Based on" line giving the
+// player's own numbers that picked it; before the first play it's the
+// game's first tip. `games` is the page's summarizeGames()
 // list; it's empty until getGameStats.php answers. Games of chance can't be
 // beaten, so the tips are about betting smarter, never promises to win.
 function PersonalStrategies({ games, loaded }) {
@@ -133,34 +134,35 @@ function PersonalStrategies({ games, loaded }) {
       ) : (
         <ul className="stats-personal-list">
           {STRATEGIES.map((s) => {
-            const summary = games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
+            // Poker isn't saved per player, so it uses all games (card 238)
+            const summary = STATS_KEYS[s.gameId] === null
+              ? allGamesSummary(games)
+              : games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
             const played = summary ? summary.wins + summary.losses : 0;
-            const { stats, tip, tone } = tipFor(s.gameId, summary, s, 0, 0, s.gameId === 'blackjack' ? habits : null);
-            // Poker games aren't saved per player: show its basic tips instead
-            if (STATS_KEYS[s.gameId] === null) {
-              return (
-                <li key={s.gameId} id={`stats_personal_${s.gameId}`} className="stats-personal-item is-neutral">
-                  {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}
-                  <div>
-                    <p className="stats-personal-name">{s.name}</p>
-                    <p className="stats-personal-stats">Basic tips</p>
-                    <ol className="stats-personal-basics">
-                      {s.tips.slice(0, 3).map((t) => <li key={t}>{t}</li>)}
-                    </ol>
-                    <p className="stats-personal-more">More {s.name} tips are in Strategies below.</p>
-                  </div>
-                </li>
-              );
-            }
+            const { stats, tip, reason } = tipFor(s.gameId, summary, s, 0, 0, s.gameId === 'blackjack' ? habits : null);
             return (
-              <li key={s.gameId} id={`stats_personal_${s.gameId}`} className={`stats-personal-item is-${tone}`}>
+              <li key={s.gameId} id={`stats_personal_${s.gameId}`} className="stats-personal-item">
                 {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}
                 <div>
                   <p className="stats-personal-name">{s.name}</p>
                   <p className="stats-personal-stats">{played ? stats : 'Not played yet'}</p>
-                  <p className="stats-personal-tip">
-                    {played ? tip : s.tips[0]}
-                  </p>
+                  {played ? (
+                    <>
+                      <p className="stats-personal-tip">{tip}</p>
+                      {reason && (
+                        <p id={`stats_personal_reason_${s.gameId}`} className="stats-personal-reason">
+                          <span aria-hidden="true">📊</span> Based on: {reason}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="stats-personal-reason">
+                        Play a few rounds and this tip will be picked from your own win rate and net coins. To start:
+                      </p>
+                      <p className="stats-personal-tip">{s.tips[0]}</p>
+                    </>
+                  )}
                 </div>
               </li>
             );

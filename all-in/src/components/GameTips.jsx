@@ -3,7 +3,7 @@ import { useBalance } from '../context/BalanceContext.jsx'
 import { getBlackjackHabits, getGameStats } from '../api/stats.js'
 import { summarizeGames } from '../utils/gameStats.js'
 import { STRATEGIES } from '../data/strategies.js'
-import { STATS_KEYS, tipFor } from '../utils/gameTips.js'
+import { STATS_KEYS, allGamesSummary, tipFor } from '../utils/gameTips.js'
 import './GameTips.css'
 
 // Quiet tip line under a game's title (card 201): the player's own stats for
@@ -12,7 +12,7 @@ import './GameTips.css'
 // tip only changes when the player's situation does (a streak, being far
 // down) or when they press Next. Every game opens with the tips closed, as a
 // small "Show tips" button; × closes them again. Poker plays aren't saved, so
-// Poker only shows its fixed tips. Fails quietly: with no stats it still shows a tip.
+// Poker's tip uses the player's results across all games (card 238). Fails quietly: with no stats it still shows a tip.
 
 export default function GameTips({ gameId }) {
   const { balance } = useBalance()
@@ -24,13 +24,15 @@ export default function GameTips({ gameId }) {
   const key = STATS_KEYS[gameId]
 
   useEffect(() => {
-    if (!key || balance === null || hidden) return undefined
+    if (key === undefined || balance === null || hidden) return undefined
     let ignore = false
     const t = setTimeout(() => {
       getGameStats()
         .then((res) => {
           if (ignore) return
-          setSummary(summarizeGames(res.gameHistory).find((g) => g.key === key) ?? null)
+          const games = summarizeGames(res.gameHistory)
+          // Poker (key null) isn't saved per player: its tip uses all games
+          setSummary(key === null ? allGamesSummary(games) : games.find((g) => g.key === key) ?? null)
         })
         .catch(() => {})
       // Blackjack also looks at the player's moves (getBlackjackHabits.php)
@@ -54,14 +56,14 @@ export default function GameTips({ gameId }) {
     )
   }
 
-  const { stats, tip, tone } = tipFor(gameId, summary, strategy, 0, skip, habits)
+  const { stats, tip, tone, reason } = tipFor(gameId, summary, strategy, 0, skip, habits)
 
   return (
     <aside id="game_tips" className={`game-tips is-${tone}`} aria-label={`${strategy?.name ?? 'Game'} tips`}>
       <span className="game-tips-icon" aria-hidden="true">💡</span>
       <div className="game-tips-body">
         <p className="game-tips-text">{tip}</p>
-        {stats && <p className="game-tips-stats">{stats}</p>}
+        {stats && <p className="game-tips-stats">{reason ? `Based on: ${reason}` : stats}</p>}
       </div>
       <div className="game-tips-actions">
         <button type="button" className="game-tips-btn" onClick={() => setSkip((n) => n + 1)} aria-label="Show another tip" title="Another tip">
