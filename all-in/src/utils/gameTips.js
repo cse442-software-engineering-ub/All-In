@@ -177,7 +177,7 @@ function pickTip(gameId, summary, habits) {
   if (gameId === 'poker') {
     // a basic tip from all games: down overall -> protect your chips,
     // otherwise -> play your strong hands strongly
-    const across = `Poker games aren't saved yet, so this uses all your games: you're ${upDown} over ${many(n, 'play')} (${pct(rate)} won).`
+    const across = `Across all your games you're ${upDown} over ${many(n, 'play')} (${pct(rate)} won).`
     if (net < 0) return { index: 7, tone: 'warn', reason: across }
     return { index: 0, tone: 'neutral', reason: across }
   }
