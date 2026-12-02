@@ -2,6 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+// What login.php's errors mean, for the message under the form
+const LOGIN_ERRORS = {
+  'invalid email/password': "That email and password don't match an account. Check both and try again.",
+  'missing required fields': 'Please fill in both fields.',
+};
+
 function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -55,7 +61,8 @@ function LoginPage() {
         login(data.authToken);
         navigate('/home');
       } else {
-        setErrorMsg(data.errorMsg || 'Invalid email/password');
+        // login.php's short codes in plain words (card 234)
+        setErrorMsg(LOGIN_ERRORS[data.errorMsg] || data.errorMsg || 'Something went wrong. Please try again.');
       }
     } catch (err) {
       setErrorMsg('Something went wrong. Please try again.');

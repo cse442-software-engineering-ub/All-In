@@ -394,9 +394,132 @@
   outline-offset: 3px;
 }
 
+/* ---------- Strategies (under the game rows) ---------- */
+
+.stats-strategies { margin-top: 36px; }
+
+.stats-section-title {
+  margin: 0 0 12px;
+  padding: 0 4px;
+  color: var(--stats-gold);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+/* Two cards per row on wide screens, one on phones */
+.stats-strategy-list {
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+  border: 1px solid rgba(240, 180, 41, 0.35);
+  border-radius: 20px;
+  background: rgba(10, 14, 42, 0.35);
+}
+
+.stats-strategy {
+  padding: 16px;
+  border: 1px solid var(--stats-border);
+  border-radius: 16px;
+  background: var(--stats-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.stats-strategy-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.stats-strategy-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.stats-strategy-name {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.stats-strategy-tips {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--stats-muted);
+  font-size: 0.95rem;
+}
+
+.stats-strategy-tips li + li { margin-top: 6px; }
+
+/* ---------- Personalized Strategies (card 201): a calm purple box (card 238) ---------- */
+
+.stats-personal {
+  position: relative;
+  margin-top: 36px;
+  padding: 18px 16px 16px;
+  border: 1px solid rgba(196, 140, 255, 0.3);
+  border-radius: 20px;
+  background: linear-gradient(160deg, #2a1450 0%, #1d0e38 100%);
+}
+
+.stats-personal-title {
+  margin: 0;
+  color: #eadcff;
+  font-size: 1rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+
+.stats-personal-sub { margin: 4px 0 12px; color: #d8b4fe; font-size: 0.85rem; }
+.stats-personal-empty { margin: 0; color: #e9d5ff; }
+
+.stats-personal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 10px;
+}
+
+.stats-personal-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid rgba(216, 180, 254, 0.14);
+  border-radius: 14px;
+  background: rgba(14, 6, 30, 0.45);
+}
+
+
+.stats-personal-item p { margin: 0; }
+.stats-personal-name { font-weight: 800; font-size: 1.05rem; }
+.stats-personal-stats { margin-top: 2px !important; color: #e9d5ff; font-size: 0.8rem; font-weight: 700; }
+.stats-personal-reason {
+  margin-top: 8px !important;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(196, 140, 255, 0.08);
+  color: #d4c2ee;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.stats-personal-tip { margin-top: 6px !important; color: #f5ecff; font-size: 0.95rem; line-height: 1.35; }
+
 /* ---------- Phones ---------- */
 
 @media (max-width: 600px) {
+  .stats-strategies { margin-top: 28px; }
+  .stats-strategy-list { padding: 8px; gap: 10px; }
+  .stats-strategy { padding: 14px 12px; }
   .stats-inner { padding: 0 12px 40px; }
   .stats-header { padding: 60px 0 20px; }
   .stats-list { padding: 8px; gap: 10px; }

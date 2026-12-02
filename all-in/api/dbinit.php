@@ -47,6 +47,51 @@ if ($dbConn->query($userDataCmd) === true){
     echo "error creating userData table\n";
 }
 
+$pokerLobbyCmd = "CREATE TABLE IF NOT EXISTS playerLobbies (
+    host_id CHAR(36) PRIMARY KEY,
+    lobby_id CHAR(36),
+    entry_cost INT,
+    lobby_name VARCHAR(1000),
+    lobby_password VARCHAR(64),
+    in_waiting_room BOOLEAN,
+    max_size INT,
+    lobby_members JSON,
+    heartbeat_timestamps JSON,
+    chat JSON,
+    game_state JSON,
+    invites JSON
+)";
+
+if ($dbConn->query($pokerLobbyCmd) === true){
+    echo "successfully created playerLobbies table\n";
+} else {
+    echo "error creating playerLobbies table\n";
+}
+
+// Blackjack (card 140): each player's shoe and round in progress, as the
+// JSON state from api/gameLogic/blackjackHands.php
+$blackjackRoundsCmd = "CREATE TABLE IF NOT EXISTS blackjackRounds (
+    uid CHAR(36) PRIMARY KEY,
+    state JSON NOT NULL
+)";
+
+if ($dbConn->query($blackjackRoundsCmd) === true){
+    echo "successfully created blackjackRounds table\n";
+} else {
+    echo "error creating blackjackRounds table\n";
+}
+
+$DM_command = "CREATE TABLE IF NOT EXISTS direct_msgs (
+    id CHAR(72) PRIMARY KEY,
+    messages JSON    
+)";
+
+
+if ($dbConn->query($DM_command) === true){
+    echo "successfully created userData table\n";
+} else {
+    echo "error creating direct messages table\n";
+}
 
 $dbConn->close();
 echo "reset complete\n";

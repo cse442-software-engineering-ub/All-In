@@ -1,0 +1,427 @@
+/* Lobby page (cards 164 and 165), in the site's casino look: the --auth-* tokens from
+   App.css, navy glow, gold and pink, Baloo 2 (same as Poker Lobbies). */
+
+.lb {
+  --lb-surface: var(--auth-card-bg);
+  --lb-field: rgba(10, 14, 42, 0.6);
+  --lb-row: rgba(10, 14, 42, 0.45);
+  --lb-line: var(--auth-border);
+  --lb-gold: var(--auth-accent-gold);
+  --lb-pink: var(--auth-accent-pink);
+  --lb-muted: var(--auth-text-muted);
+
+  position: relative;
+  min-height: calc(100vh - 63px);
+  flex: 1;
+  background: radial-gradient(circle at center, var(--auth-bg-light) 0%, var(--auth-bg) 70%);
+  color: var(--auth-text);
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  line-height: normal;
+  text-align: left;
+}
+
+.lb *, .lb *::before, .lb *::after { box-sizing: border-box; }
+.lb :focus-visible { outline: 2px solid var(--lb-gold); outline-offset: 2px; }
+
+.lb-inner {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* only as wide as the text, so the gold-to-pink gradient spans it */
+.lb-title {
+  align-self: center;
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: linear-gradient(90deg, var(--lb-gold), var(--lb-pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.lb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--lb-line);
+  border-radius: 18px;
+  background: var(--lb-surface);
+  box-shadow: 0 0 40px rgba(240, 180, 41, 0.08), 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* "The host closed the lobby", shown for 3 seconds before going back */
+.lb-closed {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--auth-error);
+  border-radius: 12px;
+  background: rgba(255, 92, 122, 0.12);
+  color: var(--auth-error);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* "Last game's winner: name", once a game in this lobby has ended */
+.lb-last-winner { margin: 0; color: var(--lb-muted); }
+.lb-last-winner strong { color: var(--lb-gold); }
+
+.lb-summary { display: flex; flex-wrap: wrap; gap: 6px 22px; }
+.lb-fact { margin: 0; color: var(--lb-muted); font-size: 1.05rem; }
+.lb-fact strong { color: var(--lb-gold); }
+
+/* card 235: a line with a username on it (Host, Last game's winner) stays on
+   one line and is cut with "…" when the name is long, like the seats; the
+   full name shows on hover (title) */
+.lb-name-line {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- The 4 seats ---------- */
+
+.lb-table-wrap { border: 1px solid var(--lb-line); border-radius: 12px; overflow: hidden; }
+
+.lb-table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+
+.lb-table th,
+.lb-table td { padding: 10px 12px; text-align: center; white-space: nowrap; }
+
+.lb-table thead th {
+  background: #10153d;
+  color: var(--lb-gold);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--lb-line);
+}
+
+.lb-table .lb-col-seat { width: 64px; }
+.lb-table .lb-col-player { text-align: left; }
+
+.lb-table tbody tr { background: var(--lb-row); }
+.lb-table tbody tr:nth-child(even) { background: rgba(10, 14, 42, 0.25); }
+.lb-table tbody td { border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+.lb-table tbody tr:last-child td { border-bottom: 0; }
+.lb-table tbody tr.is-empty { color: var(--lb-muted); }
+.lb-waiting { font-style: italic; }
+
+.lb-player { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lb-username { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
+.lb-host-tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: rgba(240, 180, 41, 0.16);
+  color: var(--lb-gold);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* ---------- Buttons ---------- */
+
+.lb-footer { display: flex; justify-content: flex-end; gap: 10px; }
+
+/* Shown to players instead of Start Game */
+.lb-waiting-host { margin: 0; align-self: center; color: var(--lb-muted); font-style: italic; }
+
+.lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.15s ease, border-color 0.15s ease;
+}
+.lb-btn:active:not(:disabled) { transform: scale(0.98); }
+.lb-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.lb-btn-gold { background: linear-gradient(90deg, var(--lb-gold), #ffd166); color: #1a1200; }
+.lb-btn-gold:hover:not(:disabled) { filter: brightness(1.06); }
+
+.lb-btn-ghost { background: var(--lb-field); color: var(--auth-text); border: 1.5px solid var(--lb-line); }
+.lb-btn-ghost:hover:not(:disabled) { border-color: var(--lb-gold); }
+
+/* ---------- Phones: buttons stack, smaller cells ---------- */
+
+@media (max-width: 600px) {
+  .lb-inner { padding: 16px 12px 40px; }
+  .lb-title { font-size: 1.7rem; }
+  .lb-panel { padding: 12px; }
+  .lb-table th, .lb-table td { padding: 9px 6px; font-size: 0.9rem; }
+  .lb-table thead th { font-size: 0.72rem; letter-spacing: 0.03em; }
+  .lb-table .lb-col-seat { width: 44px; }
+  .lb-host-tag { display: none; }
+  .lb-footer { flex-direction: column-reverse; }
+  .lb-footer .lb-btn { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-btn { transition: none; }
+}
+
+/* ================================================================
+   Casino theme (card: style the poker lobbies), matching the poker
+   table (card 172): the glam room, a marquee "Lobby" sign, gold-framed
+   dark glass, gold-ringed player badges and gold 3D buttons. Only the
+   look changes; every id stays the same.
+   ================================================================ */
+
+.lb {
+  isolation: isolate;
+  /* the poker table's room (card 172): chandelier glow, pink and purple neon
+     from the sides, a faint gold sunburst and dark velvet */
+  background:
+    radial-gradient(ellipse 40% 26% at 50% 4%, rgba(255, 222, 150, 0.38) 0%, rgba(255, 222, 150, 0) 70%),
+    radial-gradient(ellipse 34% 60% at 0% 40%, rgba(255, 45, 149, 0.26) 0%, rgba(255, 45, 149, 0) 70%),
+    radial-gradient(ellipse 34% 60% at 100% 40%, rgba(150, 70, 255, 0.26) 0%, rgba(150, 70, 255, 0) 70%),
+    repeating-conic-gradient(from 0deg at 50% 12%, rgba(240, 180, 41, 0.07) 0deg 4deg, transparent 4deg 12deg),
+    radial-gradient(ellipse 100% 80% at 50% 40%, #42183a 0%, #230c27 50%, #0b0414 100%);
+  overflow-x: hidden;
+}
+
+.lb::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 10% 18%, rgba(255, 214, 140, 0.55) 0 3px, transparent 6px),
+    radial-gradient(circle at 16% 60%, rgba(255, 45, 149, 0.5) 0 4px, transparent 8px),
+    radial-gradient(circle at 86% 26%, rgba(170, 110, 255, 0.55) 0 4px, transparent 8px),
+    radial-gradient(circle at 92% 70%, rgba(255, 214, 140, 0.5) 0 3px, transparent 6px);
+  animation: casino-twinkle 3s ease-in-out infinite alternate;
+}
+
+/* "Lobby" as a lit marquee sign */
+.lb-title {
+  margin-top: 8px;
+  font-size: 1.8rem;
+  font-family: 'Bungee', var(--font-body);
+  font-weight: 400;
+  position: relative;
+  padding: 4px 22px 2px;
+  border: 3px solid #a8700c;
+  border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 0%, #6b0f2e, #2a0716 80%);
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: #ffe08a;
+  color: #ffe08a;
+  letter-spacing: 3px;
+  text-shadow: 0 0 6px rgba(255, 209, 102, 0.95), 0 0 16px rgba(255, 140, 40, 0.7), 0 0 30px rgba(255, 45, 149, 0.6), 0 3px 0 #7a0a1f;
+  box-shadow: 0 0 0 2px #f0b429, 0 0 26px rgba(255, 45, 149, 0.45), inset 0 0 18px rgba(0, 0, 0, 0.6);
+}
+.lb-title::before { content: ''; position: absolute; inset: -9px; border: 4px dotted #fff3c4; border-radius: 20px; filter: drop-shadow(0 0 4px #ffd166); animation: casino-bulbs 0.9s steps(1, end) infinite; pointer-events: none; }
+
+.lb-panel {
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(42, 18, 34, 0.94), rgba(16, 7, 16, 0.94)) padding-box;
+  box-shadow: 0 0 0 2px #a8700c, 0 0 0 4px #f0b429, 0 0 30px rgba(240, 180, 41, 0.25), 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+.lb-fact { color: #f3c9dc; }
+.lb-fact strong, .lb-last-winner strong { color: #ffd166; }
+.lb-last-winner { color: #f3c9dc; }
+
+/* the seats */
+.lb-table-wrap { border-color: rgba(240, 180, 41, 0.45); background: rgba(8, 3, 10, 0.55); }
+.lb-table thead th { background: #2a0716; color: #ffd166; border-bottom-color: rgba(240, 180, 41, 0.45); }
+.lb-table tbody tr { background: rgba(42, 18, 34, 0.55); }
+.lb-table tbody tr:nth-child(even) { background: rgba(28, 10, 26, 0.55); }
+.lb-table tbody td { border-bottom-color: rgba(240, 180, 41, 0.15); }
+.lb-table tbody tr.is-empty { color: rgba(243, 201, 220, 0.6); }
+
+/* a gold-ringed badge with the player's first letter */
+.lb-badge {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8e1540, #3a0716);
+  color: #ffe08a;
+  font-weight: 800;
+  box-shadow: 0 0 0 2px #f0b429, 0 0 0 3px #a8700c, 0 0 10px rgba(240, 180, 41, 0.5);
+}
+
+.lb-host-tag {
+  background: linear-gradient(180deg, #ffe08a, #f0b429);
+  color: #3a1d00;
+  font-weight: 800;
+}
+
+.lb-waiting-host { color: #f3c9dc; }
+
+.lb-btn-gold {
+  background: linear-gradient(180deg, #ffe08a, #f0b429 55%, #c98a0e);
+  color: #3a1d00;
+  font-weight: 800;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 4px 0 #8a5a06, 0 0 18px rgba(240, 180, 41, 0.45);
+}
+.lb-btn-gold:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.2), 0 1px 0 #8a5a06; }
+.lb-btn-ghost {
+  background: linear-gradient(180deg, rgba(60, 22, 48, 0.95), rgba(28, 10, 26, 0.95));
+  color: #ffe9f2;
+  border: 1.5px solid rgba(240, 180, 41, 0.55);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+.lb-btn-ghost:hover:not(:disabled) { border-color: #f0b429; }
+
+@keyframes casino-bulbs { 0% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes casino-twinkle { from { opacity: 0.35; } to { opacity: 1; } }
+
+@media (max-width: 600px) {
+  .lb-title { font-size: 1.4rem; }
+  .lb-badge { width: 28px; height: 28px; font-size: 0.85rem; }
+  .lb-host-tag { display: inline-block; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb::before, .lb-title::before { animation: none; }
+}
+
+/* ================================================================
+   Invite friends (card 209): the host's Invite button on each empty
+   seat, and the Invite Friends pop-up (components/InviteFriendsBox.jsx)
+   in the same gold-framed dark glass as the lobby panel.
+   ================================================================ */
+
+.lb-empty-seat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lb-btn-small {
+  flex-shrink: 0;
+  padding: 6px 16px;
+  font-size: 0.9rem;
+  font-style: normal;
+}
+
+.lb-invite-backdrop {
+  position: fixed;
+  inset: 0;
+  /* above the site header, so the whole page dims and a click anywhere
+     outside the box closes it (notifications stay on top at 1000) */
+  z-index: 900;
+  box-sizing: border-box;
+  display: grid;
+  /* card 235: one column no wider than the screen, so a friend with a long
+     name is cut with "…" instead of pushing the box off the screen */
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(8, 3, 10, 0.72);
+  backdrop-filter: blur(3px);
+  /* it sits on <body>, outside .lb, so it brings the lobby's font itself */
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  line-height: normal;
+  text-align: left;
+}
+
+.lb-invite-backdrop *, .lb-invite-backdrop *::before, .lb-invite-backdrop *::after { box-sizing: border-box; }
+.lb-invite-backdrop :focus-visible { outline: 2px solid var(--auth-accent-gold); outline-offset: 2px; }
+
+.lb-invite-box {
+  width: min(440px, 100%);
+  min-width: 0;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid transparent;
+  border-radius: 20px;
+  background: linear-gradient(180deg, rgba(42, 18, 34, 0.98), rgba(16, 7, 16, 0.98)) padding-box;
+  box-shadow: 0 0 0 2px #a8700c, 0 0 0 4px #f0b429, 0 0 30px rgba(240, 180, 41, 0.3), 0 18px 40px rgba(0, 0, 0, 0.6);
+  color: #ffe9f2;
+}
+
+.lb-invite-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lb-invite-head h2 {
+  margin: 0;
+  color: #ffe08a;
+  font-family: 'Bungee', var(--font-body);
+  font-size: 1.2rem;
+  font-weight: 400;
+  letter-spacing: 1px;
+  text-shadow: 0 0 8px rgba(255, 209, 102, 0.6);
+}
+
+.lb-invite-x {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 1.5px solid rgba(240, 180, 41, 0.55);
+  border-radius: 50%;
+  background: rgba(8, 3, 10, 0.8);
+  color: #ffe08a;
+  font: inherit;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.lb-invite-x:hover { border-color: #f0b429; }
+
+.lb-invite-note { margin: 0; color: #f3c9dc; font-size: 0.9rem; }
+
+.lb-invite-empty { margin: 4px 0; color: #f3c9dc; font-style: italic; }
+.lb-invite-empty.is-error { color: #ff8fa3; font-style: normal; }
+.lb-invite-empty a { color: #ffd166; font-weight: 700; }
+
+.lb-invite-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  border: 1px solid rgba(240, 180, 41, 0.45);
+  border-radius: 12px;
+  background: rgba(8, 3, 10, 0.55);
+}
+
+.lb-invite-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(240, 180, 41, 0.15);
+}
+.lb-invite-row:last-child { border-bottom: 0; }
+
+.lb-invite-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lb-invite-error { color: #ff8fa3; font-size: 0.82rem; }
+
+.lb-btn-small.is-invited { opacity: 1; color: #ffd166; }
+
+.lb-invite-foot { display: flex; justify-content: flex-end; }
+
+@media (max-width: 600px) {
+  .lb-btn-small { padding: 5px 12px; font-size: 0.82rem; }
+  .lb-invite-box { padding: 14px; }
+  .lb-invite-foot .lb-btn { width: 100%; }
+}

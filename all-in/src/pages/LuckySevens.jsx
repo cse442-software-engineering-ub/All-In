@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
@@ -9,16 +9,22 @@ import SlotReel from '../components/SlotReel.jsx'
 import SlotsBackdrop from '../components/SlotsBackdrop.jsx'
 import CollectibleToast from '../components/CollectibleToast.jsx'
 import './LuckySevens.css'
+import HowToPlayButton from '../components/HowToPlay.jsx'
+import GameTips from '../components/GameTips.jsx'
+import { SOUNDS, playSound, preloadSounds, startSound } from '../audio/sharedPlayer.js'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
 // Chip color for each preset bet, in the same order
 const CHIP_COLORS = ['#c0392b', '#1d4ed8', '#2f8a4f', '#111827']
-const LOBBY = '/games' // the game selection page
+const LOBBY = '/home' // Home, where all the game cards are (card 89)
 const SPIN_DURATION_MS = 1600
 // When each reel starts landing (left to right), counted from the press of
 // Spin, and how long a landing takes: the last reel settles at about 1.6 s
 const REEL_STOP_MS = [600, 850, 1100]
 const LAND_MS = 520
+// The win jingle is about 1.9 s; Spin unlocks after this at the latest even
+// if the sound stalls (card 196)
+const WIN_SOUND_MAX_MS = 2500
 const IDLE_REELS = ['7', '7', '7']
 const MARQUEE_BULBS = 24
 
@@ -45,9 +51,26 @@ export default function LuckySevens() {
   const [showNsf, setShowNsf] = useState(false) // Insufficient Funds pop-up
   // { key, item } for the latest newCollectable from the server (card 128)
   const [unlock, setUnlock] = useState(null)
+  // true while the win sound plays: Spin stays locked until it ends (card 196)
+  const [celebrating, setCelebrating] = useState(false)
+  // the reels sound, stopped when the last reel lands or the page closes
+  const reelsSound = useRef(null)
+
+  // Sounds (card 196) go through the shared player, so Sound Effects and
+  // Master Volume on Profile apply. Download them now so the first spin's
+  // lever sound isn't late.
+  useEffect(() => {
+    preloadSounds([SOUNDS.slotsLever, SOUNDS.slotsReels, SOUNDS.slotsWin])
+    return () => reelsSound.current?.stop(0)
+  }, [])
+
+  function stopReelsSound() {
+    reelsSound.current?.stop()
+    reelsSound.current = null
+  }
 
   async function handleSpin() {
-    if (spinning) return
+    if (spinning || celebrating) return
     if (!loggedIn) {
       setMessage('You need to log in to play.')
       return
@@ -66,6 +89,8 @@ export default function LuckySevens() {
     setRolling([true, true, true])
     setLeverPulled(true)
     setTimeout(() => setLeverPulled(false), 350)
+    playSound(SOUNDS.slotsLever)
+    reelsSound.current = startSound(SOUNDS.slotsReels)
 
     let res
     try {
@@ -75,6 +100,7 @@ export default function LuckySevens() {
       await wait(start + SPIN_DURATION_MS - Date.now())
       setRolling([false, false, false])
       await wait(LAND_MS)
+      stopReelsSound()
       if (isInsufficientFunds(err)) {
         // The page's balance was out of date; show the real one in the pop-up
         await refreshBalance()
@@ -94,6 +120,7 @@ export default function LuckySevens() {
       setRolling((r) => r.map((on, j) => (j === i ? false : on)))
     }
     await wait(LAND_MS)
+    stopReelsSound()
 
     setResult({ win: res.win, payout: res.payout })
     setMessage(
@@ -104,7 +131,17 @@ export default function LuckySevens() {
     // shown once the reels have landed, with the win message
     if (res.newCollectable != null) setUnlock({ key: Date.now(), item: res.newCollectable })
     refreshBalance()
+    if (!res.win) {
+      // no sound for a loss
+      setSpinning(false)
+      return
+    }
+    // the win jingle plays; Spin unlocks when it ends (at once if sound is off)
+    const winSound = startSound(SOUNDS.slotsWin, { maxMs: WIN_SOUND_MAX_MS })
+    setCelebrating(true)
     setSpinning(false)
+    await winSound.finished
+    setCelebrating(false)
   }
 
   // is-spinning / is-won drive the background lights (SlotsBackdrop.css)
@@ -115,12 +152,13 @@ export default function LuckySevens() {
       <SlotsBackdrop />
       <div className="ls-inner">
         <div className="ls-titlerow">
-          <button type="button" className="ls-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
+          <button type="button" className="ls-back" onClick={() => navigate(LOBBY)} aria-label="Back to Home">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <h1 id="ls_heading" className="ls-heading">Lucky Sevens</h1>
+          <HowToPlayButton gameId="slots" />
         </div>
 
         <div className="ls-machine">
@@ -167,7 +205,7 @@ export default function LuckySevens() {
               id="ls_spin_button"
               className="ls-spin"
               onClick={handleSpin}
-              disabled={spinning}
+              disabled={spinning || celebrating}
             >
               {spinning ? 'Spinning...' : 'Spin'}
             </button>
@@ -179,6 +217,7 @@ export default function LuckySevens() {
             <span className="ls-lever-mount" />
           </div>
         </div>
+        <GameTips gameId="slots" />
       </div>
 
       {showNsf && (

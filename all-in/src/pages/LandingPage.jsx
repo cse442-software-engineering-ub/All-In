@@ -12,6 +12,7 @@ import cardMascot from '../assets/lobby/mascot-card.svg';
 import diceMascot from '../assets/lobby/mascot-dice.svg';
 import coinIcon from '../assets/games/coin-icon.svg';
 import LoginButton from '../components/LoginButton';
+import SignUpButton from '../components/SignUpButton';
 import './LandingPage.css';
 
 // Same art already used on the Game Selection cards, now orbiting the logo
@@ -109,9 +110,14 @@ function LandingPage() {
           </span>
         </Link>
 
-        {/* The shared Login button (task #100): a real <button>, so Space
-            works too, and a fast double-click only adds /login once */}
-        <LoginButton id="landing_login_button" className="btn-primary landing-login-btn" />
+        <div className="landing-auth-buttons">
+          {/* Sign Up (card 229) opens the create-account form directly, so
+              new players don't have to find it inside the login page */}
+          <SignUpButton id="landing_signup_button" className="landing-signup-btn" />
+          {/* The shared Login button (task #100): a real <button>, so Space
+              works too, and a fast double-click only adds /login once */}
+          <LoginButton id="landing_login_button" className="btn-primary landing-login-btn" />
+        </div>
       </header>
 
       <main className="landing-hero">
@@ -165,10 +171,6 @@ function LandingPage() {
           </div>
         </div>
       </main>
-
-      <footer className="landing-footer">
-        <Link to="/terms">Terms &amp; Privacy</Link>
-      </footer>
     </div>
   );
 }

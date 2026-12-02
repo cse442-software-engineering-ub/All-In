@@ -64,6 +64,65 @@ export function playSound(src) {
   return volume;
 }
 
+// Plays a sound effect the caller can cut short or wait for, e.g. the Lucky
+// Sevens reels, which stop when the last reel lands, and its win sound, which
+// keeps Spin locked until it ends (card 196). Returns
+//   stop(fadeMs): fades the sound out over fadeMs and stops it
+//   finished:     a promise that resolves when the sound ends, is stopped or
+//                 can't play, or after maxMs at the latest, so a sound that
+//                 stalls never keeps the game waiting
+// With Sound Effects off or Master Volume at 0 nothing plays and finished
+// resolves at once.
+export function startSound(src, { maxMs = 5000 } = {}) {
+  const volume = channelVolume('sfx');
+  if (volume === 0 || !src) return { stop() {}, finished: Promise.resolve() };
+
+  const el = new Audio(src);
+  el.volume = volume;
+  let fadeTimer = null;
+  let resolveFinished;
+  const finished = new Promise((resolve) => { resolveFinished = resolve; });
+  const limit = setTimeout(end, maxMs);
+
+  function end() {
+    clearTimeout(limit);
+    clearInterval(fadeTimer);
+    el.pause();
+    resolveFinished();
+  }
+
+  el.addEventListener('ended', end);
+  el.addEventListener('error', end);
+  el.play().catch(end);
+
+  function stop(fadeMs = 80) {
+    if (fadeMs <= 0 || fadeTimer !== null || el.paused) {
+      end();
+      return;
+    }
+    const steps = Math.max(1, Math.round(fadeMs / 20));
+    const start = el.volume;
+    let step = 0;
+    fadeTimer = setInterval(() => {
+      step += 1;
+      el.volume = Math.max(0, start * (1 - step / steps));
+      if (step >= steps) end();
+    }, 20);
+  }
+
+  return { stop, finished };
+}
+
+// Asks the browser to download sound files ahead of time, so the first play
+// starts on time instead of waiting for the file.
+export function preloadSounds(srcs) {
+  srcs.forEach((src) => {
+    const el = new Audio();
+    el.preload = 'auto';
+    el.src = src;
+  });
+}
+
 // Starts looping music, replacing any music already playing. With no src it
 // plays a looping test tune. It keeps running while muted, so turning sound
 // back on brings it back, like real background music.
@@ -130,10 +189,11 @@ function updateMusicVolume() {
   if (music.gain) music.gain.gain.value = volume;
 }
 
-// Shows a notification. kind is 'general' or 'dailyBonus'. There are no
-// notification settings, so it's always shown. Returns true.
-export function notify(message, kind = 'general') {
-  const notification = { id: Date.now() + Math.random(), message, kind };
+// Shows a notification. kind is 'general' or 'dailyBonus'.
+// With href (e.g. '#/friends') the notification is a link there. There are
+// no notification settings, so it's always shown. Returns true.
+export function notify(message, kind = 'general', { href } = {}) {
+  const notification = { id: Date.now() + Math.random(), message, kind, href };
   notificationListeners.forEach((listener) => listener(notification));
   return true;
 }

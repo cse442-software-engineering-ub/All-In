@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../api/client';
-import { getAvatars, getProfile, setAvatar } from '../api/profile';
+import { getAvatars, getProfile, setAvatar, setUsername } from '../api/profile';
 import { useAuth } from '../context/AuthContext';
 import { getLevelInfo } from '../utils/level';
 import Medal from '../components/Medal';
@@ -18,23 +18,28 @@ const AVATAR_SAVED = 'Avatar updated';
 const AVATAR_NOT_SAVED = 'Avatar not saved';
 const AVATAR_LOCKED = 'This avatar is locked';
 
-// Collectible IDs 1-6, each drawn as a hexagon medal (glyph names are in
-// components/Medal.jsx) in its own color.
-const COLLECTIBLES = [
-  { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal' },
-  { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal' },
-  { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring' },
-  { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal' },
-  { id: 5, glyph: 'crown', color: '#8a3fd6', name: 'Crown' },
-  { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem' },
-];
+// Change Username (card 227): the same limit as setUsername.php (card 228)
+const MAX_USERNAME_LENGTH = 100;
+const USERNAME_SAVED = 'Username updated';
+// what setUsername.php's refusals say on the page
+const USERNAME_ERRORS = {
+  'Username taken': 'That username is taken. Try another one.',
+  'Type a username first': 'Type a username first.',
+  'Username too long': 'Usernames can be at most 100 characters.',
+};
+const USERNAME_NOT_SAVED = "Couldn't change your username. Try again.";
 
-// Target pages aren't built yet, so these links 404 for now.
-const SETTINGS_LINKS = [
-  { icon: '🔑', label: 'Change Password', to: '/change-password' },
-  { icon: '👤', label: 'Account Details', to: '/account-details' },
-  { icon: '👥', label: 'Friends', to: '/friends' },
-  { icon: '✉️', label: 'Email Address', to: '/email' },
+// Collectible IDs 1-6, each drawn as a hexagon medal (glyph names are in
+// components/Medal.jsx) in its own color. how: what the medal is for and how
+// to earn it, shown when the medal is pressed (card 226). The games give
+// them; the rules are in api/gameLogic/collectables.php.
+const COLLECTIBLES = [
+  { id: 1, glyph: 'sports', color: '#6c3fd6', name: 'Sports Medal', how: 'Your first win. Win a Coin Flip or a Lucky Sevens spin to earn it.' },
+  { id: 2, glyph: 'gold', color: '#c98a0b', name: 'Gold Medal', how: 'The jackpot. Spin three 7s on Lucky Sevens (1 spin in 125).' },
+  { id: 3, glyph: 'ring', color: '#c2307e', name: 'Ring', how: 'Get a Blackjack: an Ace and a 10, J, Q or K as your first two cards.' },
+  { id: 4, glyph: 'military', color: '#2f8a5a', name: 'Military Medal', how: 'Win 5 Coin Flips in a row.' },
+  { id: 5, glyph: 'crown', color: '#8a3fd6', name: 'Crown', how: 'Win a Poker game: be the last player with chips at the table.' },
+  { id: 6, glyph: 'gem', color: '#1d8fa6', name: 'Gem', how: 'Hit a single number on Roulette (a 35 to 1 bet).' },
 ];
 
 function ProfilePage() {
@@ -44,9 +49,6 @@ function ProfilePage() {
   // 'loading' until profile.php answers, then 'loaded' or 'error'
   const [status, setStatus] = useState('loading');
   const [profile, setProfile] = useState(null);
-
-  // Visual only for now; nothing is saved.
-  const [twoFactorOn, setTwoFactorOn] = useState(false);
 
   // api/avatars.json: null while loading, false if it couldn't be loaded
   const [avatars, setAvatars] = useState(null);
@@ -58,6 +60,12 @@ function ProfilePage() {
   const saveQueue = useRef(Promise.resolve());
   // Only the newest pick's answer shows a message.
   const latestPick = useRef(0);
+
+  // Change Username (card 227): the box is open while renaming is true
+  const [renaming, setRenaming] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [nameError, setNameError] = useState('');
+  const [savingName, setSavingName] = useState(false);
 
   function sendToLogin() {
     logout();
@@ -133,6 +141,55 @@ function ProfilePage() {
     );
   }
 
+  function startRename() {
+    setPickerOpen(false);
+    setAvatarMsg(null);
+    setNameError('');
+    setNameDraft(profile.username);
+    setRenaming(true);
+  }
+
+  function cancelRename() {
+    if (savingName) return;
+    setRenaming(false);
+    setNameError('');
+  }
+
+  function saveName(e) {
+    e.preventDefault();
+    if (savingName) return;
+    const name = nameDraft.trim();
+    if (name === '') {
+      setNameError(USERNAME_ERRORS['Type a username first']);
+      return;
+    }
+    // nothing changed: close without asking the server
+    if (name === profile.username) {
+      setRenaming(false);
+      setNameError('');
+      return;
+    }
+    setSavingName(true);
+    setNameError('');
+    setUsername(name).then(
+      () => {
+        setSavingName(false);
+        setProfile((p) => ({ ...p, username: name }));
+        setRenaming(false);
+        setAvatarMsg({ text: USERNAME_SAVED, kind: 'ok' });
+      },
+      (err) => {
+        setSavingName(false);
+        if (err instanceof ApiError && err.status === 401) {
+          sendToLogin();
+          return;
+        }
+        const reason = err instanceof ApiError ? err.data?.errorMsg : '';
+        setNameError(USERNAME_ERRORS[reason] || USERNAME_NOT_SAVED);
+      },
+    );
+  }
+
   return (
     <div id="profile_page" className="profile">
       <ProfileBackdrop />
@@ -141,7 +198,7 @@ function ProfilePage() {
           <Link to="/home" className="profile-back" aria-label="Back to Home">←</Link>
           <div>
             <h1 id="profile_heading">Profile</h1>
-            <p>Manage your avatar, level, and account</p>
+            <p>Manage your avatar, level, and friends</p>
           </div>
         </div>
 
@@ -158,26 +215,73 @@ function ProfilePage() {
             onClosePicker={() => setPickerOpen(false)}
             onPick={handlePick}
             avatarMsg={avatarMsg}
-            twoFactorOn={twoFactorOn}
-            onToggleTwoFactor={() => setTwoFactorOn((on) => !on)}
-            onLogOut={() => {
-              // Drop the saved login and go to the landing page (Story 12)
-              logout();
-              navigate('/', { replace: true });
+            rename={{
+              open: renaming,
+              draft: nameDraft,
+              error: nameError,
+              saving: savingName,
+              onStart: startRename,
+              onChange: setNameDraft,
+              onSave: saveName,
+              onCancel: cancelRename,
             }}
           />
         )}
       </div>
+
     </div>
   );
 }
 
+// Change Username (card 227): a box with the current name, Save and Cancel.
+// Enter saves, Esc cancels. Errors from setUsername.php show under it.
+function UsernameEditor({ draft, error, saving, onChange, onSave, onCancel }) {
+  const input = useRef(null);
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+  return (
+    <form id="profile_username_form" className="profile-rename" onSubmit={onSave} noValidate>
+      <label htmlFor="profile_username_input" className="profile-rename-label">New username</label>
+      <div className="profile-rename-row">
+        <input
+          ref={input}
+          id="profile_username_input"
+          className="profile-rename-input"
+          type="text"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={MAX_USERNAME_LENGTH}
+          value={draft}
+          disabled={saving}
+          aria-invalid={error ? 'true' : undefined}
+          aria-describedby={error ? 'profile_username_error' : undefined}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          }}
+        />
+        <button type="submit" id="profile_username_save" className="profile-rename-save" disabled={saving}>
+          {saving ? 'Saving…' : 'Save'}
+        </button>
+        <button type="button" id="profile_username_cancel" className="profile-rename-cancel" onClick={onCancel} disabled={saving}>
+          Cancel
+        </button>
+      </div>
+      {error && <p id="profile_username_error" className="profile-rename-error" role="alert">{error}</p>}
+    </form>
+  );
+}
+
 // Everything below the page heading, drawn from profile.php's data, inside
-// the gold frame: the player card on top, then Level and Collector Items on
-// the left and Account Settings on the right (stacked on phones).
+// the gold frame: the player card on top, then Level and Friends side by
+// side, then Collector Items across the whole width (stacked on phones).
 function ProfileDetails({
-  profile, avatars, pickerOpen, onTogglePicker, onClosePicker, onPick, avatarMsg,
-  twoFactorOn, onToggleTwoFactor, onLogOut,
+  profile, avatars, pickerOpen, onTogglePicker, onClosePicker, onPick, avatarMsg, rename,
 }) {
   const { level, xp, xpNeeded } = getLevelInfo(profile.lifetimeGains);
   const title = profile.title || DEFAULT_TITLE;
@@ -185,6 +289,8 @@ function ProfileDetails({
   const avatarSrc = import.meta.env.BASE_URL + currentAvatar;
   const owned = Array.isArray(profile.collectables) ? profile.collectables : [];
   const ownedCount = COLLECTIBLES.filter((c) => owned.includes(c.id)).length;
+  // the medal whose description is open under Collector Items (card 226)
+  const [medalOpen, setMedalOpen] = useState(null);
 
   return (
     <div className="profile-stage">
@@ -203,7 +309,22 @@ function ProfileDetails({
         </button>
         <div className="profile-who">
           <div id="profile_title" className="profile-title">{title}</div>
-          <div id="profile_username" className="profile-name" title={profile.username}>{profile.username}</div>
+          {rename.open ? (
+            <UsernameEditor {...rename} />
+          ) : (
+            <div className="profile-namerow">
+              <div id="profile_username" className="profile-name" title={profile.username}>{profile.username}</div>
+              <button
+                type="button"
+                id="profile_username_change"
+                className="profile-name-change"
+                onClick={rename.onStart}
+                aria-label="Change username"
+              >
+                <span aria-hidden="true">✎</span> Change
+              </button>
+            </div>
+          )}
           <div className="profile-pills">
             <span id="profile_level_badge" className="profile-pill">LEVEL {level}</span>
             <span id="profile_balance" className="profile-balance">
@@ -219,7 +340,6 @@ function ProfileDetails({
             {avatarMsg?.text}
           </p>
         </div>
-        <button type="button" id="profile_edit_button" className="profile-editbtn">Edit Profile</button>
 
         {pickerOpen && (
           <AvatarPicker
@@ -232,8 +352,10 @@ function ProfileDetails({
         )}
       </section>
 
+      {/* Level and Friends side by side, Collector Items across the whole
+          width under them (card 198); on phones they stack */}
       <div className="profile-cols">
-        <div className="profile-col">
+        <div className="profile-col profile-col-level">
           <div className="profile-section-head">
             <span className="profile-section-icon" aria-hidden="true">⭐</span>
             <h2>Level</h2>
@@ -253,7 +375,9 @@ function ProfileDetails({
               </div>
             </div>
           </section>
+        </div>
 
+        <div className="profile-col profile-col-collect">
           <div className="profile-section-head">
             <span className="profile-section-icon" aria-hidden="true">🏆</span>
             <h2>Collector Items</h2>
@@ -263,46 +387,73 @@ function ProfileDetails({
           </div>
           <section className="profile-card profile-scrollbox">
             <div className="profile-scrollarea">
+              {/* Press a medal to see what it is and how to earn it, locked
+                  ones too (card 226); pressing it again closes it */}
               <div id="profile_collectibles" className="profile-medals">
-                {COLLECTIBLES.map((c) => (
-                  <Medal key={c.id} name={c.name} glyph={c.glyph} color={c.color} owned={owned.includes(c.id)} />
-                ))}
+                {COLLECTIBLES.map((c) => {
+                  const has = owned.includes(c.id);
+                  return (
+                    <button
+                      key={c.id}
+                      id={`profile_medal_${c.id}`}
+                      type="button"
+                      className={`profile-medal-btn${medalOpen === c.id ? ' is-open' : ''}`}
+                      aria-expanded={medalOpen === c.id}
+                      aria-controls="profile_medal_info"
+                      aria-label={`${c.name}, ${has ? 'unlocked' : 'locked'}. How to earn it`}
+                      title={`${c.name}: ${c.how}`}
+                      onClick={() => setMedalOpen(medalOpen === c.id ? null : c.id)}
+                    >
+                      <Medal name={c.name} glyph={c.glyph} color={c.color} owned={has} />
+                    </button>
+                  );
+                })}
               </div>
+              <MedalInfo medal={COLLECTIBLES.find((c) => c.id === medalOpen)} owned={owned} />
             </div>
           </section>
         </div>
 
-        <div className="profile-col">
+        <div className="profile-col profile-col-friends">
           <div className="profile-section-head">
-            <span className="profile-section-icon" aria-hidden="true">⚙️</span>
-            <h2>Account Settings</h2>
+            <span className="profile-section-icon" aria-hidden="true">👥</span>
+            <h2 id="profile_friends_heading">Friends</h2>
           </div>
+          {/* The Friends box (card 198) holds one link to the Friends page.
+              It used to repeat the heading's icon and "Friends" label, so
+              Friends showed twice (card 230). */}
           <section className="profile-card profile-scrollbox profile-settings">
             <div className="profile-scrollarea">
-              {SETTINGS_LINKS.map((row) => (
-                <Link key={row.to} to={row.to} className="profile-row">
-                  <span className="profile-row-icon">{row.icon}</span>
-                  <span className="profile-row-text">{row.label}</span>
-                  <span className="profile-row-chevron">›</span>
-                </Link>
-              ))}
-              <div className="profile-row">
-                <span className="profile-row-icon">🛡️</span>
-                <span className="profile-row-text">Two-Factor Authentication</span>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={twoFactorOn}
-                  aria-label="Two-Factor Authentication"
-                  className="profile-switch"
-                  onClick={onToggleTwoFactor}
-                />
-              </div>
+              <Link id="profile_friends_link" to="/friends" className="profile-row">
+                <span className="profile-row-text">See your friends, requests and messages</span>
+                <span className="profile-row-chevron" aria-hidden="true">›</span>
+              </Link>
             </div>
-            <button id="profile_logout" type="button" className="profile-logout" onClick={onLogOut}>⎋ Log Out</button>
           </section>
         </div>
       </div>
+    </div>
+  );
+}
+
+// What the pressed medal is and how to earn it, under the medals (card 226).
+// Before any medal is pressed it says how to open one.
+function MedalInfo({ medal, owned }) {
+  return (
+    <div id="profile_medal_info" className="profile-medal-info" aria-live="polite">
+      {medal ? (
+        <>
+          <p className="profile-medal-info-name">
+            {medal.name}
+            <span className={`profile-medal-tag${owned.includes(medal.id) ? ' is-owned' : ''}`}>
+              {owned.includes(medal.id) ? 'Unlocked' : 'Locked'}
+            </span>
+          </p>
+          <p className="profile-medal-info-how">{medal.how}</p>
+        </>
+      ) : (
+        <p className="profile-medal-info-hint">Tap a medal to see what it is and how to earn it.</p>
+      )}
     </div>
   );
 }

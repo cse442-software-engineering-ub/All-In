@@ -3,7 +3,7 @@ import { useSettings } from './SettingsContext';
 import { saveSettings } from '../api/settings';
 
 const SHOW_MS = 2000; // how long the pop-up stays before fading
-const FADE_MS = 300; // must match the fade in SettingsPage.css
+const FADE_MS = 300; // must match the fade in SaveToast.css
 
 // Used by the Settings page. saveSetting(key, value) changes a setting, saves
 // it to the account (api/settings/saveSettings.php) and shows "Settings

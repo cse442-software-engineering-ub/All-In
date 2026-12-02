@@ -51,3 +51,16 @@ Each task card names the file its test uses.
 | `blackjack_push.json` | `blackjackGame.php`: both 18 (10-8), 0, newBalance 10000 | card 148 |
 | `blackjack_insufficient.json` | `blackjackGame.php`: the bet is more than the balance (full error shape) | card 148 |
 | `blackjack_not_json.txt` | `blackjackGame.php`: a reply that isn't JSON | card 148 |
+| `bonus_status_open.json` | `api/dailyBonus/getDailyBonus.php`: today's spin is still free | card 173 |
+| `bonus_spin_25000.json` | `api/dailyBonus/spinDailyBonus.php`: the wheel lands on 25,000 | card 173 |
+| `bonus_spin_50000.json` | `spinDailyBonus.php`: the wheel lands on the 50,000 JACKPOT (big celebration) | card 173 |
+| `roulette_red_win.json` | `api/gameLogic/rouletteGame.php`: lands on 32 Red, a Red bet wins +1000, newBalance 3500 | card 175 |
+| `roulette_zero_loss.json` | `rouletteGame.php`: lands on 0 Green, the bet loses -1000, newBalance 1500 | card 175 |
+| `roulette_number_win.json` | `rouletteGame.php`: lands on 17 Black, a bet on 17 pays 35 to 1: +35000, newBalance 37500 | card 175 |
+| `roulette_insufficient.json` | `rouletteGame.php`: the bet is more than the balance | card 175 |
+| `roulette_limit.json` | `rouletteGame.php`: the win would go past the chip limit | card 175 |
+| `roulette_logged_out.json` | `rouletteGame.php`: an expired or missing login | card 175 |
+| `roulette_bad_bet.json` | `rouletteGame.php`: a bet type the server doesn't know | card 175 |
+| `roulette_not_json.txt` | `rouletteGame.php`: a reply that isn't JSON | card 175 |
+| `slots_win.json` | `api/slotsGame.php`: three BELLs, a 1000 bet pays 3000 (nothing unlocked) | card 196 |
+| `slots_loss.json` | `slotsGame.php`: 7, CHERRY, BAR, no match, -1000 | card 196 |

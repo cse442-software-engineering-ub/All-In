@@ -1,0 +1,332 @@
+/* Direct messages (DirectMessages.jsx, card 207), laid out like Discord's:
+   header, history, message box. Colors are the Friends page's (--auth-*
+   tokens from App.css). Where it sits: FriendsPage.css (beside the friends
+   list on a wide screen); below 860px it covers the whole screen. */
+
+/* section.dm: beats the Friends page's ".fr * { line-height: inherit }" */
+section.dm {
+  --dm-bg: #0c1134;
+  --dm-head: rgba(10, 14, 42, 0.92);
+  --dm-line: var(--auth-border);
+  --dm-field: rgba(27, 38, 96, 0.55);
+  --dm-hover: rgba(255, 255, 255, 0.04);
+  --dm-gold: var(--auth-accent-gold);
+  --dm-pink: #ff6fae;
+  --dm-muted: var(--auth-text-muted);
+  --dm-text: #e8ebff;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--dm-bg);
+  color: var(--dm-text);
+  font-family: 'Baloo 2', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.375;
+  text-align: left;
+}
+
+.dm *, .dm *::before, .dm *::after { box-sizing: border-box; }
+
+.dm :focus-visible { outline: 2px solid var(--dm-gold); outline-offset: 2px; }
+
+.dm-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* phones: the whole screen, over the site header */
+@media (max-width: 859.98px) {
+  .dm {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    height: 100vh;
+    height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* ---------- Header: back arrow, picture, name ---------- */
+
+.dm-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--dm-line);
+  background: var(--dm-head);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.dm-back {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--dm-line);
+  border-radius: 10px;
+  background: var(--auth-card-bg);
+  color: var(--dm-gold);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.dm-back:hover { border-color: var(--dm-gold); }
+
+.dm-head-avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--dm-gold);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--dm-field);
+}
+
+.dm-head-who { min-width: 0; display: flex; flex-direction: column; }
+
+.dm-head-name {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dm-head-level { color: var(--dm-muted); font-size: 0.82rem; line-height: 1.2; }
+
+/* ---------- History ---------- */
+
+.dm-scroll-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dm-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 0 12px;
+}
+
+/* the history sits at the bottom, by the message box, while it is short */
+.dm-scroll > :first-child { margin-top: auto; }
+
+.dm-intro { padding: 0 16px 8px; }
+.dm-intro-avatar {
+  width: 80px;
+  height: 80px;
+  border: 3px solid var(--dm-gold);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--dm-field);
+}
+.dm-intro-name {
+  margin: 8px 0 2px;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff;
+  overflow-wrap: anywhere;
+}
+.dm-intro p { margin: 0; color: var(--dm-muted); }
+.dm-intro b { color: var(--dm-gold); }
+
+.dm-note { margin: 0; padding: 4px 16px 8px; color: var(--dm-muted); font-size: 0.9rem; }
+
+.dm-list { list-style: none; margin: 0; padding: 0; }
+
+/* a day's first message: a line with its date */
+.dm-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 16px 4px;
+  color: var(--dm-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.dm-day::before, .dm-day::after { content: ''; flex: 1; height: 1px; background: var(--dm-line); }
+
+/* one message: 72px on the left for the picture (or the time on hover) */
+.dm-msg {
+  position: relative;
+  display: flex;
+  gap: 16px;
+  padding: 2px 16px;
+}
+.dm-msg.is-head { margin-top: 14px; }
+.dm-day + .dm-msg.is-head { margin-top: 4px; }
+.dm-msg:hover { background: var(--dm-hover); }
+
+.dm-avatar {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  margin-top: 2px;
+  border: 2px solid var(--dm-gold);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--dm-field);
+}
+.dm-msg.is-mine .dm-avatar { border-color: var(--dm-pink); }
+
+.dm-gutter-time {
+  flex-shrink: 0;
+  width: 40px;
+  padding-top: 3px;
+  color: var(--dm-muted);
+  font-size: 0.68rem;
+  text-align: right;
+  white-space: nowrap;
+  visibility: hidden;
+}
+.dm-msg:hover .dm-gutter-time { visibility: visible; }
+
+.dm-msg-body { flex: 1; min-width: 0; }
+
+.dm-meta { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+.dm-author { font-weight: 700; color: var(--dm-gold); overflow-wrap: anywhere; }
+.dm-msg.is-mine .dm-author { color: var(--dm-pink); }
+.dm-time { color: var(--dm-muted); font-size: 0.75rem; }
+
+.dm-text {
+  font-size: 1rem;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* sent from this page, not on the server yet */
+.dm-msg.is-pending .dm-text { color: var(--dm-muted); opacity: 0.7; }
+
+.dm-jump {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--dm-gold), #ffd166);
+  color: #1a1200;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+/* ---------- Message box ---------- */
+
+.dm-form { flex-shrink: 0; padding: 0 16px 16px; }
+
+.dm-error {
+  margin: 0 0 6px;
+  color: var(--auth-error);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.dm-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 16px;
+  border: 1px solid var(--dm-line);
+  border-radius: 12px;
+  background: var(--dm-field);
+}
+.dm-composer:focus-within { border-color: var(--dm-gold); }
+
+.dm-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  max-height: 168px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.375;
+  resize: none;
+}
+.dm-input::placeholder { color: var(--dm-muted); }
+.dm .dm-input:focus-visible { outline: none; }
+
+.dm-count {
+  flex-shrink: 0;
+  align-self: center;
+  color: var(--dm-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.dm-count.is-over { color: var(--auth-error); }
+
+.dm-send {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe08a, var(--dm-gold));
+  color: #1a1200;
+  cursor: pointer;
+}
+.dm-send svg { width: 18px; height: 18px; }
+.dm-send:disabled { background: rgba(255, 255, 255, 0.08); color: var(--dm-muted); cursor: default; }
+
+.dm-gone {
+  flex-shrink: 0;
+  margin: 0 16px 16px;
+  padding: 12px 16px;
+  border: 1px dashed var(--auth-error);
+  border-radius: 12px;
+  color: var(--dm-muted);
+  text-align: center;
+}
+.dm-gone b { color: #fff; }
+
+/* small phones: a little less room around everything */
+@media (max-width: 400px) {
+  .dm-head { gap: 10px; padding: 8px 12px; }
+  .dm-msg { gap: 12px; padding: 2px 12px; }
+  .dm-avatar, .dm-gutter-time { width: 36px; }
+  .dm-avatar { height: 36px; }
+  .dm-day { margin-left: 12px; margin-right: 12px; }
+  .dm-intro, .dm-note { padding-left: 12px; padding-right: 12px; }
+  .dm-intro-avatar { width: 64px; height: 64px; }
+  .dm-intro-name { font-size: 1.5rem; }
+  .dm-form { padding: 0 10px 10px; }
+}
+
+/* touch screens have no hover: no times beside follow-on messages */
+@media (hover: none) {
+  .dm-msg:hover { background: none; }
+  .dm-msg:hover .dm-gutter-time { visibility: hidden; }
+}

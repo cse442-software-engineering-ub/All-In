@@ -331,6 +331,8 @@
   font: inherit; font-size: 1rem;
 }
 .cf-custom-bet input:focus { outline: none; border-color: var(--cf-gold); box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.25); }
+/* under the custom field when the amount was lowered to the balance (card 221) */
+.cf-custom-note { margin: 0; color: var(--cf-gold); font-size: 0.9rem; font-weight: 700; text-align: center; }
 
 /* Phones: tighter so all five chips fit inside the panel */
 @media (max-width: 480px) {
@@ -376,4 +378,35 @@
   .cf-coin.is-flipping .cf-coin-inner { animation-duration: 2.5s; }
   .cf-floaters img { animation: none; }
   .cf-page * { transition: none !important; }
+}
+/* "The smallest bet is 1,000 coins": pops in under the header, then fades
+   out by itself after a few seconds (card 225). It never takes clicks. */
+.cf-min-toast {
+  position: fixed;
+  top: calc(var(--app-header-h, 76px) + env(safe-area-inset-top, 0px) + 14px);
+  left: 50%;
+  z-index: 60;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border: 1.5px solid var(--color-accent);
+  border-radius: 999px;
+  background: rgba(10, 14, 42, 0.92);
+  color: var(--color-text);
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: cf-min-toast 3s ease forwards;
+}
+
+@keyframes cf-min-toast {
+  0% { opacity: 0; transform: translate(-50%, -8px); }
+  10%, 75% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-min-toast { animation: cf-min-toast-still 3s step-end forwards; }
+  @keyframes cf-min-toast-still { 100% { opacity: 0; } }
 }

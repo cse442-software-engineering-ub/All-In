@@ -15,9 +15,13 @@ export default function Notifications() {
 
   return (
     <div className="notifications" aria-live="polite">
-      {items.map((n) => (
+      {items.map((n) => (n.href ? (
+        // a plain link: this sits outside the router, and the app's
+        // addresses are #/... ones, so the browser opens the page itself
+        <a key={n.id} href={n.href} className={`notification notification-${n.kind} notification-link`}>{n.message}</a>
+      ) : (
         <div key={n.id} className={`notification notification-${n.kind}`}>{n.message}</div>
-      ))}
+      )))}
     </div>
   );
 }

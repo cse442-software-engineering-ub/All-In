@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getGameStats } from '../api/stats';
+import { getBlackjackHabits, getGameStats } from '../api/stats';
 import { summarizeGames } from '../utils/gameStats';
 import { GAME_ART } from '../data/gameArt';
+import { STRATEGIES } from '../data/strategies';
+import { STATS_KEYS, allGamesSummary, tipFor } from '../utils/gameTips';
+import BalanceGraph from '../components/BalanceGraph';
 import './StatisticsPage.css';
 
 // Statistics page in the casino theme, opened from the bottom bar; its
@@ -100,6 +103,103 @@ function GameRow({ game, open, onToggle }) {
   );
 }
 
+// Personalized strategies (card 201): one tip per game, picked from this
+// player's own results in it (src/utils/gameTips.js), in a purple box above
+// the general Strategies. Card 238: the tip is one of the game's fixed tips,
+// chosen to fit the player's numbers, with a "Based on" line giving the
+// player's own numbers that picked it; before the first play it's the
+// game's first tip. `games` is the page's summarizeGames()
+// list; it's empty until getGameStats.php answers. Games of chance can't be
+// beaten, so the tips are about betting smarter, never promises to win.
+function PersonalStrategies({ games, loaded }) {
+  // Blackjack moves compared with the best move (getBlackjackHabits.php);
+  // without them Blackjack falls back to its win/loss tips
+  const [habits, setHabits] = useState(null);
+  useEffect(() => {
+    let ignore = false;
+    getBlackjackHabits()
+      .then((res) => { if (!ignore) setHabits(res.habits ?? null); })
+      .catch(() => {});
+    return () => { ignore = true; };
+  }, []);
+
+  return (
+    <section id="stats_personal" className="stats-personal" aria-labelledby="stats_personal_heading">
+      <h2 id="stats_personal_heading" className="stats-personal-title">
+        <span aria-hidden="true">✨</span> Personalized Strategies
+      </h2>
+      <p className="stats-personal-sub">Based on how you've played each game so far</p>
+      {!loaded ? (
+        <p className="stats-personal-empty">Your tips appear once your statistics load.</p>
+      ) : (
+        <ul className="stats-personal-list">
+          {STRATEGIES.map((s) => {
+            // Poker isn't saved per player, so it uses all games (card 238)
+            const summary = STATS_KEYS[s.gameId] === null
+              ? allGamesSummary(games)
+              : games.find((g) => g.key === STATS_KEYS[s.gameId]) ?? null;
+            const played = summary ? summary.wins + summary.losses : 0;
+            const { stats, tip, reason } = tipFor(s.gameId, summary, s, 0, 0, s.gameId === 'blackjack' ? habits : null);
+            return (
+              <li key={s.gameId} id={`stats_personal_${s.gameId}`} className="stats-personal-item">
+                {GAME_ART[s.gameId] && <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />}
+                <div>
+                  <p className="stats-personal-name">{s.name}</p>
+                  <p className="stats-personal-stats">{played ? stats : 'Not played yet'}</p>
+                  {played ? (
+                    <>
+                      <p className="stats-personal-tip">{tip}</p>
+                      {reason && (
+                        <p id={`stats_personal_reason_${s.gameId}`} className="stats-personal-reason">
+                          <span aria-hidden="true">📊</span> Based on: {reason}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="stats-personal-reason">
+                        Play a few rounds and this tip will be picked from your own win rate and net coins. To start:
+                      </p>
+                      <p className="stats-personal-tip">{s.tips[0]}</p>
+                    </>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+// Strategy tips for every game, under the game rows. The tips are fixed
+// text from src/data/strategies.js, so they show even if the stats fail to load.
+function Strategies() {
+  return (
+    <section id="stats_strategies" className="stats-strategies" aria-labelledby="stats_strategies_heading">
+      <h2 id="stats_strategies_heading" className="stats-section-title">Strategies</h2>
+      <ul className="stats-strategy-list">
+        {STRATEGIES.map((s) => (
+          <li key={s.gameId} id={`stats_strategy_${s.gameId}`} className="stats-strategy">
+            <div className="stats-strategy-head">
+              {GAME_ART[s.gameId] && (
+                <img className="stats-strategy-art" src={GAME_ART[s.gameId]} alt="" aria-hidden="true" />
+              )}
+              <h3 className="stats-strategy-name">{s.name}</h3>
+            </div>
+            <ol className="stats-strategy-tips">
+              {s.tips.map((tip) => (
+                <li key={tip}>{tip}</li>
+              ))}
+            </ol>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function StatisticsPage() {
   const { loggedIn, logout } = useAuth();
   const navigate = useNavigate();
@@ -139,6 +239,12 @@ export default function StatisticsPage() {
     return load();
     // run once when the page opens
   }, []);
+
+  // The graph's request found the login expired: same as the stats request
+  const onLoggedOut = useCallback(() => {
+    logout();
+    navigate('/login', { replace: true });
+  }, [logout, navigate]);
 
   // Stats belong to an account; send logged-out visitors to log in
   if (!loggedIn) return <Navigate to="/login" replace />;
@@ -203,6 +309,12 @@ export default function StatisticsPage() {
             </ul>
           </>
         )}
+
+        {/* Balance graph (card 210): loads on its own, under the game rows */}
+        <BalanceGraph onLoggedOut={onLoggedOut} />
+
+        <PersonalStrategies games={games} loaded={status === 'loaded'} />
+        <Strategies />
       </div>
     </div>
   );

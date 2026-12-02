@@ -251,6 +251,47 @@
 .fr-btn-danger { background: var(--auth-error); color: #fff; }
 .fr-btn-danger:hover { filter: brightness(1.08); }
 
+/* ---------- Message button and the chat beside the list (card 207) ---------- */
+
+.fr-btn-message { gap: 6px; }
+.fr-btn-icon { width: 16px; height: 16px; flex-shrink: 0; }
+
+/* the friend whose chat is open */
+.fr-row.is-chatting {
+  border-color: var(--fr-gold);
+  background: linear-gradient(90deg, rgba(240, 180, 41, 0.14), var(--fr-surface));
+}
+
+/* Wide screens: the list on the left, the chat filling the rest, each
+   scrolling on its own like Discord. (Narrower, the chat covers the whole
+   screen: DirectMessages.css.) */
+@media (min-width: 860px) {
+  .fr.has-chat {
+    display: flex;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .fr.has-chat .fr-inner {
+    flex: 0 0 400px;
+    max-width: 400px;
+    margin: 0;
+    padding-bottom: 24px;
+    overflow-y: auto;
+    border-right: 1px solid var(--fr-line);
+  }
+  .fr.has-chat .dm { flex: 1; min-width: 0; }
+  /* clicking a friend's box opens their chat (FriendsPage.jsx) */
+  .fr-row--friend { cursor: pointer; transition: border-color 0.15s ease, background-color 0.15s ease; }
+  .fr-row--friend:hover { border-color: rgba(240, 180, 41, 0.55); }
+  .fr-row--friend:not(.is-chatting):hover { background-color: rgba(240, 180, 41, 0.06); }
+  .fr-row--friend.is-chatting { cursor: default; }
+  /* the column is narrow: the Message button is just its bubble */
+  .fr.has-chat .fr-btn-label { display: none; }
+  .fr.has-chat .fr-btn-message { padding-left: 10px; padding-right: 10px; }
+}
+
 /* ---------- Remove confirm box ---------- */
 
 .fr-backdrop {
@@ -288,6 +329,8 @@
   .fr-row { gap: 10px; padding: 10px; }
   .fr-avatar { width: 38px; height: 38px; }
   .fr-btn-small { padding: 6px 10px; font-size: 0.85rem; }
+  /* the Message button is just its bubble, so the name has room */
+  .fr-btn-label { display: none; }
 }
 
 /* Very narrow phones (320px): Accept and Decline go under the name so the

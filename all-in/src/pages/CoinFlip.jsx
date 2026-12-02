@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useBalance } from '../context/BalanceContext.jsx'
 import * as api from '../api/coinflip.js'
+import { playCoinToss, playResult, stopGameSounds } from '../audio/gameSounds.js'
 import { isInsufficientFunds } from '../api/client.js'
 import InsufficientFundsModal from '../components/InsufficientFundsModal.jsx'
 import BalanceDisplay from '../components/BalanceDisplay.jsx'
@@ -12,17 +13,27 @@ import coinIcon from '../assets/games/coin-icon.svg'
 // renders outside AppLayout
 import '../styles/theme.css'
 import './CoinFlip.css'
+import HowToPlayButton from '../components/HowToPlay.jsx'
+import GameTips from '../components/GameTips.jsx'
 
 const PRESET_BETS = [1000, 5000, 10000, 50000]
-const LOBBY = '/games' // the game selection page
+const LOBBY = '/home' // Home, where all the game cards are (card 89)
 // The server answers in milliseconds, so the coin always spins at least this
 // long (like Lucky Sevens' SPIN_DURATION_MS). Presses during the spin are
 // ignored.
 const MIN_FLIP_MS = 1200
+// The smallest bet, the same as the other games (coinFlipGame.php, card 225)
+const MIN_BET = 1000
+// The biggest bet, the same as coinFlipGame.php's MAX_BET (card 220). The
+// custom bet is capped at this or the balance, whichever is lower.
+const MAX_BET = 100000
 
+// The amount on a chip. From 10,000 up it's short (10K, 12.3K, 2.1B) so a
+// big custom bet still fits inside the chip; the line under the chips shows
+// it in full. It's cut, never rounded up: 99,999 is 99.9K, not 100K.
+const shortBet = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1, roundingMode: 'trunc' })
 function formatBet(n) {
-  if (n >= 10000 && n % 1000 === 0) return `${n / 1000}K`
-  return String(n)
+  return n >= 10000 ? shortBet.format(n) : String(n)
 }
 
 export default function CoinFlip() {
@@ -39,12 +50,17 @@ export default function CoinFlip() {
   const [customOpen, setCustomOpen] = useState(false)
   const [customValue, setCustomValue] = useState('')
   const [isCustomBet, setIsCustomBet] = useState(false)
+  // the line under the custom field when it was lowered to the balance
+  const [customNote, setCustomNote] = useState('')
 
   // 'idle' | 'flipping' | 'done'
   const [phase, setPhase] = useState('idle')
   const [outcome, setOutcome] = useState(null) // { result, won, bet }
   const [message, setMessage] = useState('Select a bet, then tap the coin to flip')
   const [showNsf, setShowNsf] = useState(false)
+  // the "smallest bet is 1,000" pop-up that fades out on its own (card 225);
+  // a new number starts it again
+  const [minToast, setMinToast] = useState(0)
   // { key, item } for the latest newCollectable from the server (card 128)
   const [unlock, setUnlock] = useState(null)
 
@@ -52,6 +68,16 @@ export default function CoinFlip() {
   // Set the moment a flip starts, before React re-renders, so pressing the
   // coin many times fast can only ever send one request.
   const inFlight = useRef(false)
+  // true once the player has left the page, so a flip still waiting for the
+  // server plays no result sound on the next page
+  const left = useRef(false)
+  useEffect(() => {
+    left.current = false
+    return () => {
+      left.current = true
+      stopGameSounds()
+    }
+  }, [])
 
   function choosePreset(amount) {
     setBet(amount)
@@ -68,11 +94,44 @@ export default function CoinFlip() {
     }
   }
 
+  // The custom field (card 221) takes digits only, so the "e", "+", "-"
+  // and "." a number field lets through can't be typed or pasted. A number
+  // above the biggest bet (card 220) or the player's balance, whichever is
+  // lower, is lowered to it, with a note under the field saying which.
+  function changeCustom(raw) {
+    const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
+    const limit = Math.min(balance ?? MAX_BET, MAX_BET)
+    if (digits !== '' && Number(digits) > limit) {
+      setCustomValue(limit > 0 ? String(limit) : '')
+      setCustomNote(
+        limit <= 0 ? "You don't have any coins to bet"
+          : limit === MAX_BET ? `The biggest bet is ${MAX_BET.toLocaleString()} coins`
+            : `You can bet up to your balance: ${limit.toLocaleString()} coins`,
+      )
+      return
+    }
+    setCustomValue(digits)
+    setCustomNote('')
+  }
+
+  function toggleCustom() {
+    setCustomOpen(!customOpen)
+    setCustomValue(isCustomBet ? String(bet) : '')
+    setCustomNote('')
+  }
+
   function applyCustom(e) {
     e.preventDefault()
     const n = Number(customValue)
-    if (!Number.isInteger(n) || n <= 0) {
-      setMessage('Custom bet must be a whole number above 0')
+    if (customValue === '' || !Number.isInteger(n) || n < MIN_BET) {
+      setMessage(`The smallest bet is ${MIN_BET.toLocaleString()} coins`)
+      setMinToast((n) => n + 1)
+      return
+    }
+    // over the biggest bet, or the balance went down since it was typed
+    // (another tab's game)
+    if (n > MAX_BET || (balance !== null && n > balance)) {
+      changeCustom(customValue)
       return
     }
     setBet(n)
@@ -99,6 +158,7 @@ export default function CoinFlip() {
     setPhase('flipping')
     setOutcome(null)
     setMessage('Flipping...')
+    playCoinToss()
     const minFlip = new Promise((resolve) => setTimeout(resolve, MIN_FLIP_MS))
     try {
       const [res] = await Promise.all([api.flipCoin({ guess: call, betAmount: bet }), minFlip])
@@ -108,6 +168,7 @@ export default function CoinFlip() {
       refreshBalance()
       setOutcome({ result, won, bet })
       setPhase('done')
+      if (!left.current) playResult(won)
       setMessage(
         won
           ? `You won ${bet.toLocaleString()} coins!`
@@ -122,6 +183,12 @@ export default function CoinFlip() {
         await refreshBalance()
         setShowNsf(true)
         setMessage('Select a bet, then tap the coin to flip')
+      } else if (err.message.startsWith('invalid bet: must be at most')) {
+        // only if the page and server disagree on the biggest bet
+        setMessage(`The biggest bet is ${MAX_BET.toLocaleString()} coins`)
+      } else if (err.message.startsWith('invalid bet')) {
+        setMessage(`The smallest bet is ${MIN_BET.toLocaleString()} coins`)
+        setMinToast((n) => n + 1)
       } else {
         setMessage(err.message)
       }
@@ -151,13 +218,14 @@ export default function CoinFlip() {
 
       <div className="cf-screen">
         <header className="cf-header">
-          <button type="button" className="cf-back" onClick={() => navigate(LOBBY)} aria-label="Back to lobby">
+          <button type="button" className="cf-back" onClick={() => navigate(LOBBY)} aria-label="Back to Home">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M19 12H5M11 6l-6 6 6 6" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
           <h1 id="cf_heading" className="cf-title">Coin Flip</h1>
           <BalanceDisplay />
+          <HowToPlayButton gameId="coin-flip" />
         </header>
 
         <main className="cf-main">
@@ -225,7 +293,7 @@ export default function CoinFlip() {
                   aria-checked={isCustomBet}
                   aria-label="Custom bet"
                   className={`cf-bet-chip ${isCustomBet ? 'is-selected' : ''}`}
-                  onClick={() => { setCustomOpen(!customOpen); setCustomValue(isCustomBet ? String(bet) : '') }}
+                  onClick={toggleCustom}
                   disabled={flipping}
                 >
                   {isCustomBet ? formatBet(bet) : (
@@ -241,17 +309,21 @@ export default function CoinFlip() {
                   <label htmlFor="custom-bet-input" className="cf-visually-hidden">Custom bet amount</label>
                   <input
                     id="custom-bet-input"
-                    type="number"
+                    type="text"
                     inputMode="numeric"
-                    min="1"
-                    step="1"
-                    placeholder="Enter amount"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    placeholder="At least 1,000"
                     value={customValue}
-                    onChange={(e) => setCustomValue(e.target.value)}
+                    onChange={(e) => changeCustom(e.target.value)}
+                    aria-describedby={customNote ? 'coinflip_custom_note' : undefined}
                     autoFocus
                   />
                   <button id="cf_set_button" type="submit" className="cf-btn cf-btn-gold">Set</button>
                 </form>
+              )}
+              {customOpen && customNote && (
+                <p id="coinflip_custom_note" className="cf-custom-note" role="status">{customNote}</p>
               )}
 
               <p id="coinflip_bet_hint" className="cf-bet-hint">
@@ -260,8 +332,20 @@ export default function CoinFlip() {
             </section>
           </div>
         </main>
+        <GameTips gameId="coin-flip" />
       </div>
 
+      {minToast > 0 && (
+        <div
+          key={minToast}
+          id="coinflip_min_toast"
+          className="cf-min-toast"
+          role="status"
+          onAnimationEnd={() => setMinToast(0)}
+        >
+          The smallest bet is {MIN_BET.toLocaleString()} coins
+        </div>
+      )}
       {showNsf && (
         <InsufficientFundsModal
           bet={bet}

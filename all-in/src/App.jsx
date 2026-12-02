@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import BackgroundMusic from './components/BackgroundMusic';
 import LoginPage from './pages/LoginPage';
@@ -8,21 +8,24 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import LandingPage from './pages/LandingPage';
 import ProfilePage from './pages/ProfilePage';
 import StatisticsPage from './pages/StatisticsPage';
-import SettingsPage from './pages/SettingsPage';
 import HomePage from './pages/HomePage';
 import GamePage from './pages/GamePage';
-import GameSelectionPage from './pages/GameSelectionPage';
 import Placeholder from './pages/Placeholder';
 import FriendsPage from './pages/FriendsPage';
+import LeaderboardPage from './pages/LeaderboardPage';
+import LobbyPage from './pages/LobbyPage';
 import AppLayout from './layout/AppLayout.jsx';
 import { BalanceProvider } from './context/BalanceContext.jsx';
 import LuckySevens from './pages/LuckySevens.jsx';
 import CoinFlip from './pages/CoinFlip.jsx';
 import Blackjack from './pages/Blackjack.jsx';
+import Roulette from './pages/Roulette.jsx';
+import PokerLobbiesPage from './pages/PokerLobbiesPage.jsx';
+import PokerTable from './pages/PokerTable.jsx';
 import SettingsLoader from './settings/SettingsLoader';
+import PlayerAlerts from './components/PlayerAlerts';
+import SettingsPage from './pages/SettingsPage';
 import './App.css';
-
-const BACK_TO_PROFILE = { to: '/profile', label: 'Back to Profile' };
 
 function App() {
   return (
@@ -30,6 +33,9 @@ function App() {
       {/* One background music player for every page (card 147) */}
       <BackgroundMusic />
       <SettingsLoader />
+      {/* Poker invites and friend requests, with yes / no, just below the
+          coin amount on every page except the poker table (card 209) */}
+      <PlayerAlerts />
       <Routes>
         {/* Outside AppLayout so the site header (title, level, balance)
             doesn't show on the settings page */}
@@ -41,6 +47,9 @@ function App() {
             has its own header row with the balance chip, so it still needs
             BalanceProvider (AppLayout normally provides it) */}
         <Route path="/games/coin-flip" element={<BalanceProvider><CoinFlip /></BalanceProvider>} />
+        {/* The poker table needs the whole screen, so it skips the site
+            header too (card 172); it still needs BalanceProvider */}
+        <Route path="/poker" element={<BalanceProvider><PokerTable /></BalanceProvider>} />
         <Route element={<AppLayout />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/create-account" element={<CreateAccountPage />} />
@@ -49,18 +58,18 @@ function App() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/statistics" element={<StatisticsPage />} />
           <Route path="/friends" element={<FriendsPage />} />
+          <Route path="/lobby" element={<LobbyPage />} />
           <Route path="/home" element={<HomePage />} />
-          <Route path="/games" element={<GameSelectionPage />} />
+          {/* The old game list is gone; all games are on Home (card 89) */}
+          <Route path="/games" element={<Navigate to="/home" replace />} />
           <Route path="/games/lucky-sevens" element={<LuckySevens />} />
           <Route path="/games/blackjack" element={<Blackjack />} />
+          <Route path="/games/roulette" element={<Roulette />} />
+          <Route path="/lobbies" element={<PokerLobbiesPage />} />
           {/* Games that aren't built yet show a "coming soon" stub */}
           <Route path="/games/:gameId" element={<GamePage />} />
-          {/* Home's bottom nav: Leaderboard isn't built yet */}
-          <Route path="/leaderboard" element={<Placeholder title="Leaderboard" />} />
-          {/* Profile's Account Settings links; pages not built yet */}
-          <Route path="/change-password" element={<Placeholder title="Change Password" back={BACK_TO_PROFILE} />} />
-          <Route path="/account-details" element={<Placeholder title="Account Details" back={BACK_TO_PROFILE} />} />
-          <Route path="/email" element={<Placeholder title="Email Address" back={BACK_TO_PROFILE} />} />
+          {/* Home's bottom nav: top 10 by balance or lifetime gains (story 205) */}
+          <Route path="/leaderboard" element={<LeaderboardPage />} />
           {/* Any other address: a "work in progress" page instead of a blank screen */}
           <Route
             path="*"

@@ -1,40 +1,56 @@
-/* Blackjack page (card 148) in the same casino theme as Lucky Sevens: navy
-   page, gold title, a felt table holding the dealer's and the player's
-   hands, casino-chip bets and the gold Deal pill. The site header stays
-   above it. A hand can grow past 5 cards, so the cards wrap onto a second
-   row instead of scrolling sideways on a 390px phone. */
+/* Blackjack table (card 142). Same page shell as the other games (navy page,
+   gold-to-pink title, How to play), with a casino table in the middle: a
+   D-shaped felt inside a padded leather rail with a gold trim line, curved
+   gold printing, a shoe (top right) and discard tray (top left), the dealer
+   behind their cards, the player's hands and betting circle, and a wooden
+   bottom rail holding the player plate, chip tray and action buttons.
+   On a 390px phone the table gets narrower and taller, the cards smaller,
+   and the buttons wrap onto two rows. */
 
-.bj-page {
+.bjt-page {
+  --felt-1: #1f7a4d;
+  --felt-2: #0e4229;
+  --rail-1: #6b3a1f;
+  --rail-2: #3b1d0c;
+  --gold: var(--color-accent, #f0b429);
+  --gold-light: #ffd98a;
+  --cw: 66px;          /* card width */
+  --ch: 94px;          /* card height */
+  --speed: 1;
+
   position: relative;
   overflow-x: hidden;
-  /* fill the screen below the site header */
   min-height: calc(100svh - 64px);
   background: radial-gradient(circle, var(--color-background-light) 0%, var(--color-background) 70%);
   color: var(--color-text);
   font-family: var(--font-body);
 }
 
-.bj-page *,
-.bj-page *::before,
-.bj-page *::after {
+.bjt-page.is-fast { --speed: 0.5; }
+.bjt-page.felt-blue { --felt-1: #1f5d8f; --felt-2: #0c2a47; }
+.bjt-page.felt-red { --felt-1: #8f2433; --felt-2: #45101a; }
+
+.bjt-page *,
+.bjt-page *::before,
+.bjt-page *::after {
   box-sizing: border-box;
 }
 
-.bj-inner {
-  max-width: 620px;
+.bjt-inner {
+  max-width: 1100px;
   margin: 0 auto;
   padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px));
 }
 
-/* ---------- Title (same as Lucky Sevens) ---------- */
-.bj-titlerow {
+/* ---------- Title row (same as the other games) ---------- */
+.bjt-titlerow {
   display: flex;
   align-items: center;
   gap: 14px;
   margin-bottom: 14px;
 }
 
-.bj-back {
+.bjt-back {
   flex-shrink: 0;
   display: grid;
   place-items: center;
@@ -43,16 +59,16 @@
   border: 1px solid var(--color-border);
   border-radius: 5px;
   background: var(--color-card);
-  color: var(--color-accent);
+  color: var(--gold);
   cursor: pointer;
 }
 
-.bj-back:hover {
-  border-color: var(--color-accent);
+.bjt-back:hover {
+  border-color: var(--gold);
   box-shadow: 0 0 14px rgba(240, 180, 41, 0.35);
 }
 
-.bj-heading {
+.bjt-heading {
   margin: 0;
   padding-bottom: 0.08em;
   font-family: 'Bungee', var(--font-body);
@@ -60,65 +76,394 @@
   font-weight: 400;
   line-height: 1.15;
   letter-spacing: 1px;
-  background: linear-gradient(90deg, var(--color-accent), var(--color-accent-pink));
+  background: linear-gradient(90deg, var(--gold), var(--color-accent-pink));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
   filter: drop-shadow(0 2px 12px rgba(255, 45, 149, 0.35));
 }
 
-/* ---------- Table ---------- */
-.bj-table {
-  padding: 18px 14px 22px;
-  border: 3px solid var(--color-accent);
-  border-radius: 18px;
-  background:
-    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 3px),
-    radial-gradient(ellipse at center, #1f6b45 0%, #0f3d27 80%);
-  box-shadow: 0 0 0 4px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.5);
+/* ---------- Table: leather rail + felt ---------- */
+.bjt-rail {
+  position: relative;
+  z-index: 2;   /* in front of the dealer's body, behind her hands */
+  filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.55));
 }
 
-.bj-hand + .bj-hand {
-  margin-top: 16px;
-}
-
-.bj-hand-label {
-  margin: 0 0 8px;
-  color: var(--color-accent);
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.bj-hand-total {
-  color: #ffffff;
-  letter-spacing: 1px;
-}
-
-.bj-cards {
+.bjt-felt {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  min-height: 560px;
+  padding: 12px 20px 20px;
+  overflow: hidden;
+  /* straight-ish top, big curved bottom; the border is the padded rail */
+  border: 18px solid transparent;
+  border-radius: 40px 40px 50% 50% / 40px 40px 34% 34%;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(255, 255, 255, 0.14), transparent 60%) padding-box,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.09'/%3E%3C/svg%3E") padding-box,
+    radial-gradient(ellipse at 50% 40%, var(--felt-1) 0%, var(--felt-2) 85%) padding-box,
+    linear-gradient(180deg, var(--rail-1), var(--rail-2)) border-box;
+  /* gold trim inside the rail, gloss on the rail */
+  box-shadow:
+    inset 0 0 0 2px rgba(240, 180, 41, 0.55),
+    inset 0 0 60px rgba(0, 0, 0, 0.45),
+    0 -2px 0 rgba(255, 220, 170, 0.25);
+}
+
+.bjt-print {
+  position: absolute;
+  inset: 70px 0 auto;
+  width: 100%;
+  height: 420px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bjt-print-line {
+  stroke: var(--gold);
+  stroke-width: 2.5;
+  opacity: 0.55;
+}
+
+/* shoe (cards come from here) and discard tray */
+.bjt-shoe,
+.bjt-discard {
+  position: absolute;
+  top: 18px;
+  width: 78px;
+  height: 64px;
+  border-radius: 8px;
+  z-index: 1;
+}
+
+.bjt-shoe {
+  right: 22px;
+  background: linear-gradient(160deg, #2a2d39, #0b0c12);
+  transform: skewX(-12deg);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55), inset 0 0 0 2px rgba(240, 180, 41, 0.35);
+}
+
+.bjt-shoe span {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  width: 44px;
+  height: 40px;
+  border: 2px solid #ffffff;
+  border-radius: 4px;
+  background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px), #b3122e;
+}
+
+.bjt-discard {
+  left: 22px;
+  border: 2px solid rgba(240, 180, 41, 0.35);
+  background: rgba(0, 0, 0, 0.22);
+}
+
+/* settings gear and panel (top right, under the shoe) */
+.bjt-gear {
+  position: absolute;
+  top: 92px;
+  right: 22px;
+  z-index: 4;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(240, 180, 41, 0.5);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.35);
+  color: var(--gold-light);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.bjt-gear:focus-visible,
+.bjt-btn:focus-visible,
+.bjt-chip:focus-visible,
+.bjt-action:focus-visible,
+.bjt-deal:focus-visible {
+  outline: 3px solid var(--gold-light);
+  outline-offset: 2px;
+}
+
+.bjt-settings {
+  position: absolute;
+  top: 136px;
+  right: 22px;
+  z-index: 6;
+  display: grid;
   gap: 8px;
+  width: 230px;
+  padding: 14px;
+  border: 1px solid var(--gold);
+  border-radius: 12px;
+  background: rgba(10, 14, 42, 0.95);
+  font-size: 0.95rem;
+}
+
+.bjt-settings label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.bjt-settings fieldset { display: flex; gap: 8px; align-items: center; margin: 0; padding: 0; border: 0; }
+.bjt-settings legend { float: left; margin-right: 6px; }
+
+.bjt-swatch {
+  width: 26px;
+  height: 26px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--felt-1), var(--felt-2));
+  cursor: pointer;
+}
+
+.bjt-swatch[aria-pressed='true'] { border-color: var(--gold-light); }
+
+/* each swatch shows its own felt, not the table's current one */
+.bjt-swatch.felt-green { background: radial-gradient(circle, #1f7a4d, #0e4229); }
+.bjt-swatch.felt-blue { background: radial-gradient(circle, #1f5d8f, #0c2a47); }
+.bjt-swatch.felt-red { background: radial-gradient(circle, #8f2433, #45101a); }
+
+/* ---------- Dealer ---------- */
+/* She stands above the table. No z-index on these two boxes, so her body
+   (z 1), the rail (z 2) and her hands (z 3) stack against each other. */
+.bjt-dealer-stand {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 262px;
+  margin-bottom: -30px;   /* the rail's top edge crosses her waist */
+}
+
+.bjt-dealer-zone {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 28px;   /* the cards land just in front of her */
+}
+
+.bjd {
+  position: relative;
+  width: 236px;
+}
+
+.bjd-svg { position: relative; z-index: 1; display: block; width: 100%; height: auto; }
+
+
+.bjd-body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bjd-breathe 4.5s ease-in-out infinite;
+}
+
+.bjd-lids {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  animation: bjd-blink 5.5s infinite;
+}
+
+.bjd-svg {
+  transform-origin: 50% 100%;
+  transition: transform calc(0.18s * var(--speed)) ease-out;
+}
+
+.bjd.is-dealing .bjd-svg { transform: translateY(4px) rotate(-1.5deg); }
+
+.bjd-bubble {
+  position: absolute;
+  top: 6px;
+  left: calc(100% - 4px);
+  z-index: 5;
+  width: max-content;
+  max-width: 190px;
   margin: 0;
-  padding: 0;
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: #ffffff;
+  color: #141625;
+  font-weight: 700;
+  font-size: 0.95rem;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  animation: bjd-bubble 2.2s ease forwards;
+}
+
+@keyframes bjd-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.018, 1.01); }
+}
+
+@keyframes bjd-blink {
+  0%, 94%, 100% { transform: scaleY(0); }
+  96% { transform: scaleY(1); }
+}
+
+@keyframes bjd-bubble {
+  0% { opacity: 0; transform: translateY(6px) scale(0.9); }
+  10%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Hands ---------- */
+.bjt-hand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: calc(var(--ch) + 10px);
+}
+
+.bjt-cards {
+  display: flex;
+  margin: 0;
+  padding: 0 0 0 0;
   list-style: none;
 }
 
-/* ---------- Cards ---------- */
-.bj-card {
+.bjt-player-zone {
   position: relative;
-  /* 5 cards fit on one row on a 390px phone */
-  width: min(72px, calc((100vw - 92px) / 5));
-  aspect-ratio: 5 / 7;
-  border-radius: 7px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 28px;
+  margin-top: auto;
+  padding-top: 150px;
+}
+
+.bjt-hand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 10px 6px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.bjt-hand.is-active {
+  border-color: var(--gold-light);
+  box-shadow: 0 0 22px rgba(255, 217, 138, 0.5);
+}
+
+.bjt-arrow {
+  position: absolute;
+  top: -22px;
+  color: var(--gold-light);
+  animation: bjt-bob 0.9s ease-in-out infinite;
+}
+
+@keyframes bjt-bob {
+  50% { transform: translateY(4px); }
+}
+
+.bjt-total {
+  min-width: 46px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 4px 10px rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.bjt-total.is-bj { background: linear-gradient(90deg, #d49b16, #ffd166); color: #1a1200; }
+.bjt-total.is-bust { background: #c0262f; }
+
+/* result tag over the cards */
+.bjt-tag {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  z-index: 3;
+  padding: 5px 12px;
+  border-radius: 8px;
+  color: #ffffff;
+  font-weight: 800;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  animation: bjt-pop calc(0.35s * var(--speed)) ease-out both;
+}
+
+.bjt-tag.is-win { background: #16a34a; }
+.bjt-tag.is-lose { background: #c0262f; }
+.bjt-tag.is-push { background: #6b7280; }
+.bjt-tag.is-gold {
+  background: linear-gradient(110deg, #c8900f 30%, #fff2c2 50%, #c8900f 70%) 0 0 / 300% 100%;
+  color: #1a1200;
+  animation: bjt-pop 0.35s ease-out both, bjt-shine 1.4s linear 0.35s 2;
+}
+
+.bjt-doubled {
+  margin-top: 4px;
+  color: var(--gold-light);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+@keyframes bjt-pop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.6); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+@keyframes bjt-shine {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+/* ---------- Cards ---------- */
+.bjt-card {
+  position: relative;
+  width: var(--cw);
+  height: var(--ch);
+  perspective: 700px;
+  transform: translateY(calc(var(--i) * -4px));
+  animation: bjt-fly calc(0.35s * var(--speed)) ease-out both;
+  /* where the shoe is, relative to the card */
+  --fx: min(42vw, 420px);
+  --fy: -60px;
+}
+
+.bjt-player-zone .bjt-card { --fy: -330px; }
+.bjt-card + .bjt-card { margin-left: calc(var(--cw) * -0.62); }
+
+.bjt-card-inner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform calc(0.45s * var(--speed)) ease;
+}
+
+.bjt-card.is-down .bjt-card-inner { transform: rotateY(180deg); }
+
+.bjt-card-front,
+.bjt-card-back {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
 }
 
-/* face down: a red patterned back with a white border, no text */
-.bj-card.is-down {
+.bjt-card-front {
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: #111827;
+}
+
+.bjt-card.is-red .bjt-card-front { color: #c8102e; }
+
+.bjt-card-back {
+  transform: rotateY(180deg);
   border: 3px solid #ffffff;
   background:
     repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.18) 0 3px, transparent 3px 8px),
@@ -126,85 +471,240 @@
     #b3122e;
 }
 
-/* face up: white card, rank and suit in the corner, a big suit in the middle */
-.bj-card.is-up {
-  display: grid;
-  place-items: center;
-  background: #ffffff;
-  color: #111827;
-  animation: bj-deal 0.35s ease-out both;
-  animation-delay: var(--deal-delay, 0ms);
-}
-
-.bj-card.is-red {
-  color: #c0392b;
-}
-
-.bj-card-corner {
+.bjt-corner {
   position: absolute;
   top: 4px;
-  left: 5px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  line-height: 1;
+  left: 6px;
+  font-weight: 800;
+  font-size: 0.9rem;
+  line-height: 0.95;
   text-align: center;
 }
 
-.bj-card-suit {
-  font-size: 1.7rem;
-  line-height: 1;
+.bjt-corner.is-flipped {
+  top: auto;
+  left: auto;
+  right: 6px;
+  bottom: 4px;
+  transform: rotate(180deg);
 }
 
-@keyframes bj-deal {
-  from { opacity: 0; transform: translateY(-10px) rotateY(90deg); }
-  to { opacity: 1; transform: none; }
+.bjt-pip { font-size: 2.1rem; }
+.bjt-pip.is-face { font-family: Georgia, serif; font-size: 2.3rem; font-weight: 700; }
+
+@keyframes bjt-fly {
+  from {
+    opacity: 0.2;
+    transform: translate(var(--fx), var(--fy)) rotate(-28deg) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(calc(var(--i) * -4px));
+  }
 }
 
-/* ---------- Message ---------- */
-.bj-message {
-  min-height: 1.6em;
-  margin: 16px 0 4px;
-  color: var(--color-text-muted);
-  font-size: 1.05rem;
-  font-weight: 700;
-  text-align: center;
+/* at the end of a round the cards slide off to the discard tray */
+.bjt-felt.is-discarding .bjt-card {
+  animation: bjt-discard calc(0.42s * var(--speed)) ease-in forwards;
 }
 
-.bj-message.is-win {
-  color: var(--color-success);
-  text-shadow: 0 0 12px rgba(74, 222, 128, 0.5);
+.bjt-felt.is-discarding .bjt-player-zone .bjt-card { --dy: -330px; }
+
+@keyframes bjt-discard {
+  to {
+    opacity: 0;
+    transform: translate(max(-42vw, -420px), var(--dy, -60px)) rotate(20deg) scale(0.8);
+  }
 }
 
-.bj-message.is-loss {
-  color: #ffb3c2;
+/* ---------- Betting circle and chip stack ---------- */
+.bjt-circle {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  margin-top: 14px;
+  border: 3px solid rgba(246, 231, 184, 0.65);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 6px rgba(0, 0, 0, 0.12);
 }
 
-.bj-message.is-push {
-  color: #ffffff;
+.bjt-stack {
+  position: relative;
+  width: 58px;
+  height: 58px;
 }
 
-/* ---------- Bets (same casino chips as Lucky Sevens) ---------- */
-.bj-label {
-  margin: 14px 0 10px;
-  color: var(--color-accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 3px;
-  text-align: center;
-  text-transform: uppercase;
+.bjt-stack-chip {
+  position: absolute;
+  left: 0;
+  bottom: calc(var(--n) * 4px);
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--chip) 0 50%, transparent 51%),
+    repeating-conic-gradient(var(--chip) 0 22.5deg, #ffffff 22.5deg 45deg);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45), inset 0 0 0 2px rgba(0, 0, 0, 0.3);
+  transform: scaleY(0.62);
+  animation: bjt-chip-in calc(0.25s * var(--speed)) ease-out both;
 }
 
-.bj-bets {
+@keyframes bjt-chip-in {
+  from { opacity: 0; transform: translateY(70px) scaleY(0.62); }
+  to { opacity: 1; transform: scaleY(0.62); }
+}
+
+.bjt-stack.is-won .bjt-stack-chip { animation: bjt-chip-won 0.6s ease-out both; }
+.bjt-stack.is-lost .bjt-stack-chip { animation: bjt-chip-lost 0.6s ease-in forwards; }
+
+@keyframes bjt-chip-won {
+  from { opacity: 0; transform: translateY(-160px) scaleY(0.62); }
+  to { opacity: 1; transform: scaleY(0.62); }
+}
+
+@keyframes bjt-chip-lost {
+  to { opacity: 0; transform: translateY(-160px) scaleY(0.62); }
+}
+
+.bjt-circle-amount {
+  position: absolute;
+  bottom: -28px;
+  color: var(--gold-light);
+  font-weight: 800;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- Overlays on the felt ---------- */
+.bjt-shuffling {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+  color: var(--gold-light);
+  font-family: 'Bungee', var(--font-body);
+  font-size: 1.6rem;
+  letter-spacing: 2px;
+  animation: bjt-fade 0.2s ease both;
+}
+
+.bjt-banner {
+  position: absolute;
+  top: 46%;
+  left: 50%;
+  z-index: 6;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  gap: 10px;
+  width: min(92%, 420px);
+  padding: 14px 16px;
+  border: 2px solid var(--gold);
+  border-radius: 14px;
+  background: rgba(10, 14, 42, 0.94);
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: bjt-fade 0.2s ease both;
 }
 
-.bj-chip {
+.bjt-banner p { flex-basis: 100%; margin: 0 0 4px; font-weight: 700; }
+
+@keyframes bjt-fade {
+  from { opacity: 0; }
+}
+
+/* ---------- Bottom rail: player plate, chips, actions ---------- */
+.bjt-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 24px;
+  margin: -6px auto 0;
+  padding: 16px 20px;
+  max-width: 1000px;
+  border-radius: 18px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 2px, transparent 2px 9px),
+    linear-gradient(180deg, #7a4423, #3b1d0c);
+  box-shadow: inset 0 2px 0 rgba(255, 220, 170, 0.25), inset 0 0 0 2px rgba(240, 180, 41, 0.35), 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+.bjt-plate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bjt-plate > div:last-child { display: grid; gap: 4px; }
+
+.bjt-avatar {
   position: relative;
-  width: 66px;
-  height: 66px;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+/* turn timer: a gold ring that drains over the turn */
+.bjt-avatar.has-timer {
+  background: conic-gradient(var(--gold) var(--left, 360deg), rgba(0, 0, 0, 0.35) 0);
+  animation: bjt-timer var(--turn) linear forwards;
+}
+
+@property --left {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 360deg;
+}
+
+@keyframes bjt-timer {
+  to { --left: 0deg; }
+}
+
+.bjt-name {
+  justify-self: start;
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  font-weight: 700;
+}
+
+.bjt-balance { color: var(--gold-light); font-weight: 800; font-size: 1.1rem; }
+
+.bjt-betting,
+.bjt-actions,
+.bjt-over {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 16px;
+}
+
+.bjt-tray {
+  display: flex;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 40px;
+  background: rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+
+.bjt-chip {
+  position: relative;
+  width: 60px;
+  height: 60px;
   border: 0;
   border-radius: 50%;
   background:
@@ -212,92 +712,210 @@
     repeating-conic-gradient(var(--chip) 0 22.5deg, #ffffff 22.5deg 45deg);
   box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.35) inset, 0 6px 14px rgba(0, 0, 0, 0.5);
   color: #ffffff;
-  font: 700 0.95rem var(--font-body);
+  font: 700 0.9rem var(--font-body);
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
+  transition: transform 0.15s, opacity 0.15s;
 }
 
-.bj-chip::after {
+.bjt-chip::after {
   content: '';
   position: absolute;
-  inset: 9px;
+  inset: 8px;
   border: 2px dashed rgba(255, 255, 255, 0.55);
   border-radius: 50%;
 }
 
-.bj-chip:hover:not(:disabled) {
-  transform: translateY(-3px);
+.bjt-chip:hover:not(:disabled) { transform: translateY(-3px); }
+.bjt-chip:disabled { opacity: 0.35; filter: grayscale(0.8); cursor: not-allowed; }
+
+.bjt-bet-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
-.bj-chip[aria-checked='true'] {
-  transform: translateY(-4px) scale(1.06);
-  box-shadow: 0 0 0 3px var(--color-accent), 0 0 20px rgba(240, 180, 41, 0.7);
+.bjt-btn,
+.bjt-action {
+  padding: 9px 14px;
+  border: 1px solid rgba(240, 180, 41, 0.7);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #5a2f16, #2c1608);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 170, 0.3), 0 4px 10px rgba(0, 0, 0, 0.4);
+  color: var(--gold-light);
+  font: 700 0.95rem var(--font-body);
+  cursor: pointer;
 }
 
-.bj-chip[aria-checked='false'] {
-  opacity: 0.8;
+.bjt-btn.is-gold {
+  border-color: transparent;
+  background: linear-gradient(90deg, var(--gold), #ffd166);
+  color: #1a1200;
 }
 
-.bj-chip:disabled {
-  cursor: default;
+.bjt-btn:disabled,
+.bjt-action:disabled,
+.bjt-deal:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
-/* ---------- Deal: same gold pill as Spin ---------- */
-.bj-deal {
-  display: block;
-  width: 100%;
-  max-width: 300px;
-  margin: 22px auto 0;
-  padding: 12px;
+.bjt-action {
+  min-width: 108px;
+  padding: 12px 16px;
+  font-size: 1.05rem;
+  letter-spacing: 0.5px;
+}
+
+.bjt-action:hover:not(:disabled),
+.bjt-btn:hover:not(:disabled) { filter: brightness(1.15); }
+
+.bjt-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bjt-actions { flex-direction: column; gap: 6px; }
+
+.bjt-turn {
+  margin: 0;
+  color: var(--gold-light);
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+kbd {
+  margin-left: 4px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 600 0.65rem var(--font-body);
+  opacity: 0.7;
+  vertical-align: middle;
+}
+
+.bjt-deal {
+  min-width: 140px;
+  padding: 12px 26px;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--color-accent), #ffd166);
-  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.35);
+  background: linear-gradient(90deg, var(--gold), #ffd166);
+  box-shadow: 0 4px 16px rgba(240, 180, 41, 0.45);
   color: #1a1200;
-  font: 700 1.25rem var(--font-body);
+  font: 800 1.2rem var(--font-body);
   letter-spacing: 1px;
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s;
 }
 
-.bj-deal:hover:not(:disabled) {
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 6px 24px rgba(240, 180, 41, 0.5);
+.bjt-deal:hover:not(:disabled) { transform: translateY(-2px); }
+
+.bjt-net { margin: 0; font-size: 1.3rem; font-weight: 800; animation: bjt-pop-in 0.3s ease-out both; }
+
+@keyframes bjt-pop-in {
+  from { opacity: 0; transform: scale(0.7); }
+}
+.bjt-net.is-up { color: #4ade80; }
+.bjt-net.is-down { color: #ff7a8f; }
+
+/* ---------- Below the table ---------- */
+.bjt-error {
+  margin: 14px auto 0;
+  max-width: 520px;
+  padding: 10px 14px;
+  border: 1px solid #ff5c7a;
+  border-radius: 10px;
+  background: rgba(255, 92, 122, 0.12);
+  color: #ffb3c0;
+  font-weight: 700;
+  text-align: center;
 }
 
-.bj-deal:disabled {
-  filter: saturate(0.6) brightness(0.85);
-  cursor: default;
+.bjt-stats {
+  max-width: 520px;
+  margin: 16px auto 0;
+  padding: 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-card);
 }
 
-.bj-back:focus-visible,
-.bj-chip:focus-visible,
-.bj-deal:focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+.bjt-stats summary { cursor: pointer; color: var(--gold); font-weight: 700; }
+.bjt-stats dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 12px 0; }
+.bjt-stats dl div { display: flex; justify-content: space-between; gap: 8px; }
+.bjt-stats dt { color: var(--color-text-muted); }
+.bjt-stats dd { margin: 0; font-weight: 800; }
+
+.bjt-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
-@media (min-width: 1000px) {
-  .bj-inner { max-width: 760px; padding: 22px 0 40px; }
-  .bj-cards { gap: 12px; }
-  .bj-card { width: 92px; }
-  .bj-card-corner { font-size: 1rem; }
-  .bj-card-suit { font-size: 2.2rem; }
-  .bj-chip { width: 74px; height: 74px; font-size: 1rem; }
-  .bj-deal { max-width: 360px; font-size: 1.35rem; }
+.bjt-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
 }
 
-/* phones: smaller title and chips so the bets stay on one row */
-@media (max-width: 420px) {
-  .bj-heading { font-size: 1.5rem; }
-  .bj-table { padding: 14px 10px 18px; }
-  .bj-cards { gap: 6px; }
-  .bj-chip { width: 58px; height: 58px; font-size: 0.85rem; }
-  .bj-bets { gap: 10px; }
+.bjt-modal {
+  max-width: 360px;
+  padding: 22px;
+  border: 2px solid var(--gold);
+  border-radius: 16px;
+  background: var(--color-background);
+  text-align: center;
 }
 
+.bjt-modal h2 { margin: 0 0 8px; color: var(--gold); }
+
+/* ---------- Phones ---------- */
+@media (max-width: 700px) {
+  .bjt-page { --cw: 50px; --ch: 72px; }
+  .bjt-inner { padding: 14px 10px 32px; }
+  .bjt-heading { font-size: 1.5rem; }
+  .bjt-felt {
+    min-height: 540px;
+    padding: 8px 8px 16px;
+    border-width: 12px;
+    border-radius: 28px 28px 50% 50% / 28px 28px 18% 18%;
+  }
+  .bjt-print { inset: 40px -40% auto; width: 180%; }
+  .bjt-shoe, .bjt-discard { width: 54px; height: 46px; top: 10px; }
+  .bjt-shoe { right: 10px; }
+  .bjt-discard { left: 10px; }
+  .bjt-shoe span { width: 30px; height: 28px; left: 8px; top: 7px; }
+  .bjt-gear { top: 64px; right: 10px; }
+  .bjt-settings { top: 108px; right: 10px; }
+  .bjt-dealer-stand { height: 172px; margin-bottom: -20px; }
+  .bjd { width: 150px; }
+  .bjt-dealer-zone { margin-top: 20px; }
+  .bjd-bubble { left: auto; right: calc(100% - 20px); top: -4px; border-radius: 14px 14px 4px 14px; max-width: 150px; font-size: 0.85rem; }
+  .bjt-player-zone { padding-top: 110px; gap: 12px; }
+  .bjt-player-zone .bjt-card { --fy: -300px; }
+  .bjt-total { min-width: 38px; padding: 4px 7px; font-size: 0.8rem; }
+  .bjt-chip { width: 52px; height: 52px; font-size: 0.8rem; }
+  .bjt-bottom { padding: 12px 10px; }
+  .bjt-action { min-width: 0; flex: 1 1 28%; padding: 11px 8px; font-size: 0.95rem; }
+  .bjt-action kbd, .bjt-deal kbd { display: none; }
+}
+
+/* ---------- Reduced motion: no flying, fades instead ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .bj-card.is-up { animation: none; }
-  .bj-chip,
-  .bj-deal { transition: none; }
+  .bjt-card { animation: bjt-fade 0.2s ease both; }
+  .bjt-felt.is-discarding .bjt-card { animation: none; opacity: 0; }
+  .bjt-card-inner { transition: none; }
+  .bjd-body, .bjd-lids, .bjt-arrow { animation: none; }
+  .bjt-stack-chip, .bjt-stack.is-won .bjt-stack-chip, .bjt-stack.is-lost .bjt-stack-chip { animation: bjt-fade 0.2s ease both; }
+  .bjt-tag, .bjt-tag.is-gold { animation: none; }
 }

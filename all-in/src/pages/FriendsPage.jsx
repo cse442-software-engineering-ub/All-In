@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../api/client';
 import {
@@ -10,6 +10,7 @@ import {
   removeFriend,
 } from '../api/friends';
 import { getLevelInfo } from '../utils/level';
+import DirectMessages from '../components/DirectMessages';
 import './FriendsPage.css';
 
 // Friends page (card 137), opened from the Friends row in Profile's Account Settings. Three
@@ -19,10 +20,25 @@ import './FriendsPage.css';
 // pressed, and every action goes to the friends endpoints (src/api/friends.js).
 // A successful action changes the row on screen; a refused one shows the
 // server's message and reloads that list. "not logged in" logs the player out.
+//
+// Card 207: each friend has a Message button that opens the chat with them
+// (DirectMessages.jsx). The open chat is in the address (#/friends?chat=name),
+// so a reload keeps it open and the phone's back button closes it. On a wide
+// screen it sits to the right of the list, like Discord; on a phone it covers
+// the whole screen. Its back arrow goes back to the list.
 
 const DEFAULT_AVATAR = 'avatars/default.png';
 
 const TABS = ['all', 'pending', 'add'];
+
+// The longest username a friend request can name (card 219): the same 100
+// characters sendFriendRequest.php allows, so the box can't hold a name the
+// server will refuse with "Username too long"
+const MAX_USERNAME_LENGTH = 100;
+
+// where the chat sits beside the list instead of covering the screen (the
+// same width as the media queries in FriendsPage.css and DirectMessages.css)
+const WIDE_SCREEN = '(min-width: 860px)';
 
 // A list from the server: 'loading' until the first reply, then 'loaded' or 'error'
 const NOT_LOADED = { status: 'loading', items: [] };
@@ -36,10 +52,19 @@ function refusalText(err, fallback) {
 
 const isLoggedOut = (err) => err instanceof ApiError && err.message === 'not logged in';
 
-function PlayerRow({ player, className = '', children }) {
+// A speech bubble, for the Message button
+const ChatIcon = () => (
+  <svg className="fr-btn-icon" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H10l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="currentColor" />
+  </svg>
+);
+
+// onClick (optional): runs when the row itself is clicked, not one of its buttons
+function PlayerRow({ player, className = '', onClick, children }) {
   const src = import.meta.env.BASE_URL + (player.avatar || DEFAULT_AVATAR);
+  const handleClick = onClick && ((e) => { if (!e.target.closest('button')) onClick(); });
   return (
-    <li className={`fr-row ${className}`}>
+    <li className={`fr-row ${className}`} onClick={handleClick}>
       <img className="fr-avatar" src={src} alt={`${player.username}'s avatar`} />
       <span className="fr-info">
         <span className="fr-name" title={player.username}>{player.username}</span>
@@ -91,6 +116,9 @@ function ConfirmRemove({ username, onConfirm, onCancel }) {
 export default function FriendsPage() {
   const { loggedIn, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const chatWith = searchParams.get('chat'); // username of the open chat, or null
   const [tab, setTab] = useState('all');
   const [friends, setFriends] = useState(NOT_LOADED);
   const [requests, setRequests] = useState(NOT_LOADED);
@@ -133,6 +161,28 @@ export default function FriendsPage() {
     () => loadList(getFriends, 'friends', setFriends, friendsLoad), [loadList]);
   const loadRequests = useCallback(
     () => loadList(getFriendRequests, 'requests', setRequests, requestsLoad), [loadList]);
+
+  // Opening a chat adds a step to the browser's history, so Back (the
+  // arrow, or the phone's own) closes it; going from one chat to another
+  // replaces that step
+  const openChat = (username) => {
+    navigate(
+      { pathname: '/friends', search: `?chat=${encodeURIComponent(username)}` },
+      { replace: chatWith !== null, state: chatWith !== null ? location.state : { chatOpened: true } },
+    );
+  };
+  // On a wide screen (the chat beside the list) clicking anywhere on a
+  // friend's box opens their chat, or switches to it, like Discord's list.
+  // Phones keep to the Message button, so scrolling can't open a chat.
+  const openChatFromRow = (username) => {
+    if (username !== chatWith && window.matchMedia?.(WIDE_SCREEN).matches) openChat(username);
+  };
+  const chatOpenedHere = Boolean(location.state?.chatOpened);
+  const closeChat = useCallback(() => {
+    // opened from this page: step back; opened from a link: just drop it
+    if (chatOpenedHere) navigate(-1);
+    else navigate('/friends', { replace: true });
+  }, [chatOpenedHere, navigate]);
 
   // both lists load when the page opens (the Pending tab shows the count)
   useEffect(() => {
@@ -201,6 +251,7 @@ export default function FriendsPage() {
       () => {
         setFriends((prev) => withoutPlayer(prev, username));
         setMessage({ text: `${username} removed`, error: false });
+        if (username === chatWith) closeChat();
       },
       'Friend not removed',
       loadFriends,
@@ -232,8 +283,12 @@ export default function FriendsPage() {
     add: 'Add Friend',
   };
 
+  // the open chat's friend, with their picture and level once the list has them
+  const chatFriend = chatWith === null ? null
+    : friends.items.find((f) => f.username === chatWith) ?? { username: chatWith };
+
   return (
-    <div id="friends_page" className="fr">
+    <div id="friends_page" className={`fr${chatFriend ? ' has-chat' : ''}`}>
       <div className="fr-inner">
         <div className="fr-titlerow">
           <Link id="friends_back" to="/profile" className="fr-back" aria-label="Back to Profile">←</Link>
@@ -276,7 +331,24 @@ export default function FriendsPage() {
             ) : (
               <ul id="friends_list" className="fr-list">
                 {friends.items.map((f, i) => (
-                  <PlayerRow key={`${i}-${f.username}`} player={f}>
+                  <PlayerRow
+                    key={`${i}-${f.username}`}
+                    player={f}
+                    className={`fr-row--friend${f.username === chatWith ? ' is-chatting' : ''}`}
+                    onClick={() => openChatFromRow(f.username)}
+                  >
+                    <button
+                      type="button"
+                      id={`friends_message_${i + 1}`}
+                      className="fr-btn fr-btn-gold fr-btn-small fr-btn-message"
+                      aria-label={`Message ${f.username}`}
+                      aria-current={f.username === chatWith ? 'true' : undefined}
+                      title="Message"
+                      onClick={() => openChat(f.username)}
+                    >
+                      <ChatIcon />
+                      <span className="fr-btn-label">Message</span>
+                    </button>
                     <button
                       type="button"
                       className="fr-btn fr-btn-ghost fr-btn-small"
@@ -336,6 +408,7 @@ export default function FriendsPage() {
                 placeholder="Enter a username"
                 aria-label="Username"
                 autoComplete="off"
+                maxLength={MAX_USERNAME_LENGTH}
                 value={addName}
                 onChange={(e) => setAddName(e.target.value)}
               />
@@ -346,6 +419,10 @@ export default function FriendsPage() {
           </section>
         )}
       </div>
+
+      {chatFriend && (
+        <DirectMessages key={chatFriend.username} friend={chatFriend} onClose={closeChat} onLoggedOut={goToLogin} />
+      )}
 
       {removing && (
         <ConfirmRemove username={removing} onConfirm={confirmRemove} onCancel={() => setRemoving(null)} />

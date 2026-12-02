@@ -3,7 +3,7 @@
 // Coin flip game logic.
 //
 // Request (JSON body):
-//   {"guess": "heads" | "tails", "betAmount": <positive int>,
+//   {"guess": "heads" | "tails", "betAmount": <whole number, 1000 to 100000>,
 //    "authToken": <raw token returned by auth/login.php>}
 //
 // Response (JSON):
@@ -13,7 +13,8 @@
 //   balanceChange is +betAmount on a win, -betAmount on a loss, 0 on any error.
 //   The frontend can tell win/loss (and which side landed) from its sign.
 //   newCollectable is 1 (the Sports Medal) on the player's first win, when it
-//   is added to their collectables; null on every other reply (card 127).
+//   is added to their collectables (card 127), or 4 (the Military Medal) on
+//   their first 5 wins in a row (card 226); null on every other reply.
 //
 // authToken is the raw UUID login.php hands the client; userAuth stores
 // sha256(authToken), so we hash before looking it up (same as getBalance.php
@@ -28,6 +29,8 @@ header('Content-Type: application/json');
 ini_set('display_errors', '0');
 
 const MAX_DB_INT = 2147483647; // max value of the INT balance column
+const MIN_BET = 1000; // the smallest bet, the same as every other game (card 225)
+const MAX_BET = 100000; // the maximum allowed bet
 const SPORTS_MEDAL = 1; // collectable id awarded on the first win (Profile's COLLECTIBLES)
 
 function respond(bool $success, int $balanceChange, string $errorMsg, int $status = 200, ?int $newCollectable = null): void
@@ -77,11 +80,11 @@ $betAmount = $data['betAmount'];
 if (is_string($betAmount) && preg_match('/^\d+$/', $betAmount)) {
     $betAmount = (int)$betAmount;
 }
-if (!is_int($betAmount) || $betAmount <= 0) {
-    fail('invalid bet: must be a whole number greater than 0');
+if (!is_int($betAmount) || $betAmount < MIN_BET) {
+    fail('invalid bet: must be a whole number of at least ' . MIN_BET);
 }
-if ($betAmount > MAX_DB_INT) {
-    fail('invalid bet: amount too large');
+if ($betAmount > MAX_BET) {
+    fail('invalid bet: must be at most ' . MAX_BET);
 }
 
 $authToken = $data['authToken'];
@@ -93,6 +96,7 @@ if (!is_string($authToken) || trim($authToken) === '') {
 
 $config = require __DIR__ . '/../config.php';
 require_once __DIR__ . '/gameHistory.php';
+require_once __DIR__ . '/collectables.php';
 
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
@@ -182,6 +186,11 @@ try {
 
     // saved in the same transaction as the balance (gameHistory.php, card 113)
     recordGamePlay($dbConn, $uid, 'coinFlip', $betAmount, $balanceChange, $now);
+
+    // 5 wins in a row earn the Military Medal (collectables.php, card 226)
+    if ($won && lastPlaysAllWon($dbConn, $uid, 'coinFlip', MILITARY_STREAK)) {
+        $newCollectable = giveCollectable($dbConn, $uid, MEDAL_MILITARY) ?? $newCollectable;
+    }
 
     $dbConn->commit();
     $dbConn->close();

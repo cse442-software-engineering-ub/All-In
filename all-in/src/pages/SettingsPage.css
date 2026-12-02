@@ -1,4 +1,4 @@
-/* Settings page: layout from the Figma, colors from the login screen
+/* Settings page (cards 119, 124, 198): layout from the Figma, colors from the login screen
    (the --auth-* tokens in App.css). Covers the whole viewport, like the
    login screen, and renders outside AppLayout so there's no site header. */
 .settings {
@@ -135,8 +135,7 @@
 }
 
 .settings-icon,
-.settings-toggle,
-.settings-volume {
+.settings-toggle {
   flex-shrink: 0;
 }
 
@@ -176,56 +175,30 @@
   background: var(--auth-bg);
 }
 
-/* Volume slider and its percent text */
-.settings-volume {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+/* Locked while the saved settings load after a login */
+.settings-toggle:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
-.settings-volume-value {
-  min-width: 3.2em;
-  text-align: right;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--auth-text-muted);
-}
-
-/* Volume slider: gold fill up to --fill */
-.settings-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 184px;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--auth-accent-gold) var(--fill), var(--auth-border) var(--fill));
+/* Change Password: a whole-row button that opens the pop-up (card 184) */
+.settings-link {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.settings-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border: none;
-  border-radius: 50%;
-  background: var(--auth-text);
-  box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
+.settings-link:hover .settings-label {
+  color: var(--settings-gold-text);
 }
 
-.settings-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: none;
-  border-radius: 50%;
-  background: var(--auth-text);
-  box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
-}
-
-/* Locked while the saved settings load after a login */
-.settings-toggle:disabled,
-.settings-slider:disabled {
-  opacity: 0.5;
-  cursor: wait;
+.settings-chevron {
+  color: var(--auth-accent-pink);
+  font-size: 1.4rem;
+  line-height: 1;
 }
 
 /* Log out */
@@ -251,56 +224,11 @@
 /* Focus outline for keyboard users: a gold ring around the control */
 .settings-back:focus-visible,
 .settings-toggle:focus-visible,
-.settings-slider:focus-visible,
+.settings-link:focus-visible,
 .settings-logout:focus-visible {
   outline: 2px solid var(--settings-gold-text);
   outline-offset: 3px;
   box-shadow: 0 0 0 3px rgba(240, 180, 41, 0.35);
-}
-
-/* "Settings saved" / "Settings not saved" pop-up near the top of the page.
-   pointer-events: none so it never blocks a click on the controls under it.
-   It appears at once and fades out over 0.3s (FADE_MS in useSettingsSaver). */
-.save-toast-wrap {
-  position: fixed;
-  top: 16px;
-  left: 0;
-  right: 0;
-  z-index: 50;
-  display: flex;
-  justify-content: center;
-  padding: 0 16px;
-  pointer-events: none;
-}
-
-.save-toast {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  border: 1px solid var(--auth-border);
-  border-radius: 999px;
-  background: var(--auth-bg);
-  box-shadow: var(--settings-card-shadow);
-  font-family: 'Baloo 2', system-ui, sans-serif;
-  font-size: 1rem;
-  font-weight: 700;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.save-toast.is-visible {
-  opacity: 1;
-}
-
-.save-toast.is-ok {
-  border-color: var(--auth-accent-gold);
-  color: var(--settings-gold-text);
-}
-
-.save-toast.is-error {
-  border-color: var(--auth-error);
-  color: var(--auth-error);
 }
 
 /* Phones: each section is its own box, Log Out below the last one */
@@ -328,7 +256,6 @@
 
   .settings-section-title { padding-top: 16px; }
   .settings-logout { margin-top: 4px; }
-  .settings-slider { width: 110px; }
 }
 
 /* Very narrow phones (320px): tighten spacing so every control fits */
@@ -338,9 +265,6 @@
   .settings-section:first-child { padding: 0 12px 6px; }
   .settings-row { gap: 8px; }
   .settings-label { font-size: 0.95rem; }
-  .settings-volume { gap: 6px; }
-  .settings-slider { width: 64px; }
-  .settings-volume-value { min-width: 2.8em; font-size: 0.9rem; }
 }
 
 /* Desktop: the same taller bar as Home */

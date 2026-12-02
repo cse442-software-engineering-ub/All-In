@@ -45,6 +45,10 @@ function makeEntry(key, play, index) {
     playedAt: parsePlayedAt(play.playedAt),
     result: amount > 0 ? 'win' : 'loss',
     amount,
+    // for the strategy tips (src/utils/gameTips.js): the bet, and the
+    // balance after the play (null for plays saved before card 216)
+    bet: toInt(play.betAmount),
+    balanceAfter: typeof play.balanceAfter === 'number' ? toInt(play.balanceAfter) : null,
   }
 }
 

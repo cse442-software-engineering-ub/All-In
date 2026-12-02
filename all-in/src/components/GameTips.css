@@ -1,0 +1,90 @@
+/* Quiet tip line under each game's title (card 201). Soft and small so it
+   sits in the background of the game: no gold border, no animation, muted
+   text. Uses only the global --color-* tokens so it fits every game page. */
+
+.game-tips {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  margin: 18px auto 12px;
+  padding: 7px 8px 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(10, 14, 42, 0.45);
+  color: var(--color-text);
+  font-family: var(--font-body);
+  text-align: left;
+  opacity: 0.85;
+}
+
+.game-tips-icon { flex-shrink: 0; font-size: 0.95rem; opacity: 0.7; }
+.game-tips-body { flex: 1; min-width: 0; }
+.game-tips-body p { margin: 0; }
+
+.game-tips-text {
+  font-size: 0.85rem;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+/* the one hint of tone: a small coloured dot before the stats */
+.game-tips-stats {
+  margin-top: 2px !important;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.game-tips-stats::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.game-tips.is-warn .game-tips-stats::before { background: #e0a050; }
+.game-tips.is-good .game-tips-stats::before { background: #5fbf85; }
+
+.game-tips-actions { display: flex; flex-shrink: 0; gap: 2px; }
+
+.game-tips-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.game-tips-btn:hover { background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.85); }
+.game-tips-btn:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 1px; }
+
+/* the closed state every game opens with */
+.game-tips-show {
+  display: block;
+  margin: 18px auto 12px;
+  padding: 5px 14px;
+  border: 1px solid rgba(240, 180, 41, 0.55);
+  border-radius: 999px;
+  background: rgba(10, 14, 42, 0.45);
+  color: var(--color-accent);
+  font: inherit;
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.game-tips-show:hover { background: rgba(240, 180, 41, 0.12); }
+.game-tips-show:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }

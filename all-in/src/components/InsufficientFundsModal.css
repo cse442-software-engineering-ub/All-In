@@ -22,7 +22,7 @@
 }
 
 .nsf-title { margin: 0; font-family: 'Bungee', var(--font-body); font-weight: 400; font-size: 1.3rem; color: #ff8da3; }
-.nsf-text { color: var(--color-text-muted); margin: 12px 0 22px; line-height: 1.5; }
+.nsf-text { color: var(--color-text-muted); margin: 12px 0 22px; line-height: 1.5; overflow-wrap: anywhere; }
 .nsf-text strong { color: var(--color-text); }
 .nsf-actions { display: flex; flex-direction: column; gap: 10px; }
 
